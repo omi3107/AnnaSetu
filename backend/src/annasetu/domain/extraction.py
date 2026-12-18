@@ -120,7 +120,7 @@ def needs_fallback(parsed: Parsed | None, rules: IntakeRules) -> bool:
 
 
 def cooked_at(clock: str, now: datetime) -> datetime:
-    """"20:00" said in India → the latest such moment not after now (yesterday if later)."""
+    """ "20:00" said in India → the latest such moment not after now (yesterday if later)."""
     local = now.astimezone(IST)
     hh, mm = (int(p) for p in clock.split(":"))
     at = local.replace(hour=hh, minute=mm, second=0, microsecond=0)

@@ -1,0 +1,147 @@
+"""AI, speech and voice for Speak-to-List: Bedrock, Polly, Transcribe, plus local fakes.
+
+Real adapters run only when deployed (env names set by infra); locally and in tests
+the fakes answer, so building costs no AWS credits.
+"""
+
+import json
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+IMAGE_FORMATS = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp"}
+
+
+class BedrockModel:
+    """One Converse call: system prompt + Donor's words + photos → model text."""
+
+    def __init__(self, runtime: Any, s3: Any, *, bucket: str) -> None:
+        self._runtime, self._s3, self._bucket = runtime, s3, bucket
+
+    def complete(
+        self, model_id: str, system: str, text: str, photo_keys: Sequence[str], max_tokens: int
+    ) -> str:
+        content: list[dict[str, Any]] = [{"text": text}]
+        for key in photo_keys:
+            fmt = IMAGE_FORMATS.get(key.rsplit(".", 1)[-1].lower())
+            if fmt:
+                body = self._s3.get_object(Bucket=self._bucket, Key=key)["Body"].read()
+                content.append({"image": {"format": fmt, "source": {"bytes": body}}})
+        res = self._runtime.converse(
+            modelId=model_id,
+            system=[{"text": system}],
+            messages=[{"role": "user", "content": content}],
+            inferenceConfig={"maxTokens": max_tokens, "temperature": 0},
+        )
+        parts = res["output"]["message"]["content"]
+        return "".join(p.get("text", "") for p in parts)
+
+
+_DISHES = {
+    "dal": ("Dal", "DAL"),
+    "chawal": ("Rice", "RICE"),
+    "rice": ("Rice", "RICE"),
+    "biryani": ("Biryani", "RICE"),
+    "roti": ("Roti", "ROTI_BREAD"),
+    "paneer": ("Paneer curry", "GRAVY"),
+    "kheer": ("Kheer", "MILK_SWEET"),
+    "chicken": ("Chicken curry", "MEAT_FISH_EGG"),
+}
+_HOLDING = {"garam": "HOT", "hot": "HOT", "thanda": "ROOM_TEMP", "fridge": "CHILLED"}
+_HINGLISH = ("baje", "hai", "bana", "garam", "kilo", "handi", "abhi", "log")
+
+
+class FakeModel:
+    """Keyword fixture standing in for Bedrock: same JSON shape, no AWS call.
+
+    Tests can preset `replies` (one per call) to script schema failures.
+    """
+
+    def __init__(self, replies: Sequence[str] | None = None) -> None:
+        self.replies = list(replies or [])
+        self.calls: list[str] = []
+
+    def complete(
+        self, model_id: str, system: str, text: str, photo_keys: Sequence[str], max_tokens: int
+    ) -> str:
+        self.calls.append(model_id)
+        if self.replies:
+            return self.replies.pop(0)
+        return json.dumps(fixture_extraction(text))
+
+
+def fixture_extraction(text: str) -> dict[str, Any]:
+    words = text.lower()
+    fields: dict[str, Any] = {}
+    dishes = [v for k, v in _DISHES.items() if k in words]
+    if dishes:
+        diet = "NON_VEG" if any(c == "MEAT_FISH_EGG" for _, c in dishes) else "VEG"
+        value = [{"name": n, "foodCategories": [c], "diet": diet} for n, c in dict(dishes).items()]
+        fields["dishes"] = {"value": value, "confidence": 0.92}
+    if m := re.search(r"(\d+(?:\.\d+)?)\s*([a-z]+)", words):
+        if not m.group(2).startswith("baje"):
+            amount = float(m.group(1))
+            value = {"amount": int(amount) if amount.is_integer() else amount, "unit": m.group(2)}
+            fields["quantity"] = {"value": value, "confidence": 0.95}
+    if m := re.search(r"(\d{1,2})(?::(\d{2}))?\s*(baje|pm|am)", words):
+        hour = int(m.group(1))
+        if m.group(3) != "am" and hour < 12 and "subah" not in words:
+            hour += 12
+        fields["cookedAt"] = {"value": f"{hour:02d}:{m.group(2) or '00'}", "confidence": 0.9}
+    for word, state in _HOLDING.items():
+        if word in words:
+            fields["holdingState"] = {"value": state, "confidence": 0.88}
+            break
+    language = "hi" if any(w in words for w in _HINGLISH) else "en"
+    return {"language": language, "fields": fields}
+
+
+class PollyVoice:
+    def __init__(self, polly: Any) -> None:
+        self._polly = polly
+
+    def speak(self, text: str, voice: Mapping[str, str]) -> bytes:
+        res = self._polly.synthesize_speech(
+            Text=text,
+            OutputFormat="mp3",
+            VoiceId=voice["voiceId"],
+            LanguageCode=voice["languageCode"],
+            Engine=voice["engine"],
+        )
+        return res["AudioStream"].read()
+
+
+class FakeVoice:
+    def __init__(self) -> None:
+        self.spoken: list[str] = []
+
+    def speak(self, text: str, voice: Mapping[str, str]) -> bytes:
+        self.spoken.append(text)
+        return b"ID3fake-mp3"
+
+
+class TranscribeJobs:
+    """Batch Transcribe, language identification limited to Hindi/English (D29)."""
+
+    def __init__(self, transcribe: Any, *, bucket: str) -> None:
+        self._transcribe, self._bucket = transcribe, bucket
+
+    def start(self, job_name: str, media_key: str, output_key: str, languages: list[str]) -> None:
+        self._transcribe.start_transcription_job(
+            TranscriptionJobName=job_name,
+            Media={"MediaFileUri": f"s3://{self._bucket}/{media_key}"},
+            IdentifyLanguage=True,
+            LanguageOptions=languages,
+            OutputBucketName=self._bucket,
+            OutputKey=output_key,
+        )
+
+
+class FakeTranscriber:
+    def __init__(self) -> None:
+        self.jobs: list[dict[str, Any]] = []
+
+    def start(self, job_name: str, media_key: str, output_key: str, languages: list[str]) -> None:
+        self.jobs.append(
+            {"job": job_name, "media": media_key, "output": output_key, "languages": languages}
+        )

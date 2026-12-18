@@ -16,7 +16,7 @@ from annasetu.handlers.rest.common import (
     path_param,
     respond,
 )
-from annasetu.services import accounts, listings
+from annasetu.services import accounts, intake, listings
 from annasetu.services.errors import ServiceError
 
 
@@ -89,6 +89,24 @@ def handler(event: Event) -> Response:
                 wiring.listing_access(),
                 **who,
                 listing_id=path_param(event, "id"),
+            )
+        case ("/listings/{id}/voice-turns", "POST"):
+            out = intake.submit_turn(
+                account_store,
+                store,
+                wiring.media_store(),
+                wiring.event_publisher(),
+                wiring.transcriber(),
+                **who,
+                listing_id=path_param(event, "id"),
+                body=json_body(event),
+                now=now,
+                ai_config=wiring.intake_ai_config(),
+            )
+            return respond(202, out)
+        case ("/listings/{id}/voice-turns/skip", "POST"):
+            out = intake.skip(
+                account_store, store, **who, listing_id=path_param(event, "id"), now=now
             )
         case _:
             raise ServiceError(405, "METHOD_NOT_ALLOWED", "Route not supported")

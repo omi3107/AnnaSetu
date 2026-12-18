@@ -162,3 +162,60 @@ def vehicles():
     from annasetu.config.loader import load_config
 
     return dict(load_config("vehicles").data["capacityPlates"])
+
+
+@functools.cache
+def intake_ai_config():
+    """Model ids, prompt, Polly voices, Follow-up wording (`config/intake_ai.json`)."""
+    from annasetu.config.loader import load_config
+
+    return load_config("intake_ai").data
+
+
+def _real_ai() -> bool:
+    """Bedrock/Polly/Transcribe only when infra sets INTAKE_AI=aws; else local fakes."""
+    return os.environ.get("INTAKE_AI") == "aws"
+
+
+@functools.cache
+def intake_model():
+    from annasetu.adapters.intake_ai import BedrockModel, FakeModel
+
+    if not _real_ai():
+        return FakeModel()
+    return BedrockModel(client("bedrock-runtime"), client("s3"), bucket=env("MEDIA_BUCKET"))
+
+
+@functools.cache
+def intake_voice():
+    from annasetu.adapters.intake_ai import FakeVoice, PollyVoice
+
+    return PollyVoice(client("polly")) if _real_ai() else FakeVoice()
+
+
+@functools.cache
+def transcriber():
+    from annasetu.adapters.intake_ai import FakeTranscriber, TranscribeJobs
+
+    if not _real_ai():
+        return FakeTranscriber()
+    return TranscribeJobs(client("transcribe"), bucket=env("MEDIA_BUCKET"))
+
+
+def listing_push():
+    """Push `listing.*` messages to the Listing's subscribers (no-op without WebSocket env)."""
+    from annasetu.adapters.connections import subject_key
+    from annasetu.adapters.ws_push import message, push_to_subscribers
+
+    if not os.environ.get("WS_ENDPOINT"):
+        return lambda type_, listing_id, data: None
+
+    def notify(type_, listing_id, data):
+        push_to_subscribers(
+            connection_store(),
+            ws_sender(),
+            subject_key(listing_id=listing_id),
+            message(type_, data, listing_id=listing_id),
+        )
+
+    return notify

@@ -27,3 +27,16 @@ class MediaStore:
             if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
                 return None
             raise
+
+    def put(self, key: str, body: bytes, content_type: str) -> None:
+        self._s3.put_object(Bucket=self._bucket, Key=key, Body=body, ContentType=content_type)
+
+    def presign_get(self, key: str, expires_s: int = 3600) -> str:
+        return self._s3.generate_presigned_url(
+            "get_object", Params={"Bucket": self._bucket, "Key": key}, ExpiresIn=expires_s
+        )
+
+    def read_json(self, key: str) -> Any:
+        import json
+
+        return json.loads(self._s3.get_object(Bucket=self._bucket, Key=key)["Body"].read())
