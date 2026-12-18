@@ -219,3 +219,28 @@ def listing_push():
         )
 
     return notify
+
+
+@functools.cache
+def match_rules():
+    """The current Match Rules (MATCH_RULES env, default match_rules_v1)."""
+    from annasetu.config.loader import load_config
+    from annasetu.domain.matching import MatchRules
+
+    return MatchRules.from_config(load_config(os.environ.get("MATCH_RULES", "match_rules_v1")))
+
+
+@functools.cache
+def travel():
+    """Amazon Location Routes v2 when `ROUTES_ENABLED` is set (deployed); else the fake."""
+    from datetime import timedelta
+
+    from annasetu.adapters.travel import FakeTravel, Fallback, LocationTravel
+    from annasetu.config.loader import load_config
+
+    data = load_config(os.environ.get("MATCH_RULES", "match_rules_v1")).data
+    fallback = Fallback.from_rules_data(data)
+    if not os.environ.get("ROUTES_ENABLED"):
+        return FakeTravel(fallback)
+    ttl = timedelta(minutes=int(data["travelCacheMinutes"]))
+    return LocationTravel(client("geo-routes"), fallback, cache_ttl=ttl)
