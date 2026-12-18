@@ -29,9 +29,9 @@ Tiers: **B** = Built · **S** = Stubbed · **D** = Designed (D58).
 | 400 | Bad input | `VALIDATION_FAILED`, `REASON_REQUIRED`, `FSSAI_FORMAT_INVALID` |
 | 401 | No/expired token | `UNAUTHENTICATED` |
 | 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `ONBOARDING_REQUIRED`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95) |
-| 404 | Not found or not visible to caller | `NOT_FOUND` |
+| 404 | Not found or not visible to caller | `NOT_FOUND`, `DRAFT_EXPIRED` (D96) |
 | 409 | State changed meanwhile | `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT` |
-| 422 | Allowed only with explicit Decision or missing record step | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) · `SPLIT_PROOF_REQUIRED` (D89) |
+| 422 | Allowed only with explicit Decision or missing record step | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) · `SPLIT_PROOF_REQUIRED` (D89) · `VALIDATION_FAILED` with `details.fields` when a draft can't be confirmed yet (D96) |
 | 429 | Throttled | `RATE_LIMITED` |
 | 5xx | Server | `INTERNAL` (with request id) |
 
@@ -76,7 +76,7 @@ Server checks the caller owns the Listing / Job, and content type + max size per
 | GET | `/listings/{id}` | Listing + Dishes + Shares + Jobs (fields filtered by role) | B |
 | POST | `/listings/{id}/voice-turns` | `{ audioKey }` or `{ text }` → `202`; result arrives over WebSocket (`listing.extracted`, `listing.followUp`) | B |
 | POST | `/listings/{id}/voice-turns/skip` | Stop Follow-up Questions; go to review (D86) | B |
-| PATCH | `/listings/{id}` | Draft: edit any field (Dishes, Plates, Cooked Time, Holding State, Indivisible flags, photos). Returns a **preview Verdict**. After confirm: only lower `plates` (D75) | B |
+| PATCH | `/listings/{id}` | Draft: edit any field (Dishes, Plates, Cooked Time, Holding State, Indivisible flags, photos); `null` clears one. Returns `{ listing, preview, problems }`: **preview Verdict** + what still blocks confirm (D96). After confirm: only lower `plates` (D75) | B |
 | POST | `/listings/{id}/confirm` | Decision body. Draft → Open; sets Verdict, Safe-until, FSSAI Label; starts matching + clock alerts. `422 ACCEPT_REQUIRED` if Unsafe without explicit accept | B |
 | POST | `/listings/{id}/withdraw` | `{ reason }`. Only if no Job is Picked Up; else withdraws the rest (D75) | B |
 | POST | `/listings/{id}/remainder` | `{ action: KEEP_TRYING \| DISCARD, reason }` when no Site is reachable or a small remainder is left (D23, D75) | B |

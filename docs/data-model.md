@@ -153,7 +153,7 @@ erDiagram
 | aiExtraction | {model, fallbackUsed, confidence per field} | D63 |
 | intake | {status: CAPTURING \| PROCESSING \| ASKING \| REVIEW, round, detectedLanguage, turns[]} | D86 |
 | fieldSources | {field: AI \| DONOR} | Hand edits never overwritten (D86) |
-| catererLicence | string? | Per Listing, prefilled from profile (D15, D70) |
+| catererLicence | {name, fssaiNumber}? | Per Listing, prefilled from profile (D15, D70) |
 | ttl | epoch? | Drafts expire after 24 h (D86) |
 | journeyHidden | bool | Hidden from public Journey of a meal (D93) |
 | excludedSiteIds | [ULID] | Sites that rejected / timed out on this Listing (D87) |
