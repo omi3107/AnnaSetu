@@ -190,5 +190,124 @@
       "ACTIVE": "active",
       "SUSPENDED": "suspended"
     }
+  },
+  "listing": {
+    "fillInMyself": "Fill in myself",
+    "createFailed": "Couldn't start a listing. Try again.",
+    "loading": "Loading draft…",
+    "loadFailed": "Couldn't open this draft.",
+    "expired": {
+      "title": "This draft expired",
+      "body": "Drafts are kept for 24 hours.",
+      "startAgain": "Start again"
+    },
+    "confirmed": {
+      "title": "Food listed",
+      "findingSites": "Finding Sites…"
+    },
+    "review": {
+      "title": "Check and confirm"
+    },
+    "save": {
+      "saved": "Saved",
+      "saving": "Saving…",
+      "error": "Couldn't save"
+    },
+    "remove": "Remove",
+    "notSet": "Not set",
+    "yes": "Yes",
+    "no": "No",
+    "photos": {
+      "label": "Photos ({{count}} of {{max}})",
+      "item": "Photo {{n}}",
+      "add": "Add photos",
+      "uploading": "Uploading…"
+    },
+    "dishes": {
+      "label": "Dishes",
+      "name": "Dish name",
+      "category": "Food category",
+      "diet": "Diet",
+      "holding": "Kept as",
+      "holdingDefault": "Same as listing",
+      "allergens": "Allergens (comma separated)",
+      "indivisible": "Can't be split",
+      "remove": "Remove {{name}}",
+      "unnamed": "dish",
+      "add": "Add dish"
+    },
+    "plates": "Plates",
+    "platesFrom": "from {{value}} {{unit}}",
+    "cooked": {
+      "label": "Cooked time",
+      "time": "Cooked at",
+      "notSure": "Not sure"
+    },
+    "holding": {
+      "label": "How is it kept now?",
+      "HOT": "Hot",
+      "ROOM_TEMP": "Room temperature",
+      "CHILLED": "Chilled"
+    },
+    "display": {
+      "label": "Was it served or on display?"
+    },
+    "gap": {
+      "cookedAt": "Not known: we'll assume it was cooked 2 h before listing.",
+      "holdingState": "Not known: we'll assume room temperature.",
+      "servedOrDisplayed": "Not known: we'll assume it was on display."
+    },
+    "pickup": {
+      "label": "Pickup",
+      "start": "From",
+      "end": "Until"
+    },
+    "caterer": {
+      "label": "Licensed caterer",
+      "name": "Caterer name",
+      "fssaiNumber": "Caterer FSSAI number"
+    },
+    "previewNeedsDish": "Add a dish to see the food safety check.",
+    "problems": {
+      "title": "Before you confirm"
+    },
+    "problem": {
+      "PHOTO_REQUIRED": "Add at least one photo.",
+      "TOO_MANY_PHOTOS": "Up to 5 photos.",
+      "DISH_REQUIRED": "Add at least one dish.",
+      "REQUIRED": "This is needed.",
+      "PLATES_REQUIRED": "Enter how many plates.",
+      "LICENSED_CATERER_REQUIRED": "Add your licensed caterer's name and FSSAI number.",
+      "FSSAI_FORMAT_INVALID": "FSSAI number must be 14 digits.",
+      "OUT_OF_RANGE": "This value is not allowed.",
+      "UNKNOWN_VALUE": "Pick a value from the list.",
+      "IN_FUTURE": "Cooked time cannot be in the future.",
+      "UPLOAD_MISSING": "A photo did not finish uploading. Add it again.",
+      "TOO_LARGE": "A photo is too large.",
+      "NOT_YOURS": "This photo belongs to another listing.",
+      "NOT_EDITABLE": "This cannot be changed here.",
+      "OTHER": "Please check this field."
+    },
+    "category": {
+      "DAL": "Dal",
+      "RICE": "Rice",
+      "GRAVY": "Gravy / curry",
+      "ROTI_BREAD": "Roti / bread",
+      "MEAT_FISH_EGG": "Meat, fish or egg",
+      "DAIRY": "Dairy (paneer, curd)",
+      "MILK_SWEET": "Milk sweet",
+      "DRY_SWEET": "Dry sweet",
+      "DRY_SNACK": "Dry snack",
+      "CHUTNEY_RAITA": "Chutney / raita",
+      "CUT_FRUIT_SALAD": "Cut fruit / salad",
+      "PACKAGED": "Packaged",
+      "OTHER": "Other"
+    },
+    "diet": {
+      "VEG": "Veg",
+      "NON_VEG": "Non-veg",
+      "JAIN": "Jain"
+    },
+    "confirm": "Confirm listing"
   }
 }
