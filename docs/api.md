@@ -26,7 +26,7 @@ Tiers: **B** = Built · **S** = Stubbed · **D** = Designed (D58).
 ```
 | HTTP | When | Example codes |
 |---|---|---|
-| 400 | Bad input | `VALIDATION_FAILED`, `REASON_REQUIRED`, `FSSAI_FORMAT_INVALID` |
+| 400 | Bad input | `VALIDATION_FAILED` with `details.fields: [{field, code}]`; field codes include `FSSAI_FORMAT_INVALID`, `LICENSED_CATERER_REQUIRED`, `REASON_REQUIRED`, `TERMS_NOT_CURRENT`. `REASON_REQUIRED` stays top-level on Decision routes |
 | 401 | No/expired token | `UNAUTHENTICATED` |
 | 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `ONBOARDING_REQUIRED`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95), `TERMS_UPDATE_REQUIRED` (D97) |
 | 404 | Not found or not visible to caller | `NOT_FOUND`, `DRAFT_EXPIRED` (D96) |
@@ -51,7 +51,7 @@ The server writes the Audit Log entry with `rulesVersion` and notifies everyone 
 | GET | `/me` | any | Profile + RoleMemberships | B |
 | PATCH | `/me` | any | Name, phone, `preferredLanguage` | B |
 | POST | `/me/roles/donor` | any signed-in | Donor sign-up: Donor Type, business name, FSSAI number or Licensed Caterer, pickup address, `termsVersion` (D76). Can list at once after format check (D91) | B |
-| POST | `/me/roles/{role}/{scopeId}/onboard` | invited user | Completes an invited role's details on first switch (D91) | B |
+| POST | `/me/roles/{role}/{scopeId}/onboard` | invited user | Completes an invited role's details on first switch (D91). Volunteer `{vehicle, capacityPlates?, trainingCompleted?}` (training is part of first-time setup, criterion 7); Site In-charge `{name, phone?}`, saved on the User | B |
 | GET | `/terms/current` | any | Current terms version + text | B |
 | POST | `/me/terms` | DONOR | `{ version }` accept new terms (D91) | B |
 | GET | `/places/search?q=` · `/places/reverse?lat=&lng=` | any signed-in | India address search for sign-up → `{ results: [{text, lat, lng, area, city}] }` (D97) | B |
@@ -180,7 +180,7 @@ Public responses are cached ~60 s.
 | Method | Path | Role | Does | Tier |
 |---|---|---|---|---|
 | GET | `/orgs/{orgId}/overview` | ORG_ADMIN | Sites, Volunteers (Available), active Jobs, Escalations | B |
-| GET | `/admin/orgs?status=` | PLATFORM_ADMIN | Organizations by Verification Status | S |
+| GET | `/admin/orgs?status=` | PLATFORM_ADMIN | Organizations by Verification Status `{items: [{orgId, name, orgType, fssaiNumber?, status, statusReason}]}` (spec "Detail": licence numbers) | S |
 | GET | `/admin/donors?status=` | PLATFORM_ADMIN | Donors by status (D91) | S |
 | POST | `/admin/orgs/{orgId}/status` | PLATFORM_ADMIN | `{ status: VERIFIED \| SUSPENDED, reason }` (D14, D91) | S |
 | POST | `/admin/donors/{donorId}/status` | PLATFORM_ADMIN | `{ status: ACTIVE \| SUSPENDED, reason }` (D91) | S |
