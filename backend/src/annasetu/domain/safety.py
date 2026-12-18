@@ -141,6 +141,30 @@ class Assessment:
             "cookedAtAssumed": self.cooked_at_assumed,
         }
 
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> "Assessment":
+        return cls(
+            verdict=raw["verdict"],
+            reasons=tuple(
+                Reason(r["code"], MappingProxyType(dict(r.get("params") or {})))
+                for r in raw["reasons"]
+            ),
+            safe_until=datetime.fromisoformat(raw["safeUntil"]),
+            set_by=raw["setBy"],
+            expired=bool(raw["expired"]),
+            rules_version=raw["rulesVersion"],
+            assessed_at=datetime.fromisoformat(raw["assessedAt"]),
+            cooked_at=datetime.fromisoformat(raw["cookedAt"]),
+            cooked_at_assumed=bool(raw["cookedAtAssumed"]),
+        )
+
+
+@dataclass(frozen=True)
+class Reassessment:
+    assessment: Assessment
+    shortened: bool
+    previous_safe_until: datetime
+
 
 def assess(
     dishes: Sequence[Dish],
@@ -168,6 +192,37 @@ def assess(
         on_display=on_display,
         now=now,
         rules=rules,
+    )
+
+
+def reassess(
+    previous: Assessment,
+    dishes: Sequence[Dish],
+    holding_state: str,
+    *,
+    on_display: bool | None,
+    now: datetime,
+    rules: SafetyRules,
+) -> Reassessment:
+    """Re-run the rules with the Volunteer's Holding State for the whole Listing
+    (D85). Safe-until is the earlier of the old and new one: never later."""
+    whole_listing = [Dish(d.name, d.food_categories, None) for d in dishes]
+    if not whole_listing:
+        raise InvalidSafetyInput("A Listing needs at least one Dish to assess")
+    new = _judge(
+        whole_listing,
+        holding_state=holding_state,
+        cooked_at=previous.cooked_at,
+        cooked_at_assumed=previous.cooked_at_assumed,
+        on_display=on_display,
+        now=now,
+        rules=rules,
+        cap=(previous.safe_until, previous.set_by),
+    )
+    return Reassessment(
+        assessment=new,
+        shortened=new.safe_until < previous.safe_until,
+        previous_safe_until=previous.safe_until,
     )
 
 
