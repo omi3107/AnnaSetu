@@ -18,7 +18,7 @@ def test_listing_confirmed_starts_matching(templates):
 
 def test_offer_routes_use_cognito(templates):
     t = templates["api"]
-    for part in ("sites", "{siteId}", "offers", "shares", "accept"):
+    for part in ("sites", "{siteId}", "offers", "shares", "accept", "reject", "cancel"):
         t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
 
 

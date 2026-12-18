@@ -218,7 +218,8 @@ class ApiStack(Stack):
         grant_event_consumer(consumer, self.data)
         self.domain_events.subscribe("ListingConfirmedRule", consumer, ["ListingConfirmed"])
         self.route("sites/{siteId}/offers", ["GET"], offers)
-        self.route("shares/{id}/accept", ["POST"], offers)
+        for action in ("accept", "reject", "cancel"):
+            self.route(f"shares/{{id}}/{action}", ["POST"], offers)
 
     def grant_offer_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Offer timers (`wiring.offer_scheduler()`)."""
