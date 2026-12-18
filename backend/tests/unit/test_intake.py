@@ -41,8 +41,8 @@ FULL = {
 
 
 def test_config_values():
-    assert RULES.version == "intake_v1"
-    assert (RULES.grams_per_plate, RULES.max_rounds, RULES.confidence_threshold) == (400, 3, 0.7)
+    assert RULES.version == "intake_v2"
+    assert (RULES.grams_per_plate, RULES.max_rounds, RULES.confidence_threshold) == (400, 5, 0.7)
     assert (RULES.max_recording_seconds, RULES.max_photos, RULES.draft_ttl_hours) == (120, 5, 24)
     assert RULES.key_fields == ("dishes", "quantity", "cookedAt", "holdingState")
     assert "handi" in RULES.vague_units and "हांडी" in RULES.vague_units
@@ -128,15 +128,15 @@ def test_answer_fills_the_gap():
     assert second.fields["dishes"].value == [{"name": "dal"}, {"name": "rice"}]  # kept
 
 
-def test_at_most_three_rounds_then_review_with_gaps():
+def test_at_most_five_rounds_then_review_with_gaps():
     fields, rnd = {}, 0
     steps = []
-    for _ in range(5):
+    for _ in range(7):
         r = merge_turn(fields, rnd, {"dishes": FULL["dishes"]}, RULES)
         fields, rnd = r.fields, r.round
         steps.append(r.next_step)
-    assert [s == REVIEW for s in steps] == [False, False, False, True, True]
-    assert rnd == 3
+    assert [s == REVIEW for s in steps] == [False] * 5 + [True, True]
+    assert rnd == 5
     assert "cookedAt" in r.gaps
 
 
@@ -146,11 +146,24 @@ def test_skip_goes_to_review():
     assert set(result.gaps) == {"dishes", "quantity", "cookedAt", "holdingState"}
 
 
-def test_low_confidence_is_flagged_not_asked():
+def test_unsure_key_field_is_flagged_and_asked_to_confirm():
     turn = FULL | {"cookedAt": ai("2026-12-19T14:30:00Z", 0.5)}
     result = merge_turn({}, 0, turn, RULES)
-    assert result.next_step == REVIEW
+    assert result.next_step == Ask(("cookedAt",), unsure=("cookedAt",))
     assert result.flagged == ("cookedAt",)
+
+
+def test_missing_fields_are_asked_before_unsure_ones():
+    turn = {"dishes": ai([{"name": "dal"}], 0.5), "holdingState": ai("HOT")}
+    result = merge_turn({}, 0, turn, RULES)
+    assert result.next_step.fields == ("quantity", "cookedAt")
+
+
+def test_unsure_non_key_field_is_only_flagged():
+    turn = FULL | {"pickupWindow": ai({"end": "x"}, 0.4)}
+    result = merge_turn({}, 0, turn, RULES)
+    assert result.next_step == REVIEW
+    assert result.flagged == ("pickupWindow",)
 
 
 def test_donor_edits_are_never_overwritten_or_asked():

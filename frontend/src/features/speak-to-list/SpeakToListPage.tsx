@@ -8,7 +8,7 @@ import { useRecorder } from './useRecorder';
 import './speakToList.css';
 
 const MAX_SECONDS = 120; // backend config intake.json maxRecordingSeconds
-const MAX_ROUNDS = 3;
+const MAX_ROUNDS = 5; // backend config intake.json maxRounds (D100)
 const POLL_MS = 1500;
 
 type Phase = 'idle' | 'uploading' | 'uploadFailed' | 'processing' | 'asking' | 'error';

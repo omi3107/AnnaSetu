@@ -2,8 +2,9 @@
 
 Pure rules (D30, D32, D86). AI extraction fills fields with a confidence; the
 Donor can edit any field and AI never overwrites that edit. Follow-up
-Questions only for missing or vague key fields, at most `maxRounds`; fields
-under the confidence threshold are flagged for review, not asked.
+Questions for missing or vague key fields, then key fields the AI is unsure of
+(under the confidence threshold), at most `maxRounds` (D100). Unsure fields
+are also flagged so the review form highlights them.
 """
 
 from collections.abc import Mapping, Sequence
@@ -123,10 +124,12 @@ class Extracted:
 
 @dataclass(frozen=True)
 class Ask:
-    """Ask a Follow-up Question about `fields`; `vague` ones need "how many people?"."""
+    """Ask a Follow-up Question about `fields`; `vague` ones need "how many people?";
+    `unsure` ones were heard but under the confidence threshold (confirm them)."""
 
     fields: tuple[str, ...]
     vague: tuple[str, ...] = ()
+    unsure: tuple[str, ...] = ()
 
 
 class _Review:
@@ -177,10 +180,16 @@ def merge_turn(
         and f.confidence < rules.confidence_threshold
         and n not in gaps
     )
-    if skip or not gaps or round_no >= rules.max_rounds:
+    unsure = tuple(n for n in flagged if n in rules.key_fields)
+    wanted = gaps + unsure
+    if skip or not wanted or round_no >= rules.max_rounds:
         return TurnResult(fields, round_no, REVIEW, gaps, flagged, vague)
-    asked = gaps[: rules.max_fields_per_question]
-    step = Ask(fields=asked, vague=tuple(g for g in asked if g in vague))
+    asked = wanted[: rules.max_fields_per_question]
+    step = Ask(
+        fields=asked,
+        vague=tuple(g for g in asked if g in vague),
+        unsure=tuple(g for g in asked if g in unsure),
+    )
     return TurnResult(fields, round_no + 1, step, gaps, flagged, vague)
 
 

@@ -252,7 +252,7 @@ it('typed Turn: shows the Follow-up, then opens the form when done', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Send' }));
   expect(api.turn).toHaveBeenCalledWith('L2', { text: '40 kilo dal' });
   expect(await screen.findByText('What time was it cooked?', {}, { timeout: 4000 })).toBeInTheDocument();
-  expect(screen.getByText('Question 1 of 3')).toBeInTheDocument();
+  expect(screen.getByText('Question 1 of 5')).toBeInTheDocument();
   expect(screen.getByText(/40 kilo dal/)).toBeInTheDocument(); // transcript shown
 
   await userEvent.type(screen.getByLabelText('Your answer'), '8 baje');

@@ -1,5 +1,5 @@
 {
-  "version": "intake_v1",
+  "version": "intake_v2",
   "source": "D86 Speak-to-List rules; D30 Plates; D48 grams per Plate (our estimate of a full meal). Unit words in English, Hinglish and Hindi.",
   "gramsPerPlate": 400,
   "units": {
@@ -10,7 +10,7 @@
   },
   "vagueUnits": ["handi", "handis", "handa", "degh", "deg", "degchi", "patila", "tray", "trays", "bucket", "balti", "bowl", "box", "हांडी", "हंडी", "हांडा", "देग", "देगची", "पतीला", "ट्रे", "बाल्टी"],
   "keyFields": ["dishes", "quantity", "cookedAt", "holdingState"],
-  "maxRounds": 3,
+  "maxRounds": 5,
   "maxFieldsPerQuestion": 2,
   "confidenceThreshold": 0.7,
   "maxRecordingSeconds": 120,
