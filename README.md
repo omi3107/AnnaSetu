@@ -2,7 +2,6 @@
 
 > Wedding-season leftovers → safe, hot meals at night shelters, before they spoil. Built on AWS.
 
-Built for the WeMakeDevs × AWS **Winter Hacks** (Dec 17–20, 2026).
 
 ## What it does
 1. A caterer, venue or organizer **speaks** what food is left (Hindi / English / Hinglish) and adds photos.
