@@ -82,3 +82,31 @@ def ws_sender():
     return ApiGatewaySender(
         boto3.client("apigatewaymanagementapi", endpoint_url=env("WS_ENDPOINT"))
     )
+
+
+def listing_store():
+    from annasetu.adapters.listing_store import ListingStore
+
+    return ListingStore(client("dynamodb"), core_table=env("CORE_TABLE"))
+
+
+def clock_scheduler():
+    """Clock-alert schedules; names set by infra `ApiStack.grant_clock_scheduling`."""
+    from annasetu.adapters.clock_scheduler import EventBridgeClockScheduler
+
+    return EventBridgeClockScheduler(
+        client("scheduler"),
+        group=env("CLOCK_SCHEDULE_GROUP"),
+        target_arn=env("CLOCK_ALERT_TARGET_ARN"),
+        role_arn=env("CLOCK_SCHEDULER_ROLE_ARN"),
+    )
+
+
+@functools.cache
+def safety_rules():
+    """The current Safety Rules (SAFETY_RULES env, default safety_rules_v1)."""
+    from annasetu.config.loader import load_config
+    from annasetu.domain.safety import SafetyRules
+
+    cfg = load_config(os.environ.get("SAFETY_RULES", "safety_rules_v1"))
+    return SafetyRules.from_data(cfg.version, cfg.data)
