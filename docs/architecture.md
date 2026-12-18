@@ -254,6 +254,7 @@ Numbers follow the story in flow.md §1. Simulated movement is labelled in the v
 ### 4.7 Notifications — Built
 - Notifier Lambda subscribes to domain events (D84), decides recipients from the Listing (D61, personas §4), writes an in-app notification, pushes over WebSocket, and sends email through an email adapter: SNS for the demo, SES in production (D35, D81).
 - No duplicates: one notification per (event, recipient) key; alerts close when someone acts (D34).
+- Action-needed alerts also go by Web Push (VAPID, `pywebpush`; key in Secrets Manager) and email (D90).
 - SMS (DLT) and WhatsApp: Designed.
 
 ### 4.8 Audit Log — Built
