@@ -40,7 +40,7 @@ erDiagram
   LISTING ||--o{ AUDIT_ENTRY : "trail"
   USER ||--o{ NOTIFICATION : receives
   USER ||--o{ CONNECTION : "WebSocket"
-  SITE ||--o{ HEADCOUNT : "per night"
+  SITE ||--o{ HEADCOUNT : "per Meal Service per day"
   DONOR ||--o{ PLEDGE : "Designed"
   ORGANIZATION ||--o{ ORG_DOCUMENT : "Designed"
   LISTING ||--o{ COMPLAINT : "Designed"
@@ -106,15 +106,17 @@ erDiagram
 | capacity | int | From DUSIB data |
 | diets | [`VEG` \| `NON_VEG` \| `JAIN`] | Accepted Diets |
 | canReheat, storagePlates | bool, int | Matching filter (D21, D24) |
+| mealServices | [{mealServiceId, name, start, end}] | Time windows, may cross midnight (D92) |
+| offersPausedUntil | time? | "Pause Offers"; auto-resumes (D92) |
 | reliabilityScore | number | Fixed (Stubbed) |
 | source | string | "DUSIB occupancy report, <date>" (D62) |
 
-**Headcount** — Built. One per Site per night.
+**Headcount** — Built. One per Site per Meal Service per day (D92).
 | Field | Type | Notes |
 |---|---|---|
-| siteId, date | | Night = IST date the evening starts |
+| siteId, date, mealServiceId | | Date = IST date the Meal Service starts |
 | headcount | int | Set by Site In-charge |
-| platesReceived | int | Updated on each Delivery; Need = headcount − platesReceived |
+| platesReceived | int | Updated on each Delivery counted for this Meal Service; Need = headcount − platesReceived |
 
 **VolunteerProfile** — Built.
 | Field | Type | Notes |
@@ -293,7 +295,7 @@ All tables: on-demand capacity, encryption at rest, point-in-time recovery on (`
 | Organization | `ORG#<orgId>` | `PROFILE` |
 | Site | `ORG#<orgId>` | `SITE#<siteId>` |
 | VolunteerProfile | `ORG#<orgId>` | `VOL#<userId>` |
-| Headcount | `SITE#<siteId>` | `HC#<date>` |
+| Headcount | `SITE#<siteId>` | `HC#<date>#<mealServiceId>` |
 | Listing | `LST#<listingId>` | `META` |
 | Dish | `LST#<listingId>` | `DISH#<dishId>` |
 | VoiceTurn | `LST#<listingId>` | `VOICE#<turnNo>` |
@@ -340,7 +342,7 @@ Updated by the Streams aggregator with atomic `ADD`. Idempotent: the aggregator 
 | 5 | Volunteer's current Job | `GSI3` PK `VOL#id` |
 | 6 | Jobs waiting for Volunteers in an Org | `GSI4` |
 | 7 | Available Volunteers in an Org | `GSI5` |
-| 8 | Candidate Sites + tonight's Need | `GSI6` + batch get `SITE#id / HC#date` |
+| 8 | Candidate Sites + Need for the target Meal Service | `GSI6` + batch get `SITE#id / HC#date` |
 | 9 | Accept an Offer (first wins) | `TransactWriteItems`: Share update with condition `state = OFFERED AND version = :v` + Audit put (cross-table) |
 | 10 | Any state change | Same pattern: conditional update + Audit put in one transaction |
 | 11 | User's roles | Query `core` PK `USER#id`, SK begins_with `ROLE#` |

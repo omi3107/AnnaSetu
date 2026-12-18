@@ -112,7 +112,9 @@ Server checks the caller owns the Listing / Job, and content type + max size per
 | Method | Path | Role | Does | Tier |
 |---|---|---|---|---|
 | GET | `/sites/{siteId}` | SITE_INCHARGE, ORG_ADMIN | Site profile (exact address per D27) | B |
-| PUT | `/sites/{siteId}/headcount/{date}` | SITE_INCHARGE, ORG_ADMIN | `{ headcount }` for that night | B |
+| PUT | `/sites/{siteId}/headcount/{date}/{mealServiceId}` | SITE_INCHARGE, ORG_ADMIN | `{ headcount }` for that Meal Service (D92) | B |
+| POST | `/sites/{siteId}/pause` | SITE_INCHARGE, ORG_ADMIN | `{ paused: bool, reason? }` Pause Offers; auto-resumes (D92) | B |
+| PATCH | `/sites/{siteId}` | SITE_INCHARGE (storagePlates), ORG_ADMIN (also mealServices, diets, canReheat, sensitive, address) | Site settings (D92) | B |
 | GET | `/sites/{siteId}/jobs?state=` | SITE_INCHARGE | Incoming / delivered Jobs | B |
 
 ## 7. Jobs (Volunteer, Site In-charge)

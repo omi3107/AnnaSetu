@@ -168,7 +168,7 @@ Wait times shrink as Safe-until nears (D23). No duplicate alerts; alerts close w
 | Org / Site In-charge / Volunteer onboarding | Designed (seeded for demo) | Org Admin registers Org; invites Site In-charges and Volunteers (D76) |
 | Role switch | Built | One account, several roles; switcher in the header (D76) |
 | Volunteer Availability | Built | Toggle on/off duty; only Available Volunteers get Job alerts (D25) |
-| Headcount update | Built | Site In-charge sets tonight's Headcount; feeds Need |
+| Headcount update | Built | Site In-charge sets Headcount per Meal Service; feeds Need (D92) |
 | Public dashboard | Built | No login; city totals and 5 views; Hindi/English (D50, D52) |
 | Voice deletion | Built | Audio auto-deleted after 30 days; transcript kept (D33) |
 | Shaadi Pre-Pledge | Designed | Pledge up to 10 days ahead → Soft Reserve → reminders → event-day listing gets first offer (D40–D44) |

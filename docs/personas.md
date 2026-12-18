@@ -70,7 +70,7 @@ Demo: all accounts seeded (D62). Donor sign-up Built; other sign-up screens Desi
 
 | | |
 |---|---|
-| **Goal** | Feed tonight's people with safe food; know what's coming and when |
+| **Goal** | Feed people at each Meal Service with safe food; know what's coming and when |
 | **Pains** | Food arrives unannounced, or too much / wrong Diet; can't tell if it's still safe; no time for long calls |
 | **Does** | Keeps Headcount updated · receives Offers with Match Reason, Verdict and Spoilage Clock · accepts (maybe fewer Plates, D74) or rejects with Reason · tracks the incoming Volunteer · confirms Delivery · records Site Outcome: Served or Discarded (D75) |
 | **Decisions** | Accept / reject Offer; confirm Delivery; serve or Discard. Accepting Unsafe or Expired food needs explicit "I accept" + Reason (D10) |
