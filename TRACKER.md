@@ -7,36 +7,35 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | Feature | Done | Total |
 |---|---|---|
 | foundation | 5 | 5 |
-| food-safety | 5 | 6 |
+| food-safety | 6 | 6 |
 | speak-to-list | 6 | 7 |
 | accounts-roles | 6 | 7 |
-| matching-offers | 0 | 7 |
+| matching-offers | 7 | 7 |
 | jobs-tracking | 0 | 10 |
 | notifications | 0 | 6 |
-| site-ops | 0 | 6 |
+| site-ops | 1 | 6 |
 | impact-dashboard | 0 | 7 |
-| **All Built** | **22** | **61** |
+| **All Built** | **31** | **61** |
 
 ## Progress so far
 
-- Docs complete: DECISIONS (D1–D93), GLOSSARY, personas, flow, architecture, data model, API, ADR 0001–0002, 8 Built specs.
+- Docs complete: DECISIONS (D1–D102), GLOSSARY, personas, flow, architecture, data model, API, ADR 0001–0004, 8 Built specs.
 - Foundation 01–05 merged on `main`: backend skeleton + config loader, frontend PWA shell (hi/en, tokens, API client), CDK base (Data, Events, Api stacks), Audit Log + domain events, WebSocket + polling fallback.
-- Tests on `main`: backend 128, infra 29, frontend 59 pass; ruff clean; `cdk synth` and `npm run build` pass.
-- food-safety on `feat/food-safety` (not merged): 01, 05, 06 done; 02–04 partly done, route wiring waits for speak-to-list 02 + accounts-roles 02 (see ticket comments). Adds `services/` layer (ADR 0003) and D94.
-- Tests on `feat/food-safety`: backend 224, infra 33, frontend 87 pass; ruff clean; `cdk synth` and `npm run build` pass.
+- food-safety 01–06 merged on `main` (adds `services/` layer, ADR 0003, D94).
 - 2026-12-18 on `main` (not pushed): accounts-roles 01–02 (permissions table, email-code sign-in with Cognito Essentials, `/me`, active role, D95), speak-to-list 01–02 (intake rules, draft API + uploads, "Fill in myself" review form, D96), food-safety 02/03/06 route parts (preview on `PATCH`, confirm with `422` problems, label route).
 - 2026-12-18: accounts-roles 03 Donor sign-up, terms gate, address search (D97), map pin (MapLibre).
 - 2026-12-18: accounts-roles 04–06 done (role switcher, invited-role setup, Volunteer settings + training, Platform Admin status lists, D98); 07 seed loader built (6 real DUSIB Sites); `maplibre-gl` added.
 - 2026-12-18: speak-to-list 03–06 done with fakes (typed + voice Turns, Bedrock extraction with fallback, Follow-ups with Polly, Transcribe worker, transcripts in Audit Log, D99).
 - 2026-12-18: D100 (5 AI-written Follow-up rounds, unsure fields asked once), capture-screen photos, sound meter, upload Cancel; code-review gaps fixed; README credits DUSIB; `main` pushed to GitHub.
-- Tests on `main`: backend 615, infra 45, frontend 150 pass; ruff clean; `cdk synth` and `npm run build` pass.
+- 2026-12-18: site-ops 01 (Meal Service + Need rules, D101); matching-offers 01–07 (candidates + Match Score, Share planning, Routes v2 travel adapter, Offer inbox + accept, reject/timeout/replan/top-up, Donor keep trying/discard, Donor progress/withdraw/lower Plates, D102, ADR 0004: Offer timers on EventBridge Scheduler); food-safety 04 closed (clock alerts cancelled on withdraw/close).
+- Tests on `main`: backend 815, infra 52, frontend 170 pass; ruff clean; `cdk synth` and `npm run build` pass.
 - Nothing deployed to AWS yet (needs user OK).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 
 ## Next
 
-- Next: matching-offers (needs site-ops 01). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
-- One session per spec, batch size set by the user. Unblocked now: the pure domain tickets (food-safety 01, speak-to-list 01, accounts-roles 01, matching-offers 01–02 after site-ops 01, site-ops 01, notifications 01, jobs-tracking 01 after matching-offers 02, impact-dashboard 01).
+- Next: jobs-tracking (Claims on accepted Shares) and notifications (pushes `offer.new`, `matching.exhausted`, `share.stateChanged`). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
+- One session per spec, batch size set by the user. Unblocked now: jobs-tracking 01, notifications 01, site-ops 02, site-ops 06, impact-dashboard 01.
 
 ## foundation
 
@@ -55,7 +54,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | 01: Safety Rules v1 and assess | done | foundation 01 |
 | 02: Preview Verdict on a draft | done | 01; foundation 02, 03, 04; speak-to-list 02; accounts-roles 02 |
 | 03: Confirm Listing with Decision | done | 02 |
-| 04: Spoilage Clock and alerts | partly done (cancel on withdraw/close left) | 03 |
+| 04: Spoilage Clock and alerts | done | 03 |
 | 05: Reassessment at pickup | done | 01, 04 |
 | 06: FSSAI Label view and print | done | 03 |
 
@@ -87,13 +86,13 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 
 | Ticket | Status | Blocked by |
 |---|---|---|
-| 01: Candidate Sites and Match Score | ready-for-agent | foundation 01; site-ops 01 |
-| 02: Share planning, Reply Window and lifecycle | ready-for-agent | 01 |
-| 03: Travel time adapter | ready-for-agent | foundation 01, 03 |
-| 04: Offer a Share and accept it | ready-for-agent | 02, 03; food-safety 03; foundation 04, 05; accounts-roles 02 |
-| 05: Reject, timeout, reminder and replan | ready-for-agent | 04 |
-| 06: No Site left: Donor chooses | ready-for-agent | 05 |
-| 07: Donor progress, withdraw and reduce Plates | ready-for-agent | 04 |
+| 01: Candidate Sites and Match Score | done | foundation 01; site-ops 01 |
+| 02: Share planning, Reply Window and lifecycle | done | 01 |
+| 03: Travel time adapter | done | foundation 01, 03 |
+| 04: Offer a Share and accept it | done | 02, 03; food-safety 03; foundation 04, 05; accounts-roles 02 |
+| 05: Reject, timeout, reminder and replan | done | 04 |
+| 06: No Site left: Donor chooses | done | 05 |
+| 07: Donor progress, withdraw and reduce Plates | done | 04 |
 
 ## jobs-tracking
 
@@ -125,7 +124,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 
 | Ticket | Status | Blocked by |
 |---|---|---|
-| 01: Meal Service and Need rules | ready-for-agent | foundation 01 |
+| 01: Meal Service and Need rules | done | foundation 01 |
 | 02: Headcount, pause and Site settings | ready-for-agent | 01; foundation 04; accounts-roles 02 |
 | 03: Delivery counter | ready-for-agent | 01; foundation 04; jobs-tracking 08 |
 | 04: Headcount reminders | ready-for-agent | 02; notifications 02 |
