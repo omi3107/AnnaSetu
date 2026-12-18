@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router';
-import { AccountPage } from '../features/accounts-roles';
+import { AccountPage, RequireAuth, SignInPage, WelcomePage } from '../features/accounts-roles';
 import { ImpactDashboardPage } from '../features/impact-dashboard';
 import { JobsPage } from '../features/jobs-tracking';
 import { OfferInboxPage } from '../features/matching-offers';
@@ -11,17 +11,25 @@ import { NotFoundPage } from './NotFoundPage';
 import { AppShell } from './shells/AppShell';
 
 export const routes: RouteObject[] = [
+  { path: 'sign-in', element: <SignInPage /> },
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: 'list', element: <SpeakToListPage /> },
-      { path: 'offers', element: <OfferInboxPage /> },
-      { path: 'jobs', element: <JobsPage /> },
-      { path: 'site', element: <SitePage /> },
+      // Public: no sign-in (D50).
       { path: 'impact', element: <ImpactDashboardPage /> },
-      { path: 'notifications', element: <NotificationsPage /> },
-      { path: 'account', element: <AccountPage /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { index: true, element: <HomePage /> },
+          { path: 'welcome', element: <WelcomePage /> },
+          { path: 'list', element: <SpeakToListPage /> },
+          { path: 'offers', element: <OfferInboxPage /> },
+          { path: 'jobs', element: <JobsPage /> },
+          { path: 'site', element: <SitePage /> },
+          { path: 'notifications', element: <NotificationsPage /> },
+          { path: 'account', element: <AccountPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
