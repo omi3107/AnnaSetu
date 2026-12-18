@@ -1,0 +1,5 @@
+{
+  "version": "vehicles_v1",
+  "source": "D88: only prefills the Volunteer's usual Plates; the Volunteer can edit it. Our default values.",
+  "capacityPlates": {"SCOOTER": 40, "CAR": 150}
+}

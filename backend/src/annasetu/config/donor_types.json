@@ -1,0 +1,12 @@
+{
+  "version": "donor_types_v1",
+  "source": "D45 Donor Types; D15, D70 licence rules. Households are excluded. Labels live in the PWA i18n files.",
+  "donorTypes": [
+    {"code": "CATERER", "licence": "OWN"},
+    {"code": "VENUE", "licence": "OWN"},
+    {"code": "FUNCTION_ORGANIZER", "licence": "CATERER"},
+    {"code": "RELIGIOUS_PLACE", "licence": "OWN_OR_CATERER"},
+    {"code": "PARTY_ORGANIZER", "licence": "OWN"},
+    {"code": "RESTAURANT_HOTEL", "licence": "OWN"}
+  ]
+}

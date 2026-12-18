@@ -1,0 +1,18 @@
+{
+  "version": "terms_v1",
+  "source": "D18 demo terms; needs legal review before production. A new version must be accepted before the next listing (D91).",
+  "text": {
+    "en": [
+      "This is a demo. AnnaSetu connects Donors with Sites; it does not cook, store or carry food.",
+      "As a Donor, you declare the food is fit to eat, and the details you give (dishes, Cooked Time, how it was kept) are true.",
+      "Each person on a step decides whether to accept the food. The app's safety check advises; it does not decide.",
+      "Every decision is recorded in the Audit Log."
+    ],
+    "hi": [
+      "यह एक डेमो है। AnnaSetu दानदाताओं को साइटों से जोड़ता है; यह खाना पकाता, रखता या ले जाता नहीं है।",
+      "दानदाता के रूप में आप घोषित करते हैं कि खाना खाने योग्य है, और आपकी दी गई जानकारी (व्यंजन, पकाने का समय, कैसे रखा गया) सही है।",
+      "हर चरण पर व्यक्ति स्वयं तय करता है कि खाना स्वीकार करना है या नहीं। ऐप की सुरक्षा जाँच सलाह देती है, फ़ैसला नहीं करती।",
+      "हर फ़ैसला ऑडिट लॉग में दर्ज होता है।"
+    ]
+  }
+}
