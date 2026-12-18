@@ -153,6 +153,10 @@ Map tiles: MapLibre loads Amazon Location map style with a restricted Location A
 |---|---|---|---|
 | GET | `/notifications?unread=true` | In-app inbox for active role | B |
 | POST | `/notifications/{id}/read` | Mark read | B |
+| POST | `/notifications/read-all` | Mark all read for active role | B |
+| PUT | `/me/notification-prefs` | `{ email, push }` (D90) | B |
+| POST | `/me/push-subscriptions` | `{ endpoint, keys }` Web Push subscription (D90) | B |
+| DELETE | `/me/push-subscriptions/{id}` | On sign-out | B |
 
 ## 11. Impact
 
@@ -211,6 +215,7 @@ Public responses are cached ~60 s.
 | `decision.made` | everyone on Listing | Who, accept/reject, Reason |
 | `clock.alert` | current holder + everyone on Listing | `{ level: HALF \| FIFTEEN_MIN \| PASSED }` |
 | `notification.new` | recipient | Notification summary |
+| `notification.closed` | recipient | Someone acted (D34) |
 | `impact.updated` | public dashboard subscribers | New totals |
 
 ---
