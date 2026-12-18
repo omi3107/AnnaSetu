@@ -1,0 +1,165 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { vi } from 'vitest';
+import { changeLanguage } from '../../i18n';
+import { NotFoundError, ValidationError } from '../../lib/api';
+import type { Assessment } from '../food-safety';
+import { DraftReviewPage } from './DraftReviewPage';
+import { ListingsApiContext, type ListingsApi } from './listingsApi';
+import { SpeakToListPage } from './SpeakToListPage';
+import type { DraftReview, Listing } from './types';
+
+const SAFE: Assessment = {
+  verdict: 'SAFE',
+  reasons: [],
+  safeUntil: '2026-12-18T14:00:00+00:00',
+  setBy: 'RULES',
+  expired: false,
+  rulesVersion: 'safety_rules_v1',
+};
+
+function listing(over: Partial<Listing> = {}): Listing {
+  return {
+    listingId: 'L1',
+    state: 'DRAFT',
+    photoKeys: [],
+    dishes: [],
+    pickupAddress: { text: '12 Main Rd', lat: 28.6, lng: 77.2, area: 'Rohini', city: 'Delhi' },
+    pickupWindow: { start: '2026-12-18T10:00:00+00:00', end: '2026-12-18T11:00:00+00:00' },
+    ...over,
+  };
+}
+
+function review(over: Partial<DraftReview> = {}): DraftReview {
+  return {
+    listing: listing(),
+    preview: null,
+    problems: [
+      { field: 'photos', code: 'PHOTO_REQUIRED' },
+      { field: 'dishes', code: 'DISH_REQUIRED' },
+    ],
+    ...over,
+  };
+}
+
+const READY = review({
+  listing: listing({
+    photoKeys: ['photos/L1/a.jpg'],
+    plates: 40,
+    dishes: [{ dishId: 'D1', name: 'Dal', foodCategories: ['DAL'], allergens: [], indivisible: false }],
+  }),
+  preview: SAFE,
+  problems: [],
+});
+
+function fakeApi(over: Partial<ListingsApi> = {}): ListingsApi {
+  return {
+    create: vi.fn(async () => listing({ listingId: 'L2' })),
+    get: vi.fn(async () => review()),
+    patch: vi.fn(async () => review()),
+    confirm: vi.fn(async () => ({ ...listing({ state: 'OPEN' }), assessment: SAFE }) as Listing),
+    uploadPhoto: vi.fn(async () => 'photos/L1/new.jpg'),
+    ...over,
+  };
+}
+
+function renderAt(path: string, api: ListingsApi) {
+  const router = createMemoryRouter(
+    [
+      { path: '/list', element: <SpeakToListPage /> },
+      { path: '/list/:listingId', element: <DraftReviewPage /> },
+    ],
+    { initialEntries: [path] },
+  );
+  render(
+    <ListingsApiContext.Provider value={api}>
+      <RouterProvider router={router} />
+    </ListingsApiContext.Provider>,
+  );
+  return router;
+}
+
+beforeEach(async () => {
+  await changeLanguage('en');
+});
+
+it('"Fill in myself" creates a draft and opens the review form', async () => {
+  const api = fakeApi();
+  const router = renderAt('/list', api);
+  await userEvent.click(screen.getByRole('button', { name: 'Fill in myself' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/list/L2'));
+});
+
+it('new draft: shows problems, worst-case gaps, and Confirm disabled', async () => {
+  renderAt('/list/L1', fakeApi());
+  expect((await screen.findAllByText('Add at least one photo.')).length).toBe(2); // inline + list
+  expect(screen.getAllByText('Add at least one dish.').length).toBeGreaterThan(0);
+  expect(screen.getByText("Not known: we'll assume it was cooked 2 h before listing.")).toBeInTheDocument();
+  expect(screen.getByText("Not known: we'll assume room temperature.")).toBeInTheDocument();
+  expect(screen.getByText('12 Main Rd')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Confirm listing' })).toBeDisabled();
+});
+
+it('autosaves an edit and shows the saving state', async () => {
+  const api = fakeApi();
+  renderAt('/list/L1', api);
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText('Plates'), '40');
+  expect(screen.getByRole('status')).toHaveTextContent('Saving…');
+  await waitFor(() => expect(api.patch).toHaveBeenCalledWith('L1', { plates: 40 }), { timeout: 2000 });
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'));
+});
+
+it('adds a photo: compress + upload, then saves the key', async () => {
+  const api = fakeApi();
+  renderAt('/list/L1', api);
+  const input = (await screen.findByText('Add photos')).querySelector('input') as HTMLInputElement;
+  const file = new File(['x'], 'food.jpg', { type: 'image/jpeg' });
+  await userEvent.upload(input, file);
+  await waitFor(() => expect(api.patch).toHaveBeenCalledWith('L1', { photoKeys: ['photos/L1/new.jpg'] }));
+  expect(api.uploadPhoto).toHaveBeenCalledWith('L1', file);
+});
+
+it('shows a field error from the server inline', async () => {
+  const err = new ValidationError({
+    status: 400,
+    code: 'VALIDATION_FAILED',
+    message: 'x',
+    details: { fields: [{ field: 'cookedAt', code: 'IN_FUTURE' }] },
+  });
+  const api = fakeApi({ patch: vi.fn(async () => Promise.reject(err)) });
+  renderAt('/list/L1', api);
+  await userEvent.click(await screen.findByLabelText('Not sure'));
+  expect(await screen.findByText('Cooked time cannot be in the future.')).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent("Couldn't save");
+});
+
+it('asks for a licensed caterer when the rules need one', async () => {
+  const api = fakeApi({
+    get: vi.fn(async () => review({ problems: [{ field: 'catererLicence', code: 'LICENSED_CATERER_REQUIRED' }] })),
+  });
+  renderAt('/list/L1', api);
+  expect(await screen.findByLabelText('Caterer FSSAI number')).toBeInTheDocument();
+  expect(screen.getAllByText("Add your licensed caterer's name and FSSAI number.").length).toBeGreaterThan(0);
+});
+
+it('ready draft: Confirm opens the Decision sheet and shows the confirmed screen', async () => {
+  const api = fakeApi({ get: vi.fn(async () => READY) });
+  renderAt('/list/L1', api);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Confirm listing' }));
+  await user.click(screen.getByRole('button', { name: 'I accept' }));
+  expect(api.confirm).toHaveBeenCalledWith('L1', { decision: 'ACCEPT' });
+  expect(await screen.findByText('Food listed')).toBeInTheDocument();
+  expect(screen.getByText('Finding Sites…')).toBeInTheDocument();
+});
+
+it('expired draft says so and can start again', async () => {
+  const expired = new NotFoundError({ status: 404, code: 'DRAFT_EXPIRED', message: 'x' });
+  const api = fakeApi({ get: vi.fn(async () => Promise.reject(expired)) });
+  const router = renderAt('/list/L1', api);
+  expect(await screen.findByText('This draft expired')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Start again' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/list/L2'));
+});
