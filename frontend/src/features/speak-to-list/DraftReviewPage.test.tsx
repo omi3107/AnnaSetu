@@ -322,3 +322,29 @@ it('review form marks low-confidence AI fields "Please check"', async () => {
   renderAt('/list/L1', fakeApi({ get: vi.fn(async () => flaggedDraft) }));
   expect(await screen.findByText('Please check')).toBeInTheDocument();
 });
+
+it('shows a sound level and lets the Donor cancel an upload', async () => {
+  withMic(true);
+  let release: (v: string) => void = () => undefined;
+  const uploadAudio = vi.fn(() => new Promise<string>((r) => (release = r)));
+  const api = fakeApi({ uploadAudio });
+  renderAt('/list', api);
+  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  expect(await screen.findByRole('meter', { name: 'Sound level' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Stop and send' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+  release('audio/L2/a.webm');
+  expect(await screen.findByRole('button', { name: '🎤 Speak' })).toBeInTheDocument();
+  expect(api.turn).not.toHaveBeenCalled();
+});
+
+it('adds photos on the capture screen and saves them on the draft', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:photo');
+  const api = fakeApi();
+  renderAt('/list', api);
+  expect(screen.getByText('A photo is needed before you confirm.')).toBeInTheDocument();
+  const file = new File(['x'], 'food.jpg', { type: 'image/jpeg' });
+  await userEvent.upload(screen.getByLabelText('📷 Add photo'), file);
+  await waitFor(() => expect(api.patch).toHaveBeenCalledWith('L2', { photoKeys: ['photos/L1/new.jpg'] }));
+  expect(await screen.findByText('Photos (1 of 5)')).toBeInTheDocument();
+});

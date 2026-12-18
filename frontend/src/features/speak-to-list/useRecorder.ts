@@ -6,6 +6,8 @@ export type RecorderState = 'idle' | 'denied' | 'recording';
 export function useRecorder(maxSeconds: number, onDone: (blob: Blob) => void) {
   const [state, setState] = useState<RecorderState>('idle');
   const [seconds, setSeconds] = useState(0);
+  const [level, setLevel] = useState(0);
+  const meter = useRef<{ ctx: AudioContext; raf: number } | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const done = useRef(onDone);
@@ -14,6 +16,12 @@ export function useRecorder(maxSeconds: number, onDone: (blob: Blob) => void) {
   const stop = useCallback(() => {
     if (tick.current) clearInterval(tick.current);
     tick.current = null;
+    if (meter.current) {
+      cancelAnimationFrame(meter.current.raf);
+      void meter.current.ctx.close();
+      meter.current = null;
+    }
+    setLevel(0);
     if (recorder.current?.state === 'recording') recorder.current.stop();
   }, []);
 
@@ -35,6 +43,7 @@ export function useRecorder(maxSeconds: number, onDone: (blob: Blob) => void) {
     };
     recorder.current = rec;
     rec.start();
+    startMeter(stream);
     setSeconds(0);
     setState('recording');
     tick.current = setInterval(() => {
@@ -45,6 +54,24 @@ export function useRecorder(maxSeconds: number, onDone: (blob: Blob) => void) {
     }, 1000);
   }, [maxSeconds, stop]);
 
+  /** Sound level 0–1 from an AnalyserNode, so the Donor sees it is hearing them (D66). */
+  function startMeter(stream: MediaStream) {
+    if (typeof AudioContext === 'undefined') return;
+    const ctx = new AudioContext();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    const read = () => {
+      analyser.getByteTimeDomainData(data);
+      let peak = 0;
+      for (const v of data) peak = Math.max(peak, Math.abs(v - 128) / 128);
+      setLevel(peak);
+      if (meter.current) meter.current.raf = requestAnimationFrame(read);
+    };
+    meter.current = { ctx, raf: requestAnimationFrame(read) };
+  }
+
   useEffect(() => stop, [stop]);
-  return { state, seconds, start, stop };
+  return { state, seconds, level, start, stop };
 }

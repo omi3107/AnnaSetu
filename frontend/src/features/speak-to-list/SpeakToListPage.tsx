@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
+import { MAX_PHOTOS } from './types';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { FollowUpPanel } from './FollowUpPanel';
@@ -30,6 +31,9 @@ export function SpeakToListPage() {
   const [creating, setCreating] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
   const lastBlob = useRef<Blob | null>(null);
+  const upload = useRef<AbortController | null>(null);
+  const [photos, setPhotos] = useState<{ key: string; url: string }[]>([]);
+  const [photoState, setPhotoState] = useState<'idle' | 'uploading' | 'failed'>('idle');
 
   async function draftId(): Promise<string> {
     if (listingId) return listingId;
@@ -51,14 +55,41 @@ export function SpeakToListPage() {
   async function sendRecording(blob: Blob) {
     lastBlob.current = blob;
     setPhase('uploading');
+    const controller = new AbortController();
+    upload.current = controller;
     let key: string;
     try {
       const id = await draftId();
-      key = await listings.uploadAudio(id, blob);
+      key = await listings.uploadAudio(id, blob, controller.signal);
+      if (controller.signal.aborted) return;
       setPhase('processing');
       setIntake((await listings.turn(id, { audioKey: key })).intake);
     } catch {
+      if (controller.signal.aborted) return;
       setPhase((p) => (p === 'uploading' ? 'uploadFailed' : 'error'));
+    }
+  }
+
+  function cancelUpload() {
+    upload.current?.abort();
+    setPhase('idle');
+  }
+
+  /** 1–5 photos for the AI and the Site; compressed and uploaded, then saved on the draft. */
+  async function addPhotos(files: FileList | null) {
+    const chosen = Array.from(files ?? []).slice(0, MAX_PHOTOS - photos.length);
+    if (!chosen.length) return;
+    setPhotoState('uploading');
+    try {
+      const id = await draftId();
+      const added = [];
+      for (const file of chosen) added.push({ key: await listings.uploadPhoto(id, file), url: URL.createObjectURL(file) });
+      const next = [...photos, ...added];
+      await listings.patch(id, { photoKeys: next.map((p) => p.key) });
+      setPhotos(next);
+      setPhotoState('idle');
+    } catch {
+      setPhotoState('failed');
     }
   }
 
@@ -123,9 +154,33 @@ export function SpeakToListPage() {
     <section className="stl-page">
       <h1>{t('pages.speakToList.title')}</h1>
 
+      <fieldset className="stl-photos" disabled={busy}>
+        <legend>{t('voice.photos.label', { n: photos.length, max: MAX_PHOTOS })}</legend>
+        {photos.map((p, i) => (
+          <img key={p.key} src={p.url} alt={t('voice.photos.alt', { n: i + 1 })} width={72} height={72} />
+        ))}
+        {photos.length < MAX_PHOTOS && (
+          <label className="stl-photo-add">
+            {photoState === 'uploading' ? t('listing.photos.uploading') : t('voice.photos.add')}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              multiple
+              hidden
+              disabled={photoState === 'uploading'}
+              onChange={(e) => void addPhotos(e.target.files)}
+            />
+          </label>
+        )}
+        {photos.length === 0 && <p className="stl-gap">{t('voice.photos.required')}</p>}
+        {photoState === 'failed' && <p role="alert">{t('voice.photos.failed')}</p>}
+      </fieldset>
+
       {recorder.state === 'recording' ? (
         <div className="stl-recording" role="status">
           <span>{t('voice.recording', { time: mmss(recorder.seconds), max: mmss(MAX_SECONDS) })}</span>
+          <meter className="stl-level" min={0} max={1} value={recorder.level} aria-label={t('voice.level')} />
           <button type="button" className="stl-primary" onClick={recorder.stop}>
             {t('voice.stop')}
           </button>
@@ -157,7 +212,14 @@ export function SpeakToListPage() {
         )
       )}
 
-      {phase === 'uploading' && <p role="status">{t('voice.step.uploading')}</p>}
+      {phase === 'uploading' && (
+        <p role="status">
+          {t('voice.step.uploading')}{' '}
+          <button type="button" onClick={cancelUpload}>
+            {t('voice.cancel')}
+          </button>
+        </p>
+      )}
       {phase === 'uploadFailed' && (
         <p role="alert">
           {t('voice.uploadFailed')}{' '}

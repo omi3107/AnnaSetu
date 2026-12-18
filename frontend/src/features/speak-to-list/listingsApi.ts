@@ -16,7 +16,7 @@ export interface ListingsApi {
   turn(listingId: string, body: { text: string } | { audioKey: string }): Promise<{ intake: Intake }>;
   skip(listingId: string): Promise<{ intake: Intake }>;
   /** Presigned PUT for a recording, retried with backoff; returns the audio key. */
-  uploadAudio(listingId: string, blob: Blob): Promise<string>;
+  uploadAudio(listingId: string, blob: Blob, signal?: AbortSignal): Promise<string>;
 }
 
 const RETRY_DELAYS_MS = [1000, 3000, 8000];
@@ -45,16 +45,16 @@ export function createListingsApi(
     },
     turn: (id, body) => client.post<{ intake: Intake }>(`/listings/${id}/voice-turns`, body),
     skip: (id) => client.post<{ intake: Intake }>(`/listings/${id}/voice-turns/skip`, {}),
-    async uploadAudio(id, blob) {
+    async uploadAudio(id, blob, signal) {
       const contentType = (blob.type || 'audio/webm').split(';')[0] ?? 'audio/webm';
       const slot = await client.post<{ key: string; url: string }>('/uploads', { kind: 'AUDIO', listingId: id, contentType });
       for (let attempt = 0; ; attempt++) {
         try {
-          const res = await put(slot.url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob });
+          const res = await put(slot.url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob, signal });
           if (res.ok) return slot.key;
           throw new Error(`Upload failed (${res.status})`);
         } catch (e) {
-          if (attempt >= RETRY_DELAYS_MS.length) throw e;
+          if (signal?.aborted || attempt >= RETRY_DELAYS_MS.length) throw e;
           await new Promise((r) => setTimeout(r, deps.retryDelay ?? RETRY_DELAYS_MS[attempt]));
         }
       }
