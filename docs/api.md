@@ -31,7 +31,7 @@ Tiers: **B** = Built · **S** = Stubbed · **D** = Designed (D58).
 | 403 | Role or ownership | `ROLE_NOT_HELD`, `NOT_YOURS`, `ORG_NOT_VERIFIED` |
 | 404 | Not found or not visible to caller | `NOT_FOUND` |
 | 409 | State changed meanwhile | `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT` |
-| 422 | Allowed only with explicit Decision | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) |
+| 422 | Allowed only with explicit Decision or missing record step | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) · `SPLIT_PROOF_REQUIRED` (D89) |
 | 429 | Throttled | `RATE_LIMITED` |
 | 5xx | Server | `INTERNAL` (with request id) |
 
@@ -120,9 +120,10 @@ Server checks the caller owns the Listing / Job, and content type + max size per
 | GET | `/volunteers/me/jobs?state=` | VOLUNTEER | Own Jobs | B |
 | GET | `/jobs/{id}` | on the Job | Job detail; pickup + Site address once Assigned (D27) | B |
 | POST | `/shares/{id}/claim` | VOLUNTEER | `{ plates }` (min 10 unless fewer left, ≤ unclaimed) → new Job, Assigned. `409 PLATES_ALREADY_CLAIMED` if not enough left. Blocked until training flag set (D20, D88) | B |
+| POST | `/jobs/{id}/start-trip` | VOLUNTEER | Turns Live Tracking on for this Job (D89) | B |
 | POST | `/jobs/{id}/release` | VOLUNTEER | `{ reason }` → Job Cancelled, Plates back to unclaimed (D88) | B |
 | POST | `/jobs/{id}/pickup` | VOLUNTEER | `{ checklist, platesActual, holdingState }` + Decision body → Picked Up or Rejected at Pickup | B |
-| POST | `/jobs/{id}/split-proof` | VOLUNTEER | `{ photoKey, dishId }`; first Volunteer only; later Jobs get `splitBy` (D74, D79) | B |
+| POST | `/jobs/{id}/split-proof` | VOLUNTEER | `{ photoKey, dishId }` or `{ cannotPhotograph: reason }` (Org Admin notified). Pickup returns `422 SPLIT_PROOF_REQUIRED` without it (D89); first Volunteer only; later Jobs get `splitBy` (D74, D79) | B |
 | POST | `/jobs/{id}/handover` | VOLUNTEER | `{ photoKey }` → Handed Over | B |
 | POST | `/jobs/{id}/confirm-delivery` | SITE_INCHARGE | → Delivered; counts in Impact | B |
 | POST | `/jobs/{id}/site-outcome` | SITE_INCHARGE | `{ outcome: SERVED \| DISCARDED, reason? }` | B |
