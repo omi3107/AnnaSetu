@@ -8,14 +8,13 @@ import logging
 
 import boto3
 import pytest
+from test_listings_api import call, create, env, patch, upload_photo  # noqa: F401
 
 from annasetu.adapters import wiring
 from annasetu.adapters.intake_ai import FakeModel, FakeTranscriber, FakeVoice
 from annasetu.handlers.events import intake_worker
 from annasetu.handlers.rest import listings as listings_handler
 from annasetu.handlers.rest import uploads as uploads_handler
-
-from test_listings_api import call, create, env, patch, upload_photo  # noqa: F401
 
 CRITERION_1 = "40 kilo dal chawal, 8 baje bana, abhi garam hai"
 
