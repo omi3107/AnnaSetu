@@ -1,0 +1,13 @@
+{
+  "name": "annasetu-infra",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AWS CDK CLI for the AnnaSetu infra app (the app itself is Python)",
+  "scripts": {
+    "cdk": "cdk",
+    "synth": "cdk synth"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1151.0"
+  }
+}
