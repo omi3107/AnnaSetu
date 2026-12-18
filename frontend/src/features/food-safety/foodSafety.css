@@ -1,0 +1,43 @@
+/* Food safety components. Verdict colours always come with an icon + text (D52). */
+.fs-card {
+  border: 1px solid var(--as-color-outline);
+  border-radius: var(--as-radius-md);
+  padding: var(--as-space-md);
+  display: grid;
+  gap: var(--as-space-sm);
+  background: var(--as-color-surface);
+}
+.fs-card--safe { border-left: 6px solid var(--as-color-verdict-safe); }
+.fs-card--caution { border-left: 6px solid var(--as-color-verdict-caution); }
+.fs-card--unsafe { border-left: 6px solid var(--as-color-verdict-unsafe); }
+.fs-badge { font-weight: var(--as-font-weight-bold); margin: 0; }
+.fs-badge--safe { color: var(--as-color-verdict-safe); }
+.fs-badge--caution { color: var(--as-color-verdict-caution); }
+.fs-badge--unsafe { color: var(--as-color-verdict-unsafe); }
+.fs-banner { margin: 0; padding: var(--as-space-sm); border-radius: var(--as-radius-sm); font-weight: var(--as-font-weight-medium); }
+.fs-banner--unsafe { background: var(--as-color-verdict-unsafe); color: var(--as-color-on-error); }
+.fs-banner--caution { background: var(--as-color-surface-container); color: var(--as-color-verdict-caution); }
+.fs-muted { color: var(--as-color-on-surface-muted); }
+.fs-reasons { margin: 0; padding-left: var(--as-space-lg); }
+.fs-skeleton { height: 1.25rem; border-radius: var(--as-radius-sm); background: var(--as-color-surface-container); }
+.fs-skeleton--short { width: 60%; }
+.fs-actions { display: flex; gap: var(--as-space-sm); flex-wrap: wrap; }
+.fs-actions button, .fs-card button { min-height: var(--as-size-touch-target); }
+.fs-option { display: flex; gap: var(--as-space-sm); align-items: center; min-height: var(--as-size-touch-target); }
+.fs-field { display: grid; gap: var(--as-space-xs); }
+.fs-clock { display: inline-flex; gap: var(--as-space-sm); align-items: baseline; font-weight: var(--as-font-weight-bold); }
+.fs-clock--amber { color: var(--as-color-verdict-caution); }
+.fs-clock--red, .fs-clock--expired { color: var(--as-color-verdict-unsafe); }
+.fs-clock--stopped { color: var(--as-color-on-surface-muted); }
+.fs-label { max-width: 105mm; border: 1px dashed var(--as-color-outline); padding: var(--as-space-md); }
+.fs-label h2 { margin-top: 0; font-size: var(--as-font-size-lg); }
+.fs-label dt { font-weight: var(--as-font-weight-bold); }
+.fs-label dd { margin: 0 0 var(--as-space-sm); }
+
+@media print {
+  @page { size: A6; margin: 6mm; }
+  body * { visibility: hidden; }
+  .fs-label, .fs-label * { visibility: visible; }
+  .fs-label { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: 80mm; border: none; color: #000; }
+  .fs-no-print { display: none; }
+}
