@@ -153,6 +153,18 @@ def rest_env(monkeypatch, core_table, audit_table, domain_bus, dead_letter_url):
 
 
 @pytest.fixture
+def media_bucket(aws, monkeypatch):
+    """A moto S3 bucket, set as MEDIA_BUCKET for `wiring`."""
+    import boto3
+
+    boto3.client("s3", region_name=aws).create_bucket(
+        Bucket="media-test", CreateBucketConfiguration={"LocationConstraint": aws}
+    )
+    monkeypatch.setenv("MEDIA_BUCKET", "media-test")
+    return "media-test"
+
+
+@pytest.fixture
 def put_membership(ddb, core_table):
     """put_membership(user, role, scope, status='ACTIVE') writes a RoleMembership."""
 
@@ -171,12 +183,22 @@ def put_membership(ddb, core_table):
     return _put
 
 
-def _api_event(method, *, sub="u1", email="a@x.in", body=None, headers=None, path_params=None):
+def _api_event(
+    method,
+    *,
+    sub="u1",
+    email="a@x.in",
+    body=None,
+    headers=None,
+    path_params=None,
+    resource=None,
+):
     """An API Gateway REST proxy event as the Cognito authorizer passes it on."""
     import json
 
     return {
         "httpMethod": method,
+        "resource": resource,
         "headers": headers or {},
         "pathParameters": path_params,
         "body": None if body is None else json.dumps(body),
