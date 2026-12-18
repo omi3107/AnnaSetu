@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -8,6 +8,29 @@ import { fakeAuth, makeMe } from '../../test/fakeAuth';
 import { AuthContext } from './AuthContext';
 import { DonorApiContext, type DonorApi, type Place } from './donorApi';
 import { DonorSignUpPage } from './DonorSignUpPage';
+
+// MapLibre needs WebGL: a fake Map/Marker that records the drag handler.
+const drag = vi.hoisted(() => ({ end: null as null | (() => void), at: { lat: 0, lng: 0 } }));
+vi.mock('maplibre-gl', () => {
+  class Marker {
+    setLngLat() {
+      return this;
+    }
+    addTo() {
+      return this;
+    }
+    on(_: string, fn: () => void) {
+      drag.end = fn;
+    }
+    getLngLat() {
+      return drag.at;
+    }
+  }
+  class Map {
+    remove() {}
+  }
+  return { Map, Marker };
+});
 
 const ROHINI: Place = { text: 'Sector 7, Rohini, Delhi', lat: 28.7, lng: 77.1, area: 'Rohini', city: 'delhi' };
 
@@ -139,4 +162,24 @@ test('a failed sign-up keeps the entered data and offers retry', async () => {
   await user.click(screen.getByRole('button', { name: 'Finish sign-up' }));
   expect(await screen.findByText(/You can list food now/)).toBeInTheDocument();
   expect(signUp.mock.calls[1]?.[0]).toEqual(signUp.mock.calls[0]?.[0]);
+});
+
+test('dragging the pin moves the pickup point', async () => {
+  const api = fakeApi();
+  const { user } = setup(api);
+  await toAddress(user);
+  await user.type(screen.getByLabelText('FSSAI licence number'), '12345678901234');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  await user.type(screen.getByLabelText('Search your pickup address'), 'rohini');
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  await user.click(await screen.findByRole('button', { name: ROHINI.text }));
+  await waitFor(() => expect(drag.end).not.toBeNull());
+  drag.at = { lat: 28.71, lng: 77.11 };
+  await act(async () => drag.end?.());
+  expect(api.reversePlace).toHaveBeenCalledWith(28.71, 77.11);
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  await user.click(await screen.findByLabelText('I agree'));
+  await user.click(screen.getByRole('button', { name: 'Finish sign-up' }));
+  await screen.findByText(/You can list food now/);
+  expect(vi.mocked(api.signUp).mock.calls[0]?.[0].pickupAddress).toMatchObject({ lat: 28.71, lng: 77.11 });
 });

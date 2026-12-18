@@ -24,3 +24,4 @@
 .auth-error { color: var(--as-color-verdict-unsafe); margin: 0; }
 .auth-muted { color: var(--as-color-on-surface-muted); margin: 0; }
 .auth-list { list-style: none; padding: 0; display: grid; gap: var(--as-space-sm); }
+.auth-map { height: 240px; border-radius: 8px; margin: 8px 0; }

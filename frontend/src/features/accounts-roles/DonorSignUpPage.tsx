@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { ApiError } from '../../lib/api';
 import { useAuth } from './AuthContext';
 import { DonorApiContext, type Place, type Terms } from './donorApi';
+import { PinMap } from './PinMap';
 import './auth.css';
 
 /** Mirrors backend `config/donor_types.json` (D45; D15, D70 licence rules). */
@@ -217,6 +218,20 @@ export function DonorSignUpPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {place && (
+            <PinMap
+              lat={place.lat}
+              lng={place.lng}
+              onMove={(lat, lng) => {
+                // Keep the dragged point; refresh area/city from it when possible.
+                setPlace({ ...place, lat, lng });
+                donorApi.reversePlace(lat, lng).then(
+                  ([near]) => near && setPlace({ ...near, lat, lng }),
+                  () => undefined,
+                );
+              }}
+            />
           )}
           {place && (
             <p>

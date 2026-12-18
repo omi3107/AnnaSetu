@@ -345,6 +345,7 @@
       "submit": "Sign-up failed. Your details are kept; try again.",
       "already": "You are already a Donor."
     },
-    "newTerms": "The terms have changed. Accept them to confirm this listing."
+    "newTerms": "The terms have changed. Accept them to confirm this listing.",
+    "dragPin": "Drag the pin to your exact pickup spot"
   }
 }
