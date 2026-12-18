@@ -22,7 +22,14 @@ from annasetu.domain.decision import VerdictSnapshot, record_decision
 from annasetu.domain.events import DomainEvent
 from annasetu.domain.label import LabelDish, build_fssai_label
 from annasetu.domain.roles import ActiveRole
-from annasetu.domain.safety import Assessment, Dish, SafetyRules, assess, reassess
+from annasetu.domain.safety import (
+    Assessment,
+    Dish,
+    InvalidSafetyInput,
+    SafetyRules,
+    assess,
+    reassess,
+)
 from annasetu.domain.timefmt import iso_utc
 
 log = logging.getLogger(__name__)
@@ -75,15 +82,18 @@ def _label_dishes(record: ListingRecord) -> list[LabelDish]:
 def _assess_record(record: ListingRecord, now: datetime, rules: SafetyRules) -> Assessment:
     meta = record.meta
     cooked = None if meta.get("cookedAtUnknown") else _dt(meta.get("cookedAt"))
-    return assess(
-        _safety_dishes(record),
-        holding_state=meta.get("holdingState"),
-        cooked_at=cooked,
-        on_display=meta.get("servedOrDisplayed"),
-        now=now,
-        rules=rules,
-        listed_at=_dt(meta.get("createdAt")),
-    )
+    try:
+        return assess(
+            _safety_dishes(record),
+            holding_state=meta.get("holdingState"),
+            cooked_at=cooked,
+            on_display=meta.get("servedOrDisplayed"),
+            now=now,
+            rules=rules,
+            listed_at=_dt(meta.get("createdAt")),
+        )
+    except InvalidSafetyInput as e:
+        raise ServiceError(400, "VALIDATION_FAILED", str(e)) from e
 
 
 def _verdict_fields(a: Assessment) -> dict[str, Any]:
@@ -140,7 +150,8 @@ def confirm_listing(
 ) -> ConfirmResult:
     """Draft → Open with the Verdict snapshot, Decision and clock alerts (criteria 11, 12, 14).
 
-    Raises DecisionError (400 VALIDATION / 422 ACCEPT_REQUIRED) before anything
+    Raises DecisionError (400 VALIDATION_FAILED / REASON_REQUIRED, 422 ACCEPT_REQUIRED)
+    before anything
     is written, ServiceError for 404/403/409, ConflictError if the draft changed.
     """
     record = _load(store, listing_id)

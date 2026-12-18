@@ -16,7 +16,7 @@ from annasetu.config.loader import load_config
 from annasetu.domain.audit import Actor
 from annasetu.domain.decision import DecisionError
 from annasetu.domain.roles import ActiveRole
-from annasetu.domain.safety import InvalidSafetyInput, SafetyRules
+from annasetu.domain.safety import SafetyRules
 from annasetu.services.food_safety import (
     ServiceError,
     cancel_clock_alerts,
@@ -186,8 +186,9 @@ def test_preview_by_another_donor_is_refused(seed, store):
 
 def test_cooked_time_in_the_future_is_a_validation_error(seed, store):
     seed(cookedAt=(NOW + timedelta(minutes=5)).isoformat())
-    with pytest.raises(InvalidSafetyInput):
+    with pytest.raises(ServiceError) as e:
         preview_listing(store, L, viewer=DONOR, now=NOW, rules=RULES)
+    assert (e.value.status, e.value.code) == (400, "VALIDATION_FAILED")
 
 
 # --- confirm (criteria 11, 12, 14, 17) ---
