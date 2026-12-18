@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import { changeLanguage } from '../../i18n';
-import { NotFoundError, ValidationError } from '../../lib/api';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../lib/api';
+import { DonorApiContext, type DonorApi } from '../accounts-roles';
 import type { Assessment } from '../food-safety';
 import { DraftReviewPage } from './DraftReviewPage';
 import { ListingsApiContext, type ListingsApi } from './listingsApi';
@@ -153,6 +154,38 @@ it('ready draft: Confirm opens the Decision sheet and shows the confirmed screen
   expect(api.confirm).toHaveBeenCalledWith('L1', { decision: 'ACCEPT' });
   expect(await screen.findByText('Food listed')).toBeInTheDocument();
   expect(screen.getByText('Finding Sites…')).toBeInTheDocument();
+});
+
+it('new terms: accept them, then confirm again', async () => {
+  const stale = new ForbiddenError({ status: 403, code: 'TERMS_UPDATE_REQUIRED', message: 'x' });
+  const confirm = vi
+    .fn()
+    .mockRejectedValueOnce(stale)
+    .mockResolvedValueOnce({ ...listing({ state: 'OPEN' }), assessment: SAFE });
+  const donorApi = {
+    terms: vi.fn(async () => ({ version: 'terms_v2', text: { en: ['New rule.'] } })),
+    acceptTerms: vi.fn(async () => ({ termsVersion: 'terms_v2' })),
+  } as unknown as DonorApi;
+  const api = fakeApi({ get: vi.fn(async () => READY), confirm });
+  const router = createMemoryRouter([{ path: '/list/:listingId', element: <DraftReviewPage /> }], {
+    initialEntries: ['/list/L1'],
+  });
+  render(
+    <DonorApiContext.Provider value={donorApi}>
+      <ListingsApiContext.Provider value={api}>
+        <RouterProvider router={router} />
+      </ListingsApiContext.Provider>
+    </DonorApiContext.Provider>,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Confirm listing' }));
+  await user.click(screen.getByRole('button', { name: 'I accept' }));
+  expect(await screen.findByText('New rule.')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'I agree' }));
+  expect(donorApi.acceptTerms).toHaveBeenCalledWith('terms_v2');
+  await user.click(screen.getByRole('button', { name: 'Confirm listing' }));
+  await user.click(screen.getByRole('button', { name: 'I accept' }));
+  expect(await screen.findByText('Food listed')).toBeInTheDocument();
 });
 
 it('expired draft says so and can start again', async () => {

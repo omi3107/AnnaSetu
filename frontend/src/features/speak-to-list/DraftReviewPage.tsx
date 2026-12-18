@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { ApiError, NotFoundError, ValidationError } from '../../lib/api';
 import { DecisionSheet, VerdictCard, type Assessment, type DecisionBody } from '../food-safety';
+import { TermsUpdate } from '../accounts-roles';
 import { ListingsApiContext } from './listingsApi';
 import {
   DIETS,
@@ -59,6 +60,7 @@ export function DraftReviewPage() {
   const [fieldErrors, setFieldErrors] = useState<Problem[]>([]);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [deciding, setDeciding] = useState(false);
+  const [needTerms, setNeedTerms] = useState(false);
   const [uploading, setUploading] = useState(false);
   const pending = useRef<DraftPatch>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -437,6 +439,8 @@ export function DraftReviewPage() {
         </div>
       )}
 
+      {needTerms && <TermsUpdate onAccepted={() => setNeedTerms(false)} />}
+
       {deciding && preview ? (
         <DecisionSheet
           verdict={preview.verdict}
@@ -445,6 +449,11 @@ export function DraftReviewPage() {
             try {
               await decide(body);
             } catch (e) {
+              if (e instanceof ApiError && e.code === 'TERMS_UPDATE_REQUIRED') {
+                setNeedTerms(true);
+                setDeciding(false);
+                return;
+              }
               if (e instanceof ApiError && e.status === 422 && e.code === 'VALIDATION_FAILED') {
                 setProblems(errorsFrom(e));
                 setDeciding(false);
