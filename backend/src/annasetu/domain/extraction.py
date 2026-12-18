@@ -134,3 +134,35 @@ def question_text(ask: Ask, language: str, templates: Mapping[str, Mapping[str, 
     words = templates.get(language) or templates["en"]
     parts = [words["quantityVague" if f in ask.vague else f] for f in ask.fields]
     return words["join"].join(parts)
+
+
+QUESTION_MAX = 200
+
+
+def question_request(ask: Ask, language: str, conversation: str, heard: Mapping[str, Any]) -> str:
+    """What the question-writing model is told: the talk so far and exactly what to ask.
+
+    Missing fields are asked for; vague quantity asks how many people it feeds;
+    unsure fields quote what was heard and ask the Donor to confirm or correct it.
+    """
+    lines = [
+        f"Language: {'Hindi' if language == 'hi' else 'English'}",
+        "Conversation:",
+        conversation,
+    ]
+    missing = [f for f in ask.fields if f not in ask.vague and f not in ask.unsure]
+    if missing:
+        lines.append(f"Ask for (not said yet): {', '.join(missing)}")
+    if ask.vague:
+        lines.append("Quantity is in a vague unit: ask about how many people it can feed")
+    for f in ask.unsure:
+        lines.append(f"Unsure, confirm or correct: {f} (heard: {heard.get(f)!r})")
+    return "\n".join(lines)
+
+
+def clean_question(raw: Any) -> str | None:
+    """The model's question as one short line, or None if unusable (then use a template)."""
+    if not isinstance(raw, str):
+        return None
+    text = " ".join(raw.strip().strip('"“”').split())
+    return text if 0 < len(text) <= QUESTION_MAX else None

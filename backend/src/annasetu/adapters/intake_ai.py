@@ -36,6 +36,10 @@ class BedrockModel:
         parts = res["output"]["message"]["content"]
         return "".join(p.get("text", "") for p in parts)
 
+    def ask(self, model_id: str, system: str, text: str, max_tokens: int) -> str:
+        """Text-only call: writes one Follow-up Question."""
+        return self.complete(model_id, system, text, [], max_tokens)
+
 
 _DISHES = {
     "dal": ("Dal", "DAL"),
@@ -59,6 +63,7 @@ class FakeModel:
 
     def __init__(self, replies: Sequence[str] | None = None) -> None:
         self.replies = list(replies or [])
+        self.question_replies: list[str] = []
         self.calls: list[str] = []
 
     def complete(
@@ -68,6 +73,16 @@ class FakeModel:
         if self.replies:
             return self.replies.pop(0)
         return json.dumps(fixture_extraction(text))
+
+    def ask(self, model_id: str, system: str, text: str, max_tokens: int) -> str:
+        """Fixture question: names what it was told to ask (`Q: …`), or a preset reply."""
+        self.calls.append(model_id)
+        if self.question_replies:
+            return self.question_replies.pop(0)
+        wanted = [
+            line for line in text.splitlines() if line.startswith(("Ask for", "Quantity", "Unsure"))
+        ]
+        return "Q: " + " | ".join(wanted)
 
 
 def fixture_extraction(text: str) -> dict[str, Any]:

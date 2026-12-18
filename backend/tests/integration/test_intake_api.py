@@ -109,13 +109,14 @@ def test_typed_turn_fills_the_form_without_follow_up(ai, api_event):
     assert ai.pushed[0][1]["fields"]["holdingState"]["confidence"] == pytest.approx(0.88)
 
 
-def test_missing_cooked_time_asks_in_hindi_with_audio(ai, api_event):
+def test_missing_cooked_time_asks_with_ai_question_and_audio(ai, api_event):
     lid = draft(api_event)
     listing = say(api_event, ai, lid, "40 kilo dal chawal, abhi garam hai")
     intake = listing["intake"]
     assert intake["status"] == "ASKING"
     assert intake["round"] == 1
-    assert intake["question"]["text"] == "खाना कितने बजे बना था?"
+    assert intake["question"]["text"] == "Q: Ask for (not said yet): cookedAt"
+    assert ai.fakes["voice"].spoken == [intake["question"]["text"]]
     key = intake["question"]["audioKey"]
     assert boto3.client("s3").get_object(Bucket="media-test", Key=key)["Body"].read()
     assert key.startswith("tts/")  # expires after 30 days with audio/
@@ -131,13 +132,33 @@ def test_missing_cooked_time_asks_in_hindi_with_audio(ai, api_event):
 def test_vague_unit_asks_how_many_people(ai, api_event):
     lid = draft(api_event)
     listing = say(api_event, ai, lid, "2 handi biryani, 8 baje bana, garam hai")
-    assert listing["intake"]["question"]["text"] == "लगभग कितने लोग यह खाना खा सकते हैं?"
+    assert "how many people" in listing["intake"]["question"]["text"]
     assert "plates" not in listing
 
 
-def test_three_rounds_then_review_with_gaps(ai, api_event):
+def test_question_falls_back_to_config_wording_in_hindi(ai, api_event):
+    ai.fakes["model"].question_replies = [""]
     lid = draft(api_event)
-    for _ in range(3):
+    listing = say(api_event, ai, lid, "40 kilo dal chawal, abhi garam hai")
+    assert listing["intake"]["question"]["text"] == "खाना कितने बजे बना था?"
+
+
+def test_unsure_field_is_asked_to_confirm(ai, api_event):
+    from annasetu.adapters.intake_ai import fixture_extraction
+
+    out = fixture_extraction(CRITERION_1)
+    out["fields"]["cookedAt"]["confidence"] = 0.5
+    ai.fakes["model"].replies = [json.dumps(out), json.dumps(out)]  # main + fallback both unsure
+    lid = draft(api_event)
+    listing = say(api_event, ai, lid, CRITERION_1)
+    assert listing["intake"]["status"] == "ASKING"
+    assert "Unsure, confirm or correct: cookedAt" in listing["intake"]["question"]["text"]
+    assert listing["intake"]["flagged"] == ["cookedAt"]
+
+
+def test_five_rounds_then_review_with_gaps(ai, api_event):
+    lid = draft(api_event)
+    for _ in range(5):
         listing = say(api_event, ai, lid, "pata nahi")
     assert listing["intake"]["status"] == "ASKING"
     listing = say(api_event, ai, lid, "pata nahi")

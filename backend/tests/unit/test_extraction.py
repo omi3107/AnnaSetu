@@ -93,3 +93,24 @@ def test_question_in_language_with_vague_quantity_and_two_fields():
         "About how many people can it feed? Also: What time was it cooked?"
     )
     assert question_text(Ask(("dishes",)), "ta", q) == "Which dishes are left?"
+
+
+def test_question_request_says_what_to_ask_and_why():
+    from annasetu.domain.extraction import question_request
+
+    ask = Ask(("quantity", "cookedAt"), vague=("quantity",), unsure=("cookedAt",))
+    msg = question_request(ask, "hi", "Donor said: 2 handi biryani", {"cookedAt": "20:00"})
+    assert "Language: Hindi" in msg
+    assert "2 handi biryani" in msg
+    assert "how many people" in msg
+    assert "confirm or correct: cookedAt (heard: '20:00')" in msg
+    assert "Ask for" not in msg
+
+
+def test_clean_question():
+    from annasetu.domain.extraction import clean_question
+
+    assert clean_question('  "Khana kitne baje bana?"\n') == "Khana kitne baje bana?"
+    assert clean_question("") is None
+    assert clean_question("x" * 201) is None
+    assert clean_question(None) is None

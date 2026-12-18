@@ -18,9 +18,11 @@ from annasetu.domain.audit import Actor
 from annasetu.domain.events import DomainEvent
 from annasetu.domain.extraction import (
     Parsed,
+    clean_question,
     cooked_at,
     needs_fallback,
     parse_extraction,
+    question_request,
     question_text,
 )
 from annasetu.domain.ids import new_ulid
@@ -318,7 +320,14 @@ def process_turn(
         intake["status"] = "REVIEW"
         intake.pop("question", None)
     else:
-        text = question_text(result.next_step, parsed.language, ai_config["questions"])
+        text = _write_question(
+            model,
+            result.next_step,
+            parsed.language,
+            _conversation(intake),
+            result.fields,
+            ai_config,
+        )
         question = {"text": text, "round": result.round, "fields": list(result.next_step.fields)}
         try:
             audio = voice.speak(
@@ -355,6 +364,25 @@ def process_turn(
                 "round": question["round"],
             },
         )
+
+
+def _write_question(model, ask, language, conversation, fields, ai) -> str:
+    """AI writes the question from the conversation (D100); config wording if that fails."""
+    heard = {f: fields[f].value for f in ask.unsure if f in fields}
+    request = question_request(ask, language, conversation, heard)
+    try:
+        text = clean_question(
+            model.ask(
+                ai["questionModel"], ai["questionPrompt"], request, int(ai["questionMaxTokens"])
+            )
+        )
+    except Exception:
+        log.exception("Question model failed; using config wording")
+        text = None
+    log.info(
+        "intake question", extra={"modelId": ai["questionModel"], "fromModel": text is not None}
+    )
+    return text or question_text(ask, language, ai["questions"])
 
 
 def _project(record: ListingRecord, fields: Mapping[str, FieldValue], listing_id: str):

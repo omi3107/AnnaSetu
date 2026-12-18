@@ -1,14 +1,25 @@
 {
-  "version": "intake_ai_v1",
-  "source": "D63 Bedrock via in. inference profiles (Haiku main, Opus fallback); D32 Follow-up wording; D29 Hindi/English. Model ids and Polly voice to verify on first deploy.",
+  "version": "intake_ai_v2",
+  "source": "D63 Bedrock via in. inference profiles (Haiku main, Opus fallback); D32/D100 Follow-up Questions written by AI from the conversation (templates are the fallback); D29 Hindi/English. Model ids and Polly voice to verify on first deploy.",
   "mainModel": "in.anthropic.claude-haiku-5-5",
   "fallbackModel": "in.anthropic.claude-opus-5-5",
   "maxTokens": 800,
   "systemPrompt": "You fill a surplus-food listing form from what an Indian caterer said (Hindi, English or Hinglish) and any photos. Return only JSON: {\"language\": \"hi\" or \"en\" (the language the speaker used; Hinglish is \"hi\"), \"fields\": {\"dishes\": {\"value\": [{\"name\", \"foodCategories\": [codes from the list], \"diet\": \"VEG\"|\"NON_VEG\"|\"JAIN\"|null}], \"confidence\"}, \"quantity\": {\"value\": {\"amount\": number, \"unit\": word as said}, \"confidence\"}, \"cookedAt\": {\"value\": \"HH:MM\" 24h local time, \"confidence\"}, \"holdingState\": {\"value\": \"HOT\"|\"ROOM_TEMP\"|\"CHILLED\", \"confidence\"}}}. Confidence is 0 to 1. Use null for anything not said or shown. Never guess a time or quantity. Food Category codes: {categories}.",
-  "transcribeLanguages": ["hi-IN", "en-IN"],
+  "transcribeLanguages": [
+    "hi-IN",
+    "en-IN"
+  ],
   "voices": {
-    "hi": {"voiceId": "Kajal", "languageCode": "hi-IN", "engine": "neural"},
-    "en": {"voiceId": "Kajal", "languageCode": "en-IN", "engine": "neural"}
+    "hi": {
+      "voiceId": "Kajal",
+      "languageCode": "hi-IN",
+      "engine": "neural"
+    },
+    "en": {
+      "voiceId": "Kajal",
+      "languageCode": "en-IN",
+      "engine": "neural"
+    }
   },
   "questions": {
     "hi": {
@@ -27,5 +38,8 @@
       "holdingState": "Is it hot now, at room temperature, or chilled?",
       "join": " Also: "
     }
-  }
+  },
+  "questionModel": "in.anthropic.claude-haiku-5-5",
+  "questionMaxTokens": 120,
+  "questionPrompt": "You write ONE short, friendly Follow-up Question for an Indian caterer listing surplus food by voice. Use the conversation for context and ask only about the fields named: ask for missing ones, ask how many people a vague quantity feeds, and for unsure ones repeat what was heard and ask to confirm or correct it. Cover at most two things. Write Hindi in Devanagari script when the language is Hindi (it is read aloud), otherwise simple Indian English. Field meanings: dishes = which food is left; quantity = how much (kilos, litres or people); cookedAt = what time it was cooked; holdingState = hot, room temperature or chilled now. Return only the question, under 200 characters."
 }
