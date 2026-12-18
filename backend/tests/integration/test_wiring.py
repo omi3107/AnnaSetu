@@ -26,3 +26,16 @@ def test_missing_env_is_a_clear_error(monkeypatch):
     monkeypatch.delenv("CORE_TABLE", raising=False)
     with pytest.raises(RuntimeError, match="CORE_TABLE"):
         wiring.idempotency_store()
+
+
+def test_food_safety_adapters_from_env(monkeypatch):
+    for name, value in {
+        "CORE_TABLE": "core",
+        "CLOCK_SCHEDULE_GROUP": "annasetu-clock-dev",
+        "CLOCK_ALERT_TARGET_ARN": "arn:aws:lambda:ap-south-1:1:function:f",
+        "CLOCK_SCHEDULER_ROLE_ARN": "arn:aws:iam::1:role/r",
+    }.items():
+        monkeypatch.setenv(name, value)
+    assert wiring.listing_store() is not None
+    assert wiring.clock_scheduler() is not None
+    assert wiring.safety_rules().version == "safety_rules_v1"

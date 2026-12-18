@@ -21,7 +21,7 @@ Donors list leftover food by voice + photo → a Food Safety Engine sets a safe-
 | `docs/agents/` | Config for the Matt Pocock engineering skills |
 | `.scratch/<feature>/` | Local issue tracker: one markdown file per ticket |
 | `frontend/` | React + TypeScript + Vite PWA |
-| `backend/src/annasetu/` | Python Lambdas: `domain/`, `handlers/`, `adapters/`, `config/` |
+| `backend/src/annasetu/` | Python Lambdas: `domain/`, `services/` (use cases, ADR 0003), `handlers/`, `adapters/`, `config/` |
 | `infra/` | AWS CDK (Python) |
 | `scripts/`, `data/seed/` | Seed loader, volunteer simulator, sample data |
 

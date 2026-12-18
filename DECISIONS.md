@@ -676,6 +676,19 @@ Details in `docs/specs/impact-dashboard.md`. Extends D46, D50–D53, D73.
 - **Journey of a meal:** a recent confirmed Delivery replayed as an animation on the map, from the pickup area to the Site area, with a timeline below (Cooked Time → listed → accepted → picked up → delivered → served). Only the Donor's food photo is public; Hand-over and Split Proof photos never are. Donor shown as Donor Type + area, Site as area. The route is drawn between area centres, not real addresses. Platform Admin can hide a journey.
 - **Seed Meal Service times** stay as D92 seed values (user's call after a web check; see site-ops spec notes).
 
+### D94 · Safety Rules v1 build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Made while building food-safety 01–06. Extends D10, D61, D83, D85.
+- **On-display unknown** → assumed it was on display + Caution, Reason `ON_DISPLAY_ASSUMED` (worst case, as for other missing data).
+- **Exactly at Safe-until** counts as Expired (0 min left). **Exactly 60 min left** is not "< 60 min" (no `LOW_TIME_LEFT`).
+- **Cooked Time unknown** is assumed 2 h before the draft was created (`createdAt`), so preview and confirm agree; Reassessment keeps that same assumed time.
+- **Unknown Holding State**: one Reason `HOLDING_STATE_ASSUMED {dishes: [...]}` naming every Dish without one. **Food Category** missing or not in the rules → `CATEGORY_ASSUMED {dish}`; explicitly Other → `CATEGORY_OTHER {dish}`.
+- **Discard List names** match as words inside the Dish name (case/space-insensitive): scrambled egg(s), egg/anda bhurji, hollandaise, refried beans, plus Hindi forms. Plain "bhurji" (e.g. paneer bhurji) is not on the list.
+- **Accepting Safe/Caution food without typing a Reason** records the Reason `ACCEPTED_AS_ASSESSED`, so every Decision in the Audit Log has one (D61) while the API only asks for one on reject and on Unsafe/Expired accept.
+- **Decision errors** use the api.md codes: missing reject Reason → `400 REASON_REQUIRED`, bad body or Reason over 200 chars → `400 VALIDATION_FAILED`, Unsafe/Expired without accept + Reason → `422 ACCEPT_REQUIRED`. Time passing counts as Expired even before the Expired flag is set.
+- **Clock alerts**: 50 % is measured from confirm time (also after a Reassessment); a 50 % alert that would come after the 15 min one is dropped. Thresholds live in the Safety Rules file (`clockAlerts`). Schedule names are `clock-<listingId>-<kind>`. Each alert is published once (`clockAlertsSent` on the Listing); alerts for an old Safe-until or a closed Listing are skipped.
+- **Reassessment** always stores the new snapshot and writes Audit (`SAFE_UNTIL_SHORTENED` or `REASSESSED`) and one `ListingReassessed` event; alerts are rescheduled only when Safe-until moved earlier. The FSSAI Label's "Updated after pickup" shows once Safe-until was shortened.
+- **FSSAI Label** Listing ref = last 6 characters of the Listing id; source (Donor name + area) is added when the label is read.
+
 ---
 
 ## Open questions

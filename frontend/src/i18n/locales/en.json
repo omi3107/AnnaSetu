@@ -36,5 +36,85 @@
   "notFound": {
     "title": "Page not found",
     "back": "Go home"
+  },
+  "foodSafety": {
+    "retry": "Try again",
+    "verdict": {
+      "title": "Food safety",
+      "loading": "Checking food safety…",
+      "failed": "Couldn't check safety. Confirm stays off until there is a Verdict.",
+      "SAFE": "Safe",
+      "CAUTION": "Caution",
+      "UNSAFE": "Unsafe",
+      "safeUntil": "Safe until {{time}}",
+      "setBy": "Set by {{dish}}",
+      "reasons": "Reasons",
+      "expiredBanner": "Time limit passed",
+      "shortened": "Safe-until moved earlier at pickup: {{from}} → {{to}}"
+    },
+    "reason": {
+      "DISCARD_LIST": "{{dish}} is on the FSSAI Discard List: it should not be donated",
+      "EXPIRED": "Safe-until has passed",
+      "HIGH_RISK_ROOM_TEMP": "{{dish}} spoils fast at room temperature",
+      "COOKED_TIME_ASSUMED": "Cooked time not known, assumed {{time}}",
+      "HOLDING_STATE_ASSUMED": "How it is kept is not known ({{dishes}}): assumed room temperature",
+      "CATEGORY_ASSUMED": "Food type of {{dish}} not known: treated as high-risk",
+      "CATEGORY_OTHER": "{{dish}} is in food type Other: treated as high-risk",
+      "ON_DISPLAY": "The food was on display at a buffet",
+      "ON_DISPLAY_ASSUMED": "Not known if the food was on display: assumed it was",
+      "LOW_TIME_LEFT": "Only {{minutes}} min left",
+      "SET_BY": "Safe-until set by {{dish}}"
+    },
+    "decision": {
+      "title": "Your Decision",
+      "accept": "I accept",
+      "reject": "I reject",
+      "warning": "This food is Unsafe or past its time. To accept it, give a Reason.",
+      "acceptReason": "Why do you accept this food?",
+      "rejectReason": "Why do you reject it?",
+      "reasonLabel": "Reason (up to 200 characters)",
+      "confirmAccept": "Accept with this Reason",
+      "confirmReject": "Reject with this Reason",
+      "back": "Back",
+      "submitting": "Sending…",
+      "conflict": "Someone already acted on this.",
+      "refresh": "Refresh",
+      "error": "Your Decision was not sent. Nothing is lost.",
+      "offline": "Connect to decide: Decisions need the internet and are not saved offline.",
+      "preset": {
+        "TOO_LITTLE_TIME": "Too little time left",
+        "CANNOT_REHEAT": "We can't reheat it",
+        "LOOKS_SPOILED": "Looks or smells spoiled",
+        "DIET_MISMATCH": "Doesn't fit our Diet",
+        "OTHER": "Other (write it)"
+      }
+    },
+    "clock": {
+      "label": "Spoilage Clock",
+      "left": "{{time}} left",
+      "soon": "Serve or discard soon",
+      "expired": "Expired {{minutes}} min ago",
+      "delivered": "Delivered at {{time}}",
+      "lastSynced": "last synced {{time}}"
+    },
+    "label": {
+      "title": "FSSAI Label",
+      "foods": "Food",
+      "source": "Source",
+      "prepared": "Date of preparation",
+      "preparedAssumed": "Not known, assumed {{time}}",
+      "lastConsumption": "Last date of consumption",
+      "allergens": "Allergens",
+      "none": "None",
+      "ref": "Listing ref",
+      "updated": "Updated after pickup",
+      "print": "Print label",
+      "error": "Couldn't load the label.",
+      "diet": {
+        "VEG": "Veg",
+        "NON_VEG": "Non-veg",
+        "JAIN": "Jain"
+      }
+    }
   }
 }

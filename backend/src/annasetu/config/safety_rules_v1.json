@@ -1,0 +1,53 @@
+{
+  "version": "safety_rules_v1",
+  "source": "D85; FSSAI Licensing Regs 2011 Sch 4 Part V; Surplus Food Regs 2019 (D7). Our choices: rice high-risk, buffet allowed (D17), Hot capped at 4 h (D71).",
+  "holdingStates": ["HOT", "ROOM_TEMP", "CHILLED"],
+  "limitsMinutes": {
+    "HOT": {"LOW": 240, "HIGH": 240},
+    "ROOM_TEMP": {"LOW": 240, "HIGH": 120},
+    "CHILLED": {"LOW": 720, "HIGH": 720}
+  },
+  "foodCategories": {
+    "GRAVY": "HIGH",
+    "DAL": "HIGH",
+    "RICE": "HIGH",
+    "MILK_SWEET": "HIGH",
+    "DAIRY": "HIGH",
+    "MEAT_FISH_EGG": "HIGH",
+    "CHUTNEY_RAITA": "HIGH",
+    "CUT_FRUIT_SALAD": "HIGH",
+    "OTHER": "HIGH",
+    "ROTI_BREAD": "LOW",
+    "DRY_SNACK": "LOW",
+    "DRY_SWEET": "LOW",
+    "PACKAGED": "LOW"
+  },
+  "discardList": {
+    "categories": ["CUT_FRUIT_SALAD"],
+    "nameKeywords": {
+      "en": ["scrambled egg", "scrambled eggs", "egg bhurji", "anda bhurji", "hollandaise", "refried beans"],
+      "hi": ["अंडा भुर्जी", "अंडे की भुर्जी", "एग भुर्जी", "स्क्रैम्बल्ड एग", "हॉलैंडेज़", "रिफ्राइड बीन्स"]
+    }
+  },
+  "worstCase": {
+    "cookedHoursBeforeListing": 2,
+    "holdingState": "ROOM_TEMP",
+    "foodCategory": "OTHER",
+    "onDisplay": true
+  },
+  "cautionMinutesLeft": 60,
+  "clockAlerts": {"halfFraction": 0.5, "minutesBefore": 15},
+  "reasonCodes": [
+    "DISCARD_LIST",
+    "EXPIRED",
+    "HIGH_RISK_ROOM_TEMP",
+    "COOKED_TIME_ASSUMED",
+    "HOLDING_STATE_ASSUMED",
+    "CATEGORY_ASSUMED",
+    "CATEGORY_OTHER",
+    "ON_DISPLAY",
+    "ON_DISPLAY_ASSUMED",
+    "LOW_TIME_LEFT",
+    "SET_BY"
+  ]
+}
