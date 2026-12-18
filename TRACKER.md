@@ -9,13 +9,13 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | foundation | 5 | 5 |
 | food-safety | 5 | 6 |
 | speak-to-list | 2 | 7 |
-| accounts-roles | 3 | 7 |
+| accounts-roles | 5 | 7 |
 | matching-offers | 0 | 7 |
 | jobs-tracking | 0 | 10 |
 | notifications | 0 | 6 |
 | site-ops | 0 | 6 |
 | impact-dashboard | 0 | 7 |
-| **All Built** | **15** | **61** |
+| **All Built** | **17** | **61** |
 
 ## Progress so far
 
@@ -75,8 +75,8 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | 01: Role access and onboarding rules | done | foundation 01 |
 | 02: Email-code sign-in and active role | done | 01; foundation 02, 03 |
 | 03: Donor sign-up | done | 02 |
-| 04: Role switcher and first-time role details | ready-for-agent | 02 |
-| 05: Volunteer setup and training stub | ready-for-agent | 04 |
+| 04: Role switcher and first-time role details | done | 02 |
+| 05: Volunteer setup and training stub | done | 04 |
 | 06: Suspension and Platform Admin lists | ready-for-agent | 03 |
 | 07: Demo seed loader | ready-for-agent | 02 |
 
