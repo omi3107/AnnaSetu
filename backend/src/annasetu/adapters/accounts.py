@@ -45,3 +45,12 @@ class AccountStore:
                     )
                 )
         return out
+
+    def donor(self, donor_id: str) -> dict[str, Any] | None:
+        """Donor profile (`DONOR#<id>` / `PROFILE`)."""
+        item = self._db.get_item(
+            TableName=self._table,
+            Key={"pk": {"S": f"DONOR#{donor_id}"}, "sk": {"S": PROFILE}},
+            ConsistentRead=True,
+        ).get("Item")
+        return from_item(item) if item else None

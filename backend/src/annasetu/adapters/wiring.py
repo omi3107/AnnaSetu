@@ -64,6 +64,12 @@ def account_store():
     return AccountStore(client("dynamodb"), core_table=env("CORE_TABLE"))
 
 
+def media_store():
+    from annasetu.adapters.media import MediaStore
+
+    return MediaStore(client("s3"), bucket=env("MEDIA_BUCKET"))
+
+
 def role_memberships():
     from annasetu.adapters.role_memberships import RoleMemberships
 
@@ -116,3 +122,19 @@ def safety_rules():
 
     cfg = load_config(os.environ.get("SAFETY_RULES", "safety_rules_v1"))
     return SafetyRules.from_data(cfg.version, cfg.data)
+
+
+@functools.cache
+def intake_rules():
+    from annasetu.config.loader import load_config
+    from annasetu.domain.intake import IntakeRules
+
+    return IntakeRules.from_config(load_config("intake"))
+
+
+@functools.cache
+def donor_types():
+    from annasetu.config.loader import load_config
+    from annasetu.domain.onboarding import DonorTypes
+
+    return DonorTypes.from_config(load_config("donor_types"))
