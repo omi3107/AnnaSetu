@@ -1,0 +1,26 @@
+/* Sign-in and account screens. Hero styling only on sign-in (D57). */
+.auth-hero {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--as-space-lg);
+  background: var(--as-color-surface-container);
+}
+.auth-card {
+  width: min(100%, 26rem);
+  display: grid;
+  gap: var(--as-space-md);
+  padding: var(--as-space-lg);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface);
+  border: 1px solid var(--as-color-outline);
+}
+.auth-card h1 { margin: 0; }
+.auth-field { display: grid; gap: var(--as-space-xs); }
+.auth-field input, .auth-field select { min-height: var(--as-size-touch-target); font-size: var(--as-font-size-lg); }
+.auth-code { letter-spacing: 0.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.auth-actions { display: flex; gap: var(--as-space-sm); flex-wrap: wrap; }
+.auth-actions button, .auth-card button, .auth-list button { min-height: var(--as-size-touch-target); }
+.auth-error { color: var(--as-color-verdict-unsafe); margin: 0; }
+.auth-muted { color: var(--as-color-on-surface-muted); margin: 0; }
+.auth-list { list-style: none; padding: 0; display: grid; gap: var(--as-space-sm); }
