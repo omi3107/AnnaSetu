@@ -23,7 +23,22 @@ Built for the WeMakeDevs × AWS **Winter Hacks** (Dec 17–20, 2026).
 Decisions: [`DECISIONS.md`](DECISIONS.md) · Terms: `GLOSSARY.md` · Session checkpoints: [`handoffs/`](handoffs/)
 
 ## Getting started
-_Coming soon._
+
+### Backend
+Needs [`uv`](https://docs.astral.sh/uv/). It installs Python 3.12 and all packages into `backend/.venv`.
+
+```sh
+cd backend
+uv sync                      # install
+uv run pytest                # all tests
+uv run pytest tests/unit     # domain + config only (fast)
+uv run pytest -m integration # AWS adapter tests, mocked with moto (no AWS account needed)
+uv run ruff check            # lint
+uv run ruff format           # format
+```
+
+- `domain/` is pure Python; a test fails if it imports anything from AWS.
+- Rules, weights, model IDs and thresholds are versioned JSON files in `src/annasetu/config/`, read with `load_config("<name>")`. Each file needs a `"version"` string.
 
 ## Data sources
 - Night shelter locations and capacity: Delhi Urban Shelter Improvement Board (DUSIB), https://www.delhishelterboard.in/occupancy-report/ (area names and approximate coordinates only).
