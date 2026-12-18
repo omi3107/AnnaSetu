@@ -1,0 +1,84 @@
+"""Build adapters from the Lambda environment (names set by infra `grants.py`)."""
+
+import functools
+import os
+from typing import Any
+
+import boto3
+
+from annasetu.adapters.event_publisher import EventBridgePublisher
+from annasetu.adapters.idempotency import IdempotencyStore
+from annasetu.adapters.unit_of_work import UnitOfWork
+
+
+def env(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"Missing environment variable {name} (see infra grants.py)")
+    return value
+
+
+@functools.cache
+def client(service: str) -> Any:
+    """One boto3 client per service per Lambda container (reused across invocations)."""
+    return boto3.client(service)
+
+
+def event_publisher() -> EventBridgePublisher:
+    return EventBridgePublisher(
+        client("events"),
+        client("sqs"),
+        bus_name=env("EVENT_BUS_NAME"),
+        dead_letter_url=env("EVENT_DLQ_URL"),
+    )
+
+
+def unit_of_work() -> UnitOfWork:
+    return UnitOfWork(
+        client("dynamodb"),
+        core_table=env("CORE_TABLE"),
+        audit_table=env("AUDIT_TABLE"),
+        publisher=event_publisher(),
+    )
+
+
+def idempotency_store() -> IdempotencyStore:
+    return IdempotencyStore(client("dynamodb"), table=env("CORE_TABLE"))
+
+
+def connection_store():
+    from annasetu.adapters.connections import ConnectionStore
+
+    return ConnectionStore(client("dynamodb"), table=env("CONNECTIONS_TABLE"))
+
+
+def listing_access():
+    from annasetu.adapters.listing_access import ListingAccessReader
+
+    return ListingAccessReader(client("dynamodb"), table=env("CORE_TABLE"))
+
+
+def role_memberships():
+    from annasetu.adapters.role_memberships import RoleMemberships
+
+    return RoleMemberships(client("dynamodb"), table=env("CORE_TABLE"))
+
+
+def token_verifier():
+    """None until a Cognito user pool is configured: callers must then deny."""
+    from annasetu.adapters.cognito_tokens import CognitoTokenVerifier
+
+    pool, app_client = os.environ.get("USER_POOL_ID"), os.environ.get("USER_POOL_CLIENT_ID")
+    if not (pool and app_client):
+        return None
+    return CognitoTokenVerifier(region=env("AWS_REGION"), user_pool_id=pool, client_id=app_client)
+
+
+@functools.cache
+def ws_sender():
+    """Sends to WebSocket clients via the stage's @connections endpoint (WS_ENDPOINT)."""
+    from annasetu.adapters.ws_push import ApiGatewaySender
+
+    return ApiGatewaySender(
+        boto3.client("apigatewaymanagementapi", endpoint_url=env("WS_ENDPOINT"))
+    )

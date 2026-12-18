@@ -250,6 +250,7 @@ Numbers follow the story in flow.md §1. Simulated movement is labelled in the v
 - After each committed state change, the handler publishes a domain event (e.g. `ShareAccepted`, `JobDelivered`) to the custom EventBridge bus `annasetu-domain`.
 - Rules route events to subscribers: Notifier, Share/Job workflows, and later Designed features. Subscribers are idempotent on `eventId`; failures go to an SQS dead-letter queue with an alarm.
 - Production: transactional outbox (Streams → EventBridge Pipes) so no event is lost (Designed).
+- Code: `adapters/unit_of_work.py` (state change + Audit entry in one transaction, then publish), `adapters/event_publisher.py` (retry → DLQ), `adapters/idempotency.py` (consumers skip duplicate `eventId`s). Infra: `infra/annasetu_infra/grants.py` (`grant_state_changes`, audit PutItem only), `EventsStack.subscribe` (rule + target DLQ).
 
 ### 4.7 Notifications — Built
 - Notifier Lambda subscribes to domain events (D84), decides recipients from the Listing (D61, personas §4), writes an in-app notification, pushes over WebSocket, and sends email through an email adapter: SNS for the demo, SES in production (D35, D81).
@@ -297,6 +298,7 @@ Numbers follow the story in flow.md §1. Simulated movement is labelled in the v
 |---|---|
 | `AuthStack` | Cognito user pool, role groups, app client |
 | `DataStack` | DynamoDB tables (core + Streams, Audit Log, Stats, connections), S3 media bucket with lifecycle |
+| `EventsStack` | EventBridge bus `annasetu-domain-<stage>`, dead-letter queue + alarm (D84) |
 | `ApiStack` | REST + WebSocket APIs, handler Lambdas |
 | `WorkflowStack` | Step Functions (Share, Job), Scheduler group + role, EventBridge rules |
 | `AiStack` | Transcribe/Bedrock/Polly permissions, extraction Lambda |
@@ -305,7 +307,7 @@ Numbers follow the story in flow.md §1. Simulated movement is labelled in the v
 | `FrontendStack` | Amplify Hosting app |
 | `ObservabilityStack` | Dashboards, alarms (errors, Bedrock fallbacks, workflow failures) |
 
-Environments: `dev` (each developer) and `demo`. `prod`: Designed. Nothing is deployed without the user's OK (CLAUDE.md).
+Environments: `dev` (each developer) and `demo`. `prod`: Designed. Nothing is deployed without the user's OK (CLAUDE.md). Commands and deploy steps: [`infra/README.md`](../infra/README.md).
 
 ---
 

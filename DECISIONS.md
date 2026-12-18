@@ -566,7 +566,7 @@ Refines D35, D64. SNS email needs each recipient to confirm a subscription, whic
 
 ### D82 · Data model shape — Decided · Tier: Built
 Details in `docs/data-model.md`.
-- Tables: `core` (single table, Streams), `audit` (append-only, put-only IAM), `stats`. Connections + notifications live in `core`.
+- Tables: `core` (single table, Streams), `audit` (append-only, put-only IAM), `stats`. ~~Connections + notifications live in `core`~~ → revised by ADR 0002: Notifications in `core`; WebSocket Connections in a separate `connections` table.
 - One item collection per Listing (`LST#<id>`: Listing, Dishes, Voice turns, Shares, Jobs) → one query loads a Listing.
 - ULID ids; UTC storage, IST display; `version` on every mutable item for conditional writes; `rulesVersion` on every Verdict and Decision.
 - ~~Night Headcount stored per Site per IST date~~ → revised by D92: Headcount per Meal Service per day; Need = Headcount − Plates received for that Meal Service.

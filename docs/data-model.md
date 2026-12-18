@@ -257,7 +257,7 @@ erDiagram
 
 **PushSubscription** — Built (D90). `{userId, subscriptionId, endpoint, keys, userAgent, createdAt}`; deleted on sign-out or HTTP 404/410.
 
-**Connection** — Built. `{userId, connectionId, role, connectedAt}`, expires after 24 h.
+**Connection** — Built. `{userId, connectionId, role, scopeId, connectedAt}`, expires after 24 h. Lives in the `connections` table (§3.4, ADR 0002).
 
 **Stats** — Built (D46, D73).
 | Field | Type | Notes |
@@ -291,9 +291,8 @@ All tables: on-demand capacity, encryption at rest, point-in-time recovery on (`
 | Item | PK | SK |
 |---|---|---|
 | User | `USER#<userId>` | `PROFILE` |
-| RoleMembership | `USER#<userId>` | `ROLE#<role>#<scopeId>` |
+| RoleMembership | `USER#<userId>` | `ROLE#<role>#<scopeId>` (`ROLE#PLATFORM_ADMIN` for the unscoped role) |
 | Notification | `USER#<userId>` | `NOTIF#<at>#<id>` |
-| Connection | `USER#<userId>` | `CONN#<connectionId>` |
 | PushSubscription | `USER#<userId>` | `PUSH#<subscriptionId>` |
 | Donor | `DONOR#<donorId>` | `PROFILE` |
 | Organization | `ORG#<orgId>` | `PROFILE` |
@@ -305,6 +304,7 @@ All tables: on-demand capacity, encryption at rest, point-in-time recovery on (`
 | VoiceTurn | `LST#<listingId>` | `VOICE#<turnNo>` |
 | Share | `LST#<listingId>` | `SHARE#<shareId>` |
 | Job | `LST#<listingId>` | `JOB#<jobId>` |
+| ProcessedEvent (consumer idempotency, TTL 7 days) | `EVT#<eventId>` | `CONSUMER#<consumer>` |
 
 Everything about one Listing (Dishes, Shares, Jobs, voice) is one item collection: one query loads a whole Listing screen and its notification recipients.
 
@@ -332,6 +332,17 @@ App IAM roles get `PutItem` only, never `UpdateItem` / `DeleteItem` (D80).
 |---|---|
 | `<scope>` | `<period>` |
 Updated by the Streams aggregator with atomic `ADD`. Idempotent: the aggregator records processed event IDs (stream record sequence numbers) to avoid double counting.
+
+### 3.4 `connections` table (ADR 0002)
+| Item | PK | SK |
+|---|---|---|
+| Connection | `CONN#<connectionId>` | `META` |
+| Subscription | `SUB#LST#<listingId>` / `SUB#JOB#<jobId>` | `CONN#<connectionId>` |
+
+TTL on `ttl` (24 h). GSIs (keys only): `byConnection` (`connectionId`, `pk`) for cleanup; `byUser` (`userId`, `connectionId`, Connection items only) for pushes to a user. No Streams.
+
+### 3.5 Attribute names
+Keys are generic: `pk`, `sk` on every table; `core` GSIs use `gsi1pk`/`gsi1sk` … `gsi7pk`/`gsi7sk`; `audit` GSI uses `byActorPk`/`byActorSk`. Items carry only the GSI attributes they need (sparse indexes).
 
 ---
 

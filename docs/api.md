@@ -207,7 +207,9 @@ Public responses are cached ~60 s.
 | `unsubscribe` | same | |
 | `ping` | — | Keep-alive |
 
-**Server → client** (every event: `{ type, at, data }`; the PWA refetches the item if it misses a sequence)
+**Server → client** (every event: `{ type, at, data }`; pushes for a subscription also carry `listingId` or `jobId` at the top level so the PWA can route them; the PWA refetches the item on each event and after a reconnect). Replies to actions: `subscribed` / `unsubscribed` `{ listingId | jobId }`, `pong`, or `error` `{ code: NOT_FOUND | VALIDATION_FAILED }`. A Listing/Job the active role may not see gets `NOT_FOUND`, same as one that does not exist (D27).
+
+Code: backend `handlers/websocket/`, push helper `adapters/ws_push.py`; PWA `frontend/src/lib/realtime/` (`useLiveResource`).
 | Type | To | Data |
 |---|---|---|
 | `listing.extracted` | Donor | Filled fields + confidence |

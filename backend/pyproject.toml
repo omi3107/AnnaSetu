@@ -5,11 +5,12 @@ description = "AnnaSetu backend: Python Lambdas (domain, handlers, adapters, con
 requires-python = ">=3.12"
 dependencies = [
     "boto3>=1.45.3",
+    "pyjwt[crypto]>=2.15.1",
 ]
 
 [dependency-groups]
 dev = [
-    "moto[dynamodb]>=5.2.7",
+    "moto[dynamodb,events,sqs]>=5.2.7",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
