@@ -9,9 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from annasetu.adapters.dynamo_codec import from_item, to_attr, to_item
-from annasetu.adapters.event_publisher import EventBridgePublisher
 from annasetu.adapters.listing_store import ListingStore
-from annasetu.adapters.unit_of_work import UnitOfWork
 from annasetu.config.loader import load_config
 from annasetu.domain.audit import Actor
 from annasetu.domain.decision import DecisionError
@@ -49,18 +47,6 @@ class FakeScheduler:
     def cancel(self, listing_id):
         self.calls.append("cancel")
         self.active.pop(listing_id, None)
-
-
-@pytest.fixture
-def uow(ddb, core_table, audit_table, events_client, sqs_client, domain_bus, dead_letter_url):
-    publisher = EventBridgePublisher(
-        events_client,
-        sqs_client,
-        bus_name=domain_bus["name"],
-        dead_letter_url=dead_letter_url,
-        sleep=lambda _s: None,
-    )
-    return UnitOfWork(ddb, core_table=core_table, audit_table=audit_table, publisher=publisher)
 
 
 @pytest.fixture

@@ -133,3 +133,73 @@ def drain(sqs_client):
                 sqs_client.delete_message(QueueUrl=url, ReceiptHandle=m["ReceiptHandle"])
 
     return _drain
+
+
+@pytest.fixture
+def rest_env(monkeypatch, core_table, audit_table, domain_bus, dead_letter_url):
+    """Env vars `wiring` reads, pointing at the moto tables, bus and DLQ."""
+    from annasetu.adapters import wiring
+
+    wiring.client.cache_clear()
+    for name, value in {
+        "CORE_TABLE": core_table,
+        "AUDIT_TABLE": audit_table,
+        "EVENT_BUS_NAME": domain_bus["name"],
+        "EVENT_DLQ_URL": dead_letter_url,
+    }.items():
+        monkeypatch.setenv(name, value)
+    yield
+    wiring.client.cache_clear()
+
+
+@pytest.fixture
+def put_membership(ddb, core_table):
+    """put_membership(user, role, scope, status='ACTIVE') writes a RoleMembership."""
+
+    def _put(user_id, role, scope_id=None, status="ACTIVE"):
+        sk = f"ROLE#{role}#{scope_id}" if scope_id else f"ROLE#{role}"
+        ddb.put_item(
+            TableName=core_table,
+            Item={
+                "pk": {"S": f"USER#{user_id}"},
+                "sk": {"S": sk},
+                "status": {"S": status},
+                "version": {"N": "1"},
+            },
+        )
+
+    return _put
+
+
+def _api_event(method, *, sub="u1", email="a@x.in", body=None, headers=None, path_params=None):
+    """An API Gateway REST proxy event as the Cognito authorizer passes it on."""
+    import json
+
+    return {
+        "httpMethod": method,
+        "headers": headers or {},
+        "pathParameters": path_params,
+        "body": None if body is None else json.dumps(body),
+        "requestContext": {"authorizer": {"claims": {"sub": sub, "email": email}} if sub else {}},
+    }
+
+
+@pytest.fixture
+def uow(ddb, core_table, audit_table, events_client, sqs_client, domain_bus, dead_letter_url):
+    from annasetu.adapters.event_publisher import EventBridgePublisher
+    from annasetu.adapters.unit_of_work import UnitOfWork
+
+    publisher = EventBridgePublisher(
+        events_client,
+        sqs_client,
+        bus_name=domain_bus["name"],
+        dead_letter_url=dead_letter_url,
+        sleep=lambda _s: None,
+    )
+    return UnitOfWork(ddb, core_table=core_table, audit_table=audit_table, publisher=publisher)
+
+
+@pytest.fixture
+def api_event():
+    """api_event(method, sub=, email=, body=, headers=, path_params=) -> REST proxy event."""
+    return _api_event
