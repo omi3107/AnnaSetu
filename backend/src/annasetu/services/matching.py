@@ -1,0 +1,611 @@
+"""Matching and Offers use cases (matching-offers spec, D74, D87, D88, ADR 0004).
+
+A planning round loads the Listing and candidate Sites, runs the pure
+`candidates → score → plan_shares`, and writes each Share as Offered with its
+Audit entry and `ShareOffered` event in one transaction. Offer timers
+(reminder, timeout) are scheduled after the commit; a scheduling failure is
+logged and never undoes the Offer.
+"""
+
+import logging
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from typing import Any
+
+from annasetu.adapters.listing_store import ListingRecord, ListingStore, listing_key
+from annasetu.adapters.matching_store import MatchingStore, share_key
+from annasetu.adapters.offer_scheduler import OfferScheduler
+from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
+from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
+from annasetu.domain.decision import ACCEPT, VerdictSnapshot, record_decision
+from annasetu.domain.events import DomainEvent
+from annasetu.domain.ids import new_ulid
+from annasetu.domain.matching import (
+    ACCEPTED,
+    OFFERED,
+    FoodToMatch,
+    HeadcountRecord,
+    MatchDish,
+    MatchRules,
+    PlannedShare,
+    SiteSnapshot,
+    candidates,
+    listing_state,
+    plan_shares,
+    reply_window,
+    score,
+    share_transition,
+)
+from annasetu.domain.meal_service import IST, MealService
+from annasetu.domain.permissions import Membership, Resource
+from annasetu.domain.timefmt import epoch_ms, iso_utc
+from annasetu.services.accounts import authorize
+from annasetu.services.errors import ServiceError
+
+log = logging.getLogger(__name__)
+
+MATCHABLE_STATES = ("OPEN", "PARTLY_MATCHED")
+DEFAULT_CITY = "delhi"
+
+
+@dataclass(frozen=True)
+class MatchingPorts:
+    """Adapters a planning round needs."""
+
+    uow: UnitOfWork
+    listings: ListingStore
+    store: MatchingStore
+    travel: Any  # adapters.travel.LocationTravel | FakeTravel
+    offers: OfferScheduler
+    rules: MatchRules
+
+
+def _dt(value: Any) -> datetime | None:
+    return datetime.fromisoformat(value) if value else None
+
+
+def _hhmm(value: str) -> time:
+    return time.fromisoformat(value)
+
+
+def _meal_services(site: Mapping[str, Any]) -> tuple[MealService, ...]:
+    return tuple(
+        MealService(m["mealServiceId"], m.get("name", ""), _hhmm(m["start"]), _hhmm(m["end"]))
+        for m in site.get("mealServices") or ()
+    )
+
+
+def load_sites(
+    store: MatchingStore, city: str, now: datetime, rules: MatchRules
+) -> tuple[list[SiteSnapshot], dict[str, tuple[float, float]]]:
+    """Site snapshots (Headcounts of the fairness window, load) and their locations."""
+    raw = store.sites(city)
+    statuses = store.org_statuses(s["orgId"] for s in raw)
+    today = now.astimezone(IST).date()
+    since = today - timedelta(days=rules.fairness_days)
+    volunteers: dict[str, int] = {}
+    snapshots, locations = [], {}
+    for s in raw:
+        headcounts, recent = {}, 0
+        for h in store.headcounts(s["siteId"], since.isoformat()):
+            _, day, ms_id = h["sk"].split("#", 2)
+            received = int(h.get("platesReceived") or 0)
+            hc = h.get("headcount")
+            headcounts[(date.fromisoformat(day), ms_id)] = HeadcountRecord(
+                None if hc is None else int(hc), received
+            )
+            if date.fromisoformat(day) < today:
+                recent += received
+        org = s["orgId"]
+        if org not in volunteers:
+            volunteers[org] = store.available_volunteers(org)
+        snapshots.append(
+            SiteSnapshot(
+                site_id=s["siteId"],
+                org_id=org,
+                verified=statuses.get(org) == "VERIFIED",
+                active=s.get("active", True) is not False,
+                diets=frozenset(s.get("diets") or ()),
+                can_reheat=bool(s.get("canReheat")),
+                capacity=int(s.get("capacity") or 0),
+                meal_services=_meal_services(s),
+                offers_paused_until=_dt(s.get("offersPausedUntil")),
+                headcounts=headcounts,
+                volunteers_available=volunteers[org],
+                plates_recent=recent,
+                reliability=float(s.get("reliabilityScore") or 0),
+            )
+        )
+        loc = s.get("location") or {}
+        if "lat" in loc and "lng" in loc:
+            locations[s["siteId"]] = (float(loc["lat"]), float(loc["lng"]))
+    return snapshots, locations
+
+
+def _dish_id(d: Mapping[str, Any]) -> str:
+    return d.get("dishId") or d["sk"].removeprefix("DISH#")
+
+
+def food_to_match(record: ListingRecord) -> FoodToMatch:
+    meta = record.meta
+    default_holding = meta.get("holdingState")
+    return FoodToMatch(
+        listing_id=record.listing_id,
+        plates=int(meta["plates"]),
+        safe_until=datetime.fromisoformat(meta["safeUntil"]),
+        needs_reheat=any(
+            (d.get("holdingState") or default_holding) == "CHILLED" for d in record.dishes
+        ),
+        dishes=tuple(
+            MatchDish(_dish_id(d), d.get("diet") or "VEG", bool(d.get("indivisible")))
+            for d in sorted(record.dishes, key=_dish_id)
+        ),
+    )
+
+
+def _share_item(
+    p: PlannedShare,
+    *,
+    share_id: str,
+    listing_id: str,
+    now: datetime,
+    reply_by: datetime,
+    rules: MatchRules,
+    round_no: int,
+    parent_share_id: str | None,
+) -> dict[str, Any]:
+    offered_at = iso_utc(now)
+    return {
+        "shareId": share_id,
+        "listingId": listing_id,
+        "siteId": p.site_id,
+        "orgId": p.org_id,
+        "parentShareId": parent_share_id,
+        "state": OFFERED,
+        "platesOffered": p.plates,
+        "platesAccepted": None,
+        "dishes": [
+            {"dishId": d.dish_id, "ratio": d.ratio, "indivisible": d.indivisible} for d in p.dishes
+        ],
+        "matchScore": p.score,
+        "matchFactors": dict(p.factors),
+        "matchReason": dict(p.match_reason),
+        "reasonCodes": [r.code for r in p.reasons],
+        "matchRulesVersion": rules.version,
+        "caution": p.caution,
+        "isTopUp": p.is_top_up,
+        "mealServiceId": p.meal_service_id,
+        "mealServiceDate": p.meal_service_date.isoformat() if p.meal_service_date else None,
+        "expectedArrival": iso_utc(p.expected_arrival),
+        "round": round_no,
+        "offeredAt": offered_at,
+        "replyBy": iso_utc(reply_by),
+        "gsi2pk": f"SITE#{p.site_id}",
+        "gsi2sk": f"SHARE#{OFFERED}#{offered_at}",
+        "gsi7pk": f"ENTITY#{share_id}",
+        "gsi7sk": "META",
+    }
+
+
+@dataclass(frozen=True)
+class RoundResult:
+    share_ids: tuple[str, ...]
+    unplaced: int
+    exhausted: bool
+
+
+def plan_round(
+    ports: MatchingPorts,
+    record: ListingRecord,
+    plates_to_place: int,
+    *,
+    now: datetime,
+    actor: Actor = SYSTEM_ACTOR,
+    excluded_site_ids: Collection[str] = (),
+    radius_km: float | None = None,
+    dish_fractions: Mapping[str, float] | None = None,
+    parent_share_id: str | None = None,
+    is_top_up: bool = False,
+    listing_set: Mapping[str, Any] | None = None,
+    extra_changes: Sequence[Update | Create] = (),
+    extra_audit: Sequence[AuditEntry] = (),
+    extra_events: Sequence[DomainEvent] = (),
+) -> RoundResult:
+    """One planning round: Offers for `plates_to_place`, or `MatchingExhausted`."""
+    rules, meta, listing_id = ports.rules, record.meta, record.listing_id
+    food = food_to_match(record)
+    pickup = meta.get("pickupAddress") or {}
+    sites, locations = load_sites(ports.store, pickup.get("city") or DEFAULT_CITY, now, rules)
+    travel = {}
+    if "lat" in pickup and "lng" in pickup:
+        origin = (float(pickup["lat"]), float(pickup["lng"]))
+        travel = dict(ports.travel.legs(listing_id, origin, locations).legs)
+    ranked = score(
+        candidates(
+            food,
+            sites,
+            travel,
+            now,
+            rules,
+            radius_km=radius_km,
+            excluded_site_ids=set(excluded_site_ids) | set(meta.get("excludedSiteIds") or ()),
+        ),
+        rules,
+    )
+    plan = plan_shares(
+        food, ranked, plates_to_place, rules, dish_fractions=dish_fractions, is_top_up=is_top_up
+    )
+    window = reply_window(now, food.safe_until, rules)
+    reply_by = now + window
+    round_no = int((meta.get("matching") or {}).get("round") or 0) + 1
+    exhausted = not plan.shares
+    matching = {
+        "round": round_no,
+        "lastRoundAt": iso_utc(now),
+        "status": "EXHAUSTED" if exhausted else "OFFERING",
+        "unplacedPlates": plates_to_place if exhausted else plan.remainder,
+        "remainderAction": "DONOR_DECIDES" if exhausted else plan.remainder_action,
+    }
+    changes: list[Update | Create] = [
+        Update(
+            key=listing_key(listing_id),
+            expected_version=record.version,
+            set={"matching": matching, **(listing_set or {})},
+        ),
+        *extra_changes,
+    ]
+    audit, events, share_ids = list(extra_audit), list(extra_events), []
+    for p in plan.shares:
+        share_id = new_ulid(now_ms=epoch_ms(now))
+        share_ids.append(share_id)
+        item = _share_item(
+            p,
+            share_id=share_id,
+            listing_id=listing_id,
+            now=now,
+            reply_by=reply_by,
+            rules=rules,
+            round_no=round_no,
+            parent_share_id=parent_share_id,
+        )
+        changes.append(Create(key=share_key(listing_id, share_id), item=item))
+        audit.append(
+            AuditEntry.create(
+                listing_id=listing_id,
+                entity="SHARE",
+                entity_id=share_id,
+                action="SHARE_OFFERED",
+                actor=actor,
+                rules_version=rules.version,
+                to_state=OFFERED,
+                snapshot={
+                    "siteId": p.site_id,
+                    "plates": p.plates,
+                    "matchScore": p.score,
+                    "matchFactors": dict(p.factors),
+                    "matchReason": dict(p.match_reason),
+                    "caution": p.caution,
+                    "isTopUp": p.is_top_up,
+                    "replyBy": iso_utc(reply_by),
+                    "matchRulesVersion": rules.version,
+                    "safetyRulesVersion": meta.get("rulesVersion"),
+                },
+                now=now,
+            )
+        )
+        events.append(
+            DomainEvent.create(
+                type="ShareOffered",
+                listing_id=listing_id,
+                entity_id=share_id,
+                actor=actor,
+                data={
+                    "siteId": p.site_id,
+                    "orgId": p.org_id,
+                    "plates": p.plates,
+                    "replyBy": iso_utc(reply_by),
+                    "caution": p.caution,
+                    "isTopUp": p.is_top_up,
+                },
+                now=now,
+            )
+        )
+    if exhausted:
+        audit.append(
+            AuditEntry.create(
+                listing_id=listing_id,
+                entity="LISTING",
+                entity_id=listing_id,
+                action="MATCHING_EXHAUSTED",
+                actor=actor,
+                rules_version=rules.version,
+                snapshot={"plates": plates_to_place, "matchRulesVersion": rules.version},
+                now=now,
+            )
+        )
+        events.append(
+            DomainEvent.create(
+                type="MatchingExhausted",
+                listing_id=listing_id,
+                entity_id=listing_id,
+                actor=actor,
+                data={"plates": plates_to_place, "donorId": meta.get("donorId")},
+                now=now,
+            )
+        )
+    ports.uow.commit(changes=changes, audit=audit, events=events)
+    for share_id in share_ids:
+        try:
+            ports.offers.schedule(
+                share_id, listing_id, remind_at=now + window / 2, reply_by=reply_by
+            )
+        except Exception:
+            log.exception("Offer timers not scheduled", extra={"shareId": share_id})
+    return RoundResult(tuple(share_ids), matching["unplacedPlates"], exhausted)
+
+
+def start_matching(ports: MatchingPorts, listing_id: str, *, now: datetime) -> str:
+    """`ListingConfirmed` consumer: the first planning round. Safe to redeliver."""
+    record = ports.listings.load(listing_id)
+    if record is None or record.meta.get("state") not in MATCHABLE_STATES:
+        return "SKIPPED_INACTIVE"
+    if (record.meta.get("matching") or {}).get("round"):
+        return "SKIPPED_STARTED"
+    result = plan_round(ports, record, int(record.meta["plates"]), now=now)
+    return "EXHAUSTED" if result.exhausted else "OFFERED"
+
+
+# --- Site In-charge: inbox and accept ------------------------------------------------
+
+
+def _site(store: MatchingStore, site_id: str) -> dict[str, Any]:
+    site = store.entity(site_id)
+    if site is None or not str(site.get("sk", "")).startswith("SITE#"):
+        raise ServiceError(404, "NOT_FOUND", "Site not found")
+    return site
+
+
+def offer_view(share: Mapping[str, Any], record: ListingRecord) -> dict[str, Any]:
+    """What the Site In-charge sees (D27: pickup area only, never the address)."""
+    meta = record.meta
+    names = {_dish_id(d): d for d in record.dishes}
+    return {
+        "shareId": share["shareId"],
+        "listingId": share["listingId"],
+        "siteId": share["siteId"],
+        "state": share["state"],
+        "platesOffered": share["platesOffered"],
+        "platesAccepted": share.get("platesAccepted"),
+        "dishes": [
+            {
+                **d,
+                "name": names.get(d["dishId"], {}).get("name"),
+                "diet": names.get(d["dishId"], {}).get("diet"),
+            }
+            for d in share.get("dishes") or ()
+        ],
+        "verdict": meta.get("verdict"),
+        "reasons": meta.get("reasons") or [],
+        "safeUntil": meta.get("safeUntil"),
+        "expired": bool(meta.get("expired")),
+        "photoCount": len(meta.get("photoKeys") or ()),
+        "pickupArea": (meta.get("pickupAddress") or {}).get("area"),
+        "expectedArrival": share.get("expectedArrival"),
+        "matchReason": share.get("matchReason"),
+        "reasonCodes": share.get("reasonCodes") or [],
+        "caution": bool(share.get("caution")),
+        "isTopUp": bool(share.get("isTopUp")),
+        "mealServiceId": share.get("mealServiceId"),
+        "mealServiceDate": share.get("mealServiceDate"),
+        "offeredAt": share.get("offeredAt"),
+        "replyBy": share.get("replyBy"),
+        "version": share.get("version"),
+    }
+
+
+def list_offers(
+    store: MatchingStore,
+    listings: ListingStore,
+    site_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    state: str = OFFERED,
+) -> dict[str, Any]:
+    """`GET /sites/{siteId}/offers?state=` for the Site In-charge or its Org Admin."""
+    site = _site(store, site_id)
+    authorize(
+        user_id,
+        membership,
+        "LISTING_VIEW",
+        Resource(site_ids={site_id}, org_ids={site["orgId"]}),
+    )
+    out = []
+    for share in store.site_shares(site_id, state):
+        record = listings.load(share["listingId"])
+        if record is not None:
+            out.append(offer_view(share, record))
+    return {"items": out}
+
+
+def _snapshot(meta: Mapping[str, Any]) -> VerdictSnapshot:
+    return VerdictSnapshot(
+        meta["verdict"],
+        datetime.fromisoformat(meta["safeUntil"]),
+        bool(meta.get("expired")),
+        meta["rulesVersion"],
+    )
+
+
+def _not_offered() -> ServiceError:
+    return ServiceError(409, "SHARE_NOT_OFFERED", "Already offered elsewhere or decided")
+
+
+def load_share(store: MatchingStore, share_id: str) -> dict[str, Any]:
+    share = store.entity(share_id)
+    if share is None or not str(share.get("sk", "")).startswith("SHARE#"):
+        raise ServiceError(404, "NOT_FOUND", "Share not found")
+    return share
+
+
+def respond_resource(share: Mapping[str, Any]) -> Resource:
+    return Resource(site_ids={share["siteId"]}, org_ids={share["orgId"]})
+
+
+def _org_status(store: MatchingStore, org_id: str) -> str | None:
+    return store.org_statuses([org_id]).get(org_id)
+
+
+def listing_state_after(
+    store: MatchingStore,
+    record: ListingRecord,
+    changed: Mapping[str, Mapping[str, Any]],
+    *,
+    discarded: int | None = None,
+) -> str:
+    """Listing state once the Shares in `changed` (shareId → new fields) are saved."""
+    shares = [{**s, **changed.get(s["shareId"], {})} for s in store.shares(record.listing_id)]
+    for share_id, fields in changed.items():
+        if all(s["shareId"] != share_id for s in shares):
+            shares.append(dict(fields))
+    disc = int(record.meta.get("discardedPlates") or 0) if discarded is None else discarded
+    return listing_state(int(record.meta["plates"]), shares, [], disc)
+
+
+@dataclass(frozen=True)
+class AcceptResult:
+    share: dict[str, Any]
+    remainder: int
+
+
+def accept_share(
+    ports: MatchingPorts,
+    share_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    decision: str | None,
+    reason: str | None,
+    plates: int | None,
+    now: datetime,
+) -> AcceptResult:
+    """`POST /shares/{id}/accept` (criteria 10, 11, 15, 17). First accept wins."""
+    for _attempt in range(3):
+        share = load_share(ports.store, share_id)
+        authorize(
+            user_id,
+            membership,
+            "OFFER_RESPOND",
+            respond_resource(share),
+            org_status=_org_status(ports.store, share["orgId"]),
+        )
+        if share["state"] != OFFERED or now >= datetime.fromisoformat(share["replyBy"]):
+            raise _not_offered()
+        offered = int(share["platesOffered"])
+        taken = offered if plates is None else plates
+        if isinstance(taken, bool) or not isinstance(taken, int) or not 1 <= taken <= offered:
+            raise ServiceError(
+                400,
+                "VALIDATION_FAILED",
+                f"plates must be 1–{offered}",
+                {"fields": [{"field": "plates", "code": "OUT_OF_RANGE"}]},
+            )
+        if decision not in (None, ACCEPT):
+            raise ServiceError(400, "VALIDATION_FAILED", "Use /reject to say no")
+        record = ports.listings.load(share["listingId"])
+        if record is None:
+            raise ServiceError(404, "NOT_FOUND", "Listing not found")
+        made = record_decision(
+            step="OFFER",
+            listing_id=record.listing_id,
+            entity="SHARE",
+            entity_id=share_id,
+            actor=actor,
+            decision=decision,
+            reason=reason,
+            snapshot=_snapshot(record.meta),
+            now=now,
+        )
+        at = iso_utc(now)
+        fields = {
+            "state": share_transition(share["state"], ACCEPTED),
+            "platesAccepted": taken,
+            "platesUnclaimed": taken,
+            "decidedBy": actor.user_id,
+            "decidedAt": at,
+            "gsi2sk": f"SHARE#{ACCEPTED}#{at}",
+            "gsi4pk": f"ORG#{share['orgId']}#OPENSHARES",
+            "gsi4sk": at,
+        }
+        new_state = listing_state_after(ports.store, record, {share_id: {**share, **fields}})
+        remainder = offered - taken
+        try:
+            ports.uow.commit(
+                changes=[
+                    Update(
+                        key=share_key(record.listing_id, share_id),
+                        expected_version=int(share["version"]),
+                        expect={"state": OFFERED},
+                        set=fields,
+                    ),
+                    Update(
+                        key=listing_key(record.listing_id),
+                        expected_version=record.version,
+                        set={"state": new_state},
+                    ),
+                ],
+                audit=[
+                    AuditEntry.create(
+                        listing_id=record.listing_id,
+                        entity="SHARE",
+                        entity_id=share_id,
+                        action="SHARE_ACCEPTED",
+                        actor=actor,
+                        rules_version=share.get("matchRulesVersion"),
+                        from_state=OFFERED,
+                        to_state=ACCEPTED,
+                        snapshot={
+                            "platesOffered": offered,
+                            "platesAccepted": taken,
+                            "matchScore": share.get("matchScore"),
+                            "matchFactors": share.get("matchFactors"),
+                            "matchRulesVersion": share.get("matchRulesVersion"),
+                            "listingState": new_state,
+                        },
+                        now=now,
+                    ),
+                    made.audit,
+                ],
+                events=[
+                    made.event,
+                    DomainEvent.create(
+                        type="ShareAccepted",
+                        listing_id=record.listing_id,
+                        entity_id=share_id,
+                        actor=actor,
+                        data={
+                            "siteId": share["siteId"],
+                            "orgId": share["orgId"],
+                            "platesAccepted": taken,
+                            "platesUnclaimed": taken,
+                            "remainder": remainder,
+                            "listingState": new_state,
+                        },
+                        now=now,
+                    ),
+                ],
+            )
+        except ConflictError:
+            continue  # the Share or Listing changed meanwhile: re-read
+        _cancel_timers(ports.offers, share_id)
+        return AcceptResult({**share, **fields, "version": int(share["version"]) + 1}, remainder)
+    raise _not_offered()
+
+
+def _cancel_timers(offers: OfferScheduler, share_id: str) -> None:
+    try:
+        offers.cancel(share_id)
+    except Exception:
+        log.exception("Offer timers not cancelled", extra={"shareId": share_id})

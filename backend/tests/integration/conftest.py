@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from moto import mock_aws
 
@@ -225,3 +227,173 @@ def uow(ddb, core_table, audit_table, events_client, sqs_client, domain_bus, dea
 def api_event():
     """api_event(method, sub=, email=, body=, headers=, path_params=) -> REST proxy event."""
     return _api_event
+
+
+class FakeOfferScheduler:
+    """Records Offer timers (ADR 0004) instead of calling EventBridge Scheduler."""
+
+    def __init__(self):
+        self.active: dict[str, dict] = {}
+        self.cancelled: list[str] = []
+
+    def schedule(self, share_id, listing_id, *, remind_at, reply_by):
+        self.active[share_id] = {
+            "listingId": listing_id,
+            "remindAt": remind_at,
+            "replyBy": reply_by,
+        }
+        return [f"offer-{share_id}-REMIND", f"offer-{share_id}-TIMEOUT"]
+
+    def cancel(self, share_id):
+        self.cancelled.append(share_id)
+        self.active.pop(share_id, None)
+
+
+class MatchingWorld:
+    """A small Delhi: one verified Organization, Sites with Dinner 19:00–01:00, one Listing."""
+
+    IST = timezone(timedelta(hours=5, minutes=30))
+    NOW = datetime(2026, 12, 18, 17, 0, tzinfo=IST)
+    LISTING = "01JLISTINGMATCH00000000000"
+    PICKUP = {"lat": 28.6315, "lng": 77.2167, "area": "Connaught Place", "city": "delhi"}
+
+    def __init__(self, ddb, core_table, uow):
+        self.ddb, self.table, self.uow = ddb, core_table, uow
+        self.offers = FakeOfferScheduler()
+
+    def put(self, item):
+        from annasetu.adapters.dynamo_codec import to_item
+
+        self.ddb.put_item(TableName=self.table, Item=to_item(item))
+
+    def org(self, org_id="O1", status="VERIFIED"):
+        self.put(
+            {
+                "pk": f"ORG#{org_id}",
+                "sk": "PROFILE",
+                "orgId": org_id,
+                "verificationStatus": status,
+                "version": 1,
+            }
+        )
+
+    def site(
+        self,
+        site_id,
+        need=None,
+        *,
+        org_id="O1",
+        headcount="auto",
+        received=0,
+        km=2.0,
+        diets=("VEG", "NON_VEG"),
+        capacity=100,
+        **extra,
+    ):
+        lat = self.PICKUP["lat"] + km / 111.0
+        self.put(
+            {
+                "pk": f"ORG#{org_id}",
+                "sk": f"SITE#{site_id}",
+                "siteId": site_id,
+                "orgId": org_id,
+                "area": f"Area {site_id}",
+                "city": "delhi",
+                "location": {"lat": lat, "lng": self.PICKUP["lng"]},
+                "capacity": capacity,
+                "diets": list(diets),
+                "canReheat": True,
+                "mealServices": [
+                    {
+                        "mealServiceId": "ms-dinner",
+                        "name": "Dinner",
+                        "start": "19:00",
+                        "end": "01:00",
+                    }
+                ],
+                "gsi6pk": "CITY#delhi#SITES",
+                "gsi6sk": f"SITE#{site_id}",
+                "gsi7pk": f"ENTITY#{site_id}",
+                "gsi7sk": "META",
+                "version": 1,
+                **extra,
+            }
+        )
+        hc = need if headcount == "auto" else headcount
+        if hc is not None or received:
+            self.put(
+                {
+                    "pk": f"SITE#{site_id}",
+                    "sk": "HC#2026-12-18#ms-dinner",
+                    "headcount": hc,
+                    "platesReceived": received,
+                    "version": 1,
+                }
+            )
+
+    def listing(self, plates=300, dishes=(("rice", "VEG"), ("dal", "VEG")), **meta):
+        safe_until = self.NOW + timedelta(hours=5)
+        self.put(
+            {
+                "pk": f"LST#{self.LISTING}",
+                "sk": "META",
+                "listingId": self.LISTING,
+                "donorId": "d1",
+                "state": "OPEN",
+                "plates": plates,
+                "verdict": "SAFE",
+                "reasons": [],
+                "safeUntil": safe_until.isoformat(),
+                "expired": False,
+                "rulesVersion": "safety_rules_v1",
+                "pickupAddress": self.PICKUP,
+                "holdingState": "HOT",
+                "photoKeys": ["p1"],
+                "gsi1pk": "DONOR#d1",
+                "gsi1sk": "LST#OPEN#2026-12-18T11:00:00.000Z",
+                "version": 1,
+                **meta,
+            }
+        )
+        for dish_id, diet, *rest in dishes:
+            self.put(
+                {
+                    "pk": f"LST#{self.LISTING}",
+                    "sk": f"DISH#{dish_id}",
+                    "dishId": dish_id,
+                    "name": dish_id.title(),
+                    "diet": diet,
+                    "indivisible": bool(rest and rest[0]),
+                }
+            )
+
+    def ports(self, rules=None):
+        from annasetu.adapters.listing_store import ListingStore
+        from annasetu.adapters.matching_store import MatchingStore
+        from annasetu.adapters.travel import FakeTravel, Fallback
+        from annasetu.config.loader import load_config
+        from annasetu.domain.matching import MatchRules
+        from annasetu.services.matching import MatchingPorts
+
+        cfg = load_config("match_rules_v1")
+        return MatchingPorts(
+            uow=self.uow,
+            listings=ListingStore(self.ddb, core_table=self.table),
+            store=MatchingStore(self.ddb, core_table=self.table),
+            travel=FakeTravel(Fallback.from_rules_data(cfg.data)),
+            offers=self.offers,
+            rules=rules or MatchRules.from_config(cfg),
+        )
+
+    def shares(self):
+        return sorted(self.ports().store.shares(self.LISTING), key=lambda s: s["siteId"])
+
+    def meta(self):
+        return self.ports().listings.load(self.LISTING).meta
+
+
+@pytest.fixture
+def world(ddb, core_table, uow):
+    w = MatchingWorld(ddb, core_table, uow)
+    w.org()
+    return w
