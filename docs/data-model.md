@@ -55,7 +55,8 @@ erDiagram
 | name | string | |
 | email | string | Login + email alerts |
 | phone | string? | Optional |
-| preferredLanguage | `hi` \| `en` | UI + Follow-up Questions |
+| preferredLanguage | `hi` \| `en` | UI, notifications; Follow-up Questions follow speech (D86) |
+| notificationPrefs | {email, push} | Both default on (D90) |
 | createdAt | time | |
 
 **RoleMembership** — Built (D76). One per role a User holds.
@@ -243,7 +244,13 @@ erDiagram
 | listingId, entityId | | |
 | dedupeKey | string | `<type>#<entityId>#<userId>`: no duplicates (D34) |
 | readAt, closedAt | time? | Closed when someone acts |
-| channels | {inApp, email} | |
+| actionNeeded | bool | Also email + push (D90) |
+| closesOn | [eventType] | Events that close it (D34) |
+| deepLink | string | Screen + role to open |
+| channelsSent | {inApp, email, push} | |
+| ttl | epoch | 30 days |
+
+**PushSubscription** — Built (D90). `{userId, subscriptionId, endpoint, keys, userAgent, createdAt}`; deleted on sign-out or HTTP 404/410.
 
 **Connection** — Built. `{userId, connectionId, role, connectedAt}`, expires after 24 h.
 
@@ -279,6 +286,7 @@ All tables: on-demand capacity, encryption at rest, point-in-time recovery on (`
 | RoleMembership | `USER#<userId>` | `ROLE#<role>#<scopeId>` |
 | Notification | `USER#<userId>` | `NOTIF#<at>#<id>` |
 | Connection | `USER#<userId>` | `CONN#<connectionId>` |
+| PushSubscription | `USER#<userId>` | `PUSH#<subscriptionId>` |
 | Donor | `DONOR#<donorId>` | `PROFILE` |
 | Organization | `ORG#<orgId>` | `PROFILE` |
 | Site | `ORG#<orgId>` | `SITE#<siteId>` |
