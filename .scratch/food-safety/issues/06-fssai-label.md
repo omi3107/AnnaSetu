@@ -16,3 +16,5 @@ Blocked by: 03
 ## Comments
 
 2026-12-18: Done on `feat/food-safety`. Label fields `domain/label.py`, stored on confirm and updated on Reassessment; `services.food_safety.get_label` adds the source; `FssaiLabel` component (A6 print CSS, hi/en tests). The `GET /listings/{id}/label` route handler (access check D27, Donor name from the profile) lands with accounts-roles 02.
+
+2026-12-18: `GET /listings/{id}/label` route done on `main`: access via `LISTING_VIEW` for anyone on the Listing (D27), source name = Donor `businessName`; route tests for Donor allowed / outsider `403 NOT_YOURS`.
