@@ -701,6 +701,16 @@ Made while building accounts-roles 01–02. Extends D15, D70, D76, D91.
 - **User record** is created on the first `GET /me` (Audit `USER_CREATED`); no Cognito trigger. Profile Audit entries list changed field names only, no personal data. `PATCH /me` also takes `lastActiveRole` (must be a held role) so another device can open in the last role.
 - **Tokens** live in the device's localStorage (ID token 1 h, refresh 30 days); sign-out revokes the refresh token. **REST CORS** allows any origin (Bearer tokens, no cookies); tighten to the Amplify domain at deploy.
 
+### D96 · Draft Listing build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Made while building speak-to-list 02. Extends D26, D27, D80, D86.
+- **Draft edits are not audited.** A draft is the Donor's private working state; `PATCH /listings/{id}` saves without an Audit entry. The log gets `LISTING_CREATED`, then the Verdict and Decision at confirm (D80).
+- **`PATCH` / `GET` of a draft** return `{ listing, preview, problems }`: the preview Verdict (null until a Dish exists), and the `validate_for_confirm` problems. A field set to `null` is cleared; unknown fields → `NOT_EDITABLE`. `dishes` replaces the whole list; a known `dishId` is kept.
+- **Expired draft** → `404 DRAFT_EXPIRED` (new code), checked on read because DynamoDB TTL deletion can lag. Confirm removes `ttl` so an Open Listing never expires.
+- **Confirm problems** → `422 VALIDATION_FAILED` with `details.fields` (same shape as 400), before any Decision is recorded.
+- **Photos:** `POST /uploads` kind `PHOTO` only for now (JPEG/WebP/PNG), key `photos/<listingId>/<ulid>.<ext>`, presigned PUT 5 min. `PATCH` checks each key belongs to the Listing, exists and is ≤ 5 MB. The device compresses to ~1600 px JPEG first. The media bucket allows browser `PUT` from any origin (like the API, D95); tighten with it.
+- **`POST /listings` idempotency:** an `IDEM#<userId>` item written in the same transaction; a repeat key within 24 h returns the first draft.
+- **Who sees the address:** `GET /listings/{id}` shows the full pickup address to the Donor and Platform Admin; others on the Listing see area/city until a Job reveals it (D27).
+
 ---
 
 ## Open questions
