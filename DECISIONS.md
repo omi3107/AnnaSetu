@@ -718,6 +718,11 @@ Made while building speak-to-list 02. Extends D26, D27, D80, D86.
 - **Address search:** `GET /places/search?q=` and `GET /places/reverse?lat=&lng=` proxy Amazon Location (Esri, India only, `Storage` use since addresses are kept). Without `PLACE_INDEX` (local, tests) a fixed fake list of Delhi places answers, so no Location charges while building. `city` is lower-cased.
 - **Map pin:** MapLibre (`maplibre-gl`, loaded only on that step) with a draggable pin; a drag keeps the exact point and refreshes area/city by reverse search. Style from `VITE_MAP_STYLE_URL` (Amazon Location map once deployed), else the free MapLibre demo style locally. The place index lives in the Api stack, not a separate `GeoStack`.
 
+### D98 · Platform Admin status build details — Decided (our defaults, low-risk, changeable) · Tier: Stubbed
+- **Statuses:** Donor `ACTIVE | SUSPENDED`; Organization `PENDING | VERIFIED | SUSPENDED`. A Reason is required to suspend (≤ 500 chars) and is shown to the suspended party; every change writes `DONOR_STATUS_CHANGED` / `ORG_STATUS_CHANGED` with from/to state and Reason.
+- **Lists by scan:** `GET /admin/{donors|orgs}?status=` scans `PROFILE` items (tens in the demo). Production adds a sparse status index.
+- **Where suspension shows:** `GET /me` marks a role `suspended: true` with `statusReason` when its Donor or Organization is suspended; the app shows a banner. New actions get `403 SUSPENDED`; running Jobs may finish (D91).
+
 ---
 
 ## Open questions
