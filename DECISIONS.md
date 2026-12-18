@@ -608,7 +608,7 @@ Details in `docs/specs/food-safety.md`. Fills the D7 gaps; numbers stay data in 
 
 ### D86 · Speak-to-List rules — Decided · Tier: Built
 Details in `docs/specs/speak-to-list.md`. Extends D26, D28, D30, D32.
-- **Follow-up Questions:** up to 3 rounds, only for missing or vague key fields (Dishes, quantity, Cooked Time, Holding State). One short question per round (may cover 2 fields). After 3 rounds or "Skip", the form opens with gaps marked and worst case assumed (D85). Fields under 70% confidence are highlighted in the form, not asked.
+- **Follow-up Questions** (rounds and unsure fields changed by D100): up to 3 rounds, only for missing or vague key fields (Dishes, quantity, Cooked Time, Holding State). One short question per round (may cover 2 fields). After 3 rounds or "Skip", the form opens with gaps marked and worst case assumed (D85). Fields under 70% confidence are highlighted in the form, not asked.
 - **Plates:** 1 Plate ≈ 400 g; kg ÷ 0.4 and litres ÷ 0.4, rounded down (config). Vague units (handi, degh, tray) → Follow-up "about how many people can it feed?". Original quantity kept for estimated kg (D73). Donor can always edit Plates.
 - **Reply language:** matches how the Donor spoke (Hindi/Hinglish → Hindi text + Hindi Polly voice; English → English). Falls back to the app language. Text is always shown with the audio.
 - **Pickup window:** address prefilled from the Donor profile; window starts now, ends at +60 min or Safe-until if earlier. Editable; AI fills it if said.
@@ -725,12 +725,19 @@ Made while building speak-to-list 02. Extends D26, D27, D80, D86.
 
 ### D99 · Speak-to-List build details — Decided (our defaults, low-risk, changeable) · Tier: Built
 - **Async Turns:** `POST /listings/{id}/voice-turns` saves the Turn and returns `202`. Typed text publishes `IntakeTurnSubmitted`; audio starts a Transcribe job (`hi-IN`/`en-IN`, output `transcribe/`), whose completion event runs the same worker. The worker is idempotent per Turn. A second Turn while one is processing gets `409 TURN_IN_PROGRESS` (unless older than 3 min).
-- **Follow-up wording from config, not AI:** questions come from `config/intake_ai.json` templates per field and language (Hindi Devanagari, English), joined for two fields. Free, predictable and testable; Bedrock still does extraction. Polly reads it aloud (`tts/`, 30-day expiry). If Polly fails, the text still shows.
+- **Follow-up wording** (superseded by D100): AI writes the question; `config/intake_ai.json` templates per field and language are the fallback. Polly reads it aloud (`tts/`, 30-day expiry). If Polly fails, the text still shows.
 - **Conversation context:** extraction gets every Turn so far plus the questions asked, so a short answer ("8 baje") fills only what was asked; `merge_turn` keeps Donor edits.
 - **Clock times:** the model returns `HH:MM` as said; it becomes the latest such time in IST not after now.
 - **Fakes by default:** Bedrock, Polly and Transcribe run only with `INTAKE_AI=aws` (set by infra); locally a keyword fixture stands in. Model ids in config are to be verified on first deploy.
 - **Polling first on the client:** the capture screen polls `GET /listings/{id}` (`intake.status`) every 1.5 s; the worker also pushes `listing.*` to Listing subscribers.
 - **Transcripts on confirm:** one `TRANSCRIPT_RECORDED` Audit entry with every Turn transcript, in the confirm transaction.
+
+### D100 · Follow-up Questions: 5 rounds, AI-written, ask about unsure fields — Decided (user, 2026-12-18) · Tier: Built
+Changes D86 and D99.
+- **Up to 5 rounds** (was 3), `config/intake.json` `maxRounds`. Skip still opens the form at once.
+- **Ask what is needed or unsure:** first missing or vague key fields, then key fields the AI heard with confidence under 70% (asked to confirm or correct what was heard). Unsure fields stay highlighted "Please check" on the form. Non-key fields are only highlighted.
+- **AI writes the question** from the whole conversation (Bedrock main model, text only, `questionPrompt` in `config/intake_ai.json`), in Hindi (Devanagari, for Polly) or English, covering at most 2 fields. Bad or empty output, or a model error, falls back to the config wording. Each call is logged with the model id.
+- **Capture screen** also gets photo slots (1–5), a sound-level meter while recording, and Cancel during upload.
 
 ---
 

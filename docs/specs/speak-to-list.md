@@ -11,7 +11,7 @@ A caterer packing up after a wedding at 11 pm has food left, wet hands, and no t
 
 ## Solution
 
-The Donor taps "List food", takes at least one photo and says what they have, in Hindi, English or Hinglish ("40 kilo dal-chawal, 8 baje bana, abhi garam hai"). The system transcribes the voice, and AI (Bedrock) fills a structured form from the transcript and photos: Dishes, Food Categories, quantity, Cooked Time, Holding State, Diet, allergens and pickup window, each with a confidence. If a key detail is missing or vague, the AI asks a short **Follow-up Question** out loud in the Donor's language, up to three times. The Donor then sees the filled form with a live preview Verdict, fixes anything, marks Indivisible Dishes and confirms. Typing instead of speaking, and filling the form by hand, always work.
+The Donor taps "List food", takes at least one photo and says what they have, in Hindi, English or Hinglish ("40 kilo dal-chawal, 8 baje bana, abhi garam hai"). The system transcribes the voice, and AI (Bedrock) fills a structured form from the transcript and photos: Dishes, Food Categories, quantity, Cooked Time, Holding State, Diet, allergens and pickup window, each with a confidence. If a key detail is missing or vague, or the AI is unsure of it, the AI asks a short **Follow-up Question** out loud in the Donor's language, up to five times (D100). The Donor then sees the filled form with a live preview Verdict, fixes anything, marks Indivisible Dishes and confirms. Typing instead of speaking, and filling the form by hand, always work.
 
 AI only fills fields; the Donor confirms them and the Safety Rules decide safety (D5).
 
@@ -20,7 +20,7 @@ AI only fills fields; the Donor confirms them and the Safety Rules decide safety
 | Part | Tier |
 |---|---|
 | Voice + photo capture, upload, Transcribe, Bedrock extraction with confidence | Built |
-| Follow-up Questions with Polly voice (≤ 3 rounds) | Built |
+| Follow-up Questions with Polly voice (≤ 5 rounds, AI-written, D100) | Built |
 | Typed input path and "Fill in myself" form | Built |
 | Unit conversion to Plates | Built |
 | Review form + preview Verdict + confirm (Decision) | Built (Verdict logic in `food-safety`) |
@@ -61,7 +61,7 @@ AI only fills fields; the Donor confirms them and the Safety Rules decide safety
 18. As a Donor, I want the question in the language I spoke, so that I understand it.
 19. As a Donor, I want the question shown as text too, so that I can read it in a loud hall.
 20. As a Donor, I want to answer a question by voice or text, so that I use whatever is easier.
-21. As a Donor, I want at most three questions, so that listing never drags on.
+21. As a Donor, I want at most five questions, so that listing never drags on.
 22. As a Donor, I want to skip questions and go to the form, so that I'm in control.
 23. As a Donor, I want vague units like "2 handi" to trigger "about how many people can it feed?", so that Plates are right.
 24. As a Donor, I want to replay or mute the spoken question, so that I can use it in any setting.
@@ -89,14 +89,14 @@ AI only fills fields; the Donor confirms them and the Safety Rules decide safety
 
 ### Modules
 - **Listing intake domain module** (pure, no AWS):
-  - `merge_turn(draft, extraction, rules)` → updated draft fields + `next_step`: `ASK {fields, questionIntent}` or `REVIEW`. Applies D86: key fields = Dishes, quantity, Cooked Time, Holding State; ask only if missing or vague; max 3 Follow-up rounds; "Skip" → `REVIEW`. Never overwrites a field the Donor edited by hand.
+  - `merge_turn(draft, extraction, rules)` → updated draft fields + `next_step`: `ASK {fields, questionIntent}` or `REVIEW`. Applies D86: key fields = Dishes, quantity, Cooked Time, Holding State; ask if missing or vague, then if unsure (< 70 %) (D100); max 5 Follow-up rounds; "Skip" → `REVIEW`. Never overwrites a field the Donor edited by hand.
   - `to_plates(quantity, unit, rules)` → Plates or `VAGUE` (handi, degh, tray, unknown unit).
   - `default_pickup_window(now, safe_until)` → now … min(now + 60 min, Safe-until).
   - `validate_for_confirm(draft)` → list of blocking problems (no photo, no Dish, no Plates, licence missing or bad format for D15/D70 Donor Types).
 - **Extraction adapter** (Bedrock): input transcript(s) + photo keys + Donor language hint + Food Category list; output JSON validated against a schema with per-field confidence and the detected language. On schema failure or a key field < 70 % confidence → one retry on the fallback model (D63). Both calls logged with model id.
-- **Follow-up adapter**: Bedrock writes one short question for the fields to ask, in the detected language; Polly renders audio (Hindi or English voice) to S3; pushed as `listing.followUp`.
+- **Follow-up adapter**: Bedrock writes one short question from the conversation for the fields to ask, in the detected language (config wording as fallback, D100); Polly renders audio (Hindi or English voice) to S3; pushed as `listing.followUp`.
 - **Transcribe adapter**: starts a job on audio upload with language identification limited to `hi-IN` / `en-IN`; EventBridge "job completed" → extraction handler.
-- **Intake config**: grams per Plate (400), vague unit words (English + Hindi), key fields, max rounds (3), confidence threshold (0.7), max recording (120 s), max photos (5), draft TTL (24 h).
+- **Intake config**: grams per Plate (400), vague unit words (English + Hindi), key fields, max rounds (5), confidence threshold (0.7), max recording (120 s), max photos (5), draft TTL (24 h).
 
 ### API (as in `docs/api.md` §3–4)
 - `POST /listings` → Draft with pickup address prefilled.
@@ -136,7 +136,7 @@ Visual design follows the design document when it arrives; this is the content a
 ### Follow-up panel
 | State | Shows |
 |---|---|
-| Asking | Question text, play/replay/mute, "Round n of 3", mic + type answer, "Skip" |
+| Asking | Question text, play/replay/mute, "Round n of 5", mic + type answer, "Skip" |
 | Playing | Audio progress |
 | Answer processing | Same steps as capture |
 | Autoplay blocked | Play button |
@@ -158,10 +158,10 @@ Visual design follows the design document when it arrives; this is the content a
 1. **Given** the Donor says "40 kilo dal chawal, 8 baje bana, abhi garam hai" with a photo, **then** the form shows Dishes dal and rice, Plates 100, from 40 kg, Cooked Time 20:00, Holding State Hot, Diet Veg, and no Follow-up is asked.
 2. **Given** a voice note without Cooked Time, **then** a Follow-up asks for it in the language spoken, as text and audio.
 3. **Given** "2 handi biryani", **then** a Follow-up asks how many people it can feed.
-4. **Given** three Follow-up rounds still leave a gap, **then** the form opens with the gap shown as its worst-case assumption.
+4. **Given** five Follow-up rounds still leave a gap, **then** the form opens with the gap shown as its worst-case assumption.
 5. **Given** the Donor taps Skip, **then** the form opens at once.
 6. **Given** extraction output fails the schema, **then** the fallback model is called once, and both calls are logged; if it fails again, `listing.voiceError` offers "Fill in myself".
-7. **Given** a field under 70 % confidence, **then** it is highlighted and not asked.
+7. **Given** a field under 70 % confidence, **then** it is highlighted, and if it is a key field a Follow-up asks the Donor to confirm or correct it (D100).
 8. **Given** the Donor edits a field by hand, **then** later Turns never overwrite it.
 9. **Given** no photo, **then** confirm returns `422 VALIDATION` and the form says a photo is needed.
 10. **Given** Donor Type Function Organizer or Religious Place without own FSSAI number and no valid caterer licence format, **then** confirm returns `422 VALIDATION`.
