@@ -231,7 +231,7 @@ Locations are sensitive (vulnerable people at shelters, volunteer privacy). Need
 ### D21 · Matching pipeline — Decided · Tier: Built
 1. **Filter:** verified + active sites, within radius, accepts food type (veg/non-veg/Jain), has reheating if needed. Sites where food would arrive after safe-until stay in, marked **Caution**, ranked lower (D6).
 2. **Score** (weights in config): need (headcount − meals received today), time margin (safe-until − arrival), road travel time (Location Service), volunteers ready, fairness, reliability (D9).
-3. **Offer** to top 3 sites at once; first accept wins (DynamoDB conditional write).
+3. ~~**Offer** to top 3 sites at once~~ → revised by D74/D87: one Site per Share. First accept wins (DynamoDB conditional write) still guards late or double accepts.
 - No LLM in ranking: deterministic, testable formula. Later: learn weights from feedback.
 - Every match shows a **"why this match"** explanation (e.g. "3.2 km, 80 waiting, 2 h to spare").
 - AWS: EventBridge → Step Functions (offer/wait/escalate) → Lambda; DynamoDB; Location Service; SNS.
@@ -613,6 +613,18 @@ Details in `docs/specs/speak-to-list.md`. Extends D26, D28, D30, D32.
 - **Reply language:** matches how the Donor spoke (Hindi/Hinglish → Hindi text + Hindi Polly voice; English → English). Falls back to the app language. Text is always shown with the audio.
 - **Pickup window:** address prefilled from the Donor profile; window starts now, ends at +60 min or Safe-until if earlier. Editable; AI fills it if said.
 - **Our defaults (low-risk, changeable):** recording max 2 min · 1–5 photos · typing is the same pipeline without Transcribe · "Fill in myself" form always available if AI fails · drafts auto-save, expire after 24 h · caterer licence (D15, D70) is per Listing, prefilled from profile, format check only · Polly audio autoplays once, with replay and mute.
+
+### D87 · Matching and Offers rules — Decided · Tier: Built
+Details in `docs/specs/matching-offers.md`. Revises D21 step 3; extends D22–D24, D74.
+- **One Site per Share** (D74 wins over D21's "top 3 at once"). Reject or timeout → those Plates replanned to the next best Site.
+- **Match Score weights** (config): Need 35% · time margin 25% · travel time 20% · Volunteers available 10% · fairness (fewer Plates received in last 7 days) 10% · reliability 0% while fixed (D9). Each factor scaled 0–1 across the candidate Sites.
+- **No Headcount tonight:** Need = DUSIB capacity × 0.7 − Plates received today, Match Reason says "estimated need"; Site In-charge reminded at 18:00 IST to enter Headcount.
+- **Diet:** a Share holds only the Dishes the Site's Diet allows; Plates count meals. If no Dish fits, the Site is filtered out.
+- **Split size:** min 20 Plates per Share, max 3 Shares per planning round; Listings under 40 Plates are never split. Remainder < 20 → top-up offer (D75).
+- **Reply window:** min(10 min, 15% of time left to Safe-until), floor 3 min; reminder at half the window; timeout → Timed Out → replanned.
+- **Expected arrival:** before a Volunteer is assigned = now + pickup estimate (15 min, config) + route pickup→Site. After assignment = now + route from the Volunteer's live location to pickup + route pickup→Site, recomputed on assignment and on location updates (throttled).
+- **Too far:** arrival after Safe-until − 30 min (serve buffer) → kept, marked Caution, ranked lower. Arrival after Safe-until → excluded. Radius starts at 10 km, grows only while arrival stays before Safe-until. After assignment, if the live expected arrival crosses Safe-until − 30 min, everyone on the Listing gets a Caution alert.
+- **No reachable Site:** Donor chooses "Keep trying" (another round, radius up to the clock limit, Caution Sites in, Sites that rejected out) or "Discard remaining Plates" with Reason. Asked again each time a round ends empty (D10, D23).
 
 ---
 
