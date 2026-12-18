@@ -7,7 +7,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | Feature | Done | Total |
 |---|---|---|
 | foundation | 5 | 5 |
-| food-safety | 0 | 6 |
+| food-safety | 3 | 6 |
 | speak-to-list | 0 | 7 |
 | accounts-roles | 0 | 7 |
 | matching-offers | 0 | 7 |
@@ -15,13 +15,15 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | notifications | 0 | 6 |
 | site-ops | 0 | 6 |
 | impact-dashboard | 0 | 7 |
-| **All Built** | **5** | **61** |
+| **All Built** | **8** | **61** |
 
 ## Progress so far
 
 - Docs complete: DECISIONS (D1–D93), GLOSSARY, personas, flow, architecture, data model, API, ADR 0001–0002, 8 Built specs.
 - Foundation 01–05 merged on `main`: backend skeleton + config loader, frontend PWA shell (hi/en, tokens, API client), CDK base (Data, Events, Api stacks), Audit Log + domain events, WebSocket + polling fallback.
 - Tests on `main`: backend 128, infra 29, frontend 59 pass; ruff clean; `cdk synth` and `npm run build` pass.
+- food-safety on `feat/food-safety` (not merged): 01, 05, 06 done; 02–04 partly done, route wiring waits for speak-to-list 02 + accounts-roles 02 (see ticket comments). Adds `services/` layer (ADR 0003) and D94.
+- Tests on `feat/food-safety`: backend 224, infra 33, frontend 87 pass; ruff clean; `cdk synth` and `npm run build` pass.
 - Nothing deployed to AWS yet (needs user OK).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 
@@ -43,12 +45,12 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 
 | Ticket | Status | Blocked by |
 |---|---|---|
-| 01: Safety Rules v1 and assess | ready-for-agent | foundation 01 |
-| 02: Preview Verdict on a draft | ready-for-agent | 01; foundation 02, 03, 04; speak-to-list 02; accounts-roles 02 |
-| 03: Confirm Listing with Decision | ready-for-agent | 02 |
-| 04: Spoilage Clock and alerts | ready-for-agent | 03 |
-| 05: Reassessment at pickup | ready-for-agent | 01, 04 |
-| 06: FSSAI Label view and print | ready-for-agent | 03 |
+| 01: Safety Rules v1 and assess | done | foundation 01 |
+| 02: Preview Verdict on a draft | partly done (route left) | 01; foundation 02, 03, 04; speak-to-list 02; accounts-roles 02 |
+| 03: Confirm Listing with Decision | partly done (route, validate_for_confirm left) | 02 |
+| 04: Spoilage Clock and alerts | partly done (cancel on withdraw/close left) | 03 |
+| 05: Reassessment at pickup | done | 01, 04 |
+| 06: FSSAI Label view and print | done | 03 |
 
 ## speak-to-list
 
