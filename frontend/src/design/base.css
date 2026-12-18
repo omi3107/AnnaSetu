@@ -1,0 +1,48 @@
+/* Global base styles. Every value comes from a design token (see tokens.ts). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--as-font-family);
+  font-size: var(--as-font-size-md);
+  line-height: var(--as-font-line-height);
+  color: var(--as-color-on-surface);
+  background: var(--as-color-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--as-space-md);
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: var(--as-font-size-xl);
+}
+
+h2 {
+  font-size: var(--as-font-size-lg);
+}
+
+button,
+select {
+  font: inherit;
+  min-height: var(--as-size-touch-target);
+}
+
+:focus-visible {
+  outline: 3px solid var(--as-color-primary);
+  outline-offset: 2px;
+}
