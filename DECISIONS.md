@@ -695,6 +695,11 @@ Made while building accounts-roles 01–02. Extends D15, D70, D76, D91.
 - **Suspension** blocks only new actions (create/confirm Listing, answer an Offer, accept a Job, update Headcount) with `403 SUSPENDED`; an Organization not yet Verified gives `403 ORG_NOT_VERIFIED`. Viewing, withdrawing and finishing a running Job stay allowed.
 - **Licence rules per Donor Type** (`donor_types.json`): `OWN` (Caterer, Venue, Party Organizer, Restaurant/Hotel), `CATERER` (Function Organizer, D15), `OWN_OR_CATERER` (Religious Place, D70). Field errors come back in `400 VALIDATION_FAILED` `details.fields`; a bad number is `FSSAI_FORMAT_INVALID`.
 - **Volunteer training** counts as onboarding: an ACTIVE Volunteer without training is sent to the training screen before the first Claim.
+- **Invited role used before setup** → `403 ONBOARDING_REQUIRED` (new code); the app sends the user to that role's setup.
+- **Sign-in flow (PWA, no SDK):** the app calls Cognito `SignUp` without a password first; a new email gets the sign-up code, `ConfirmSignUp`'s session then signs in without a second code. A known email (`UsernameExistsException`) gets a `USER_AUTH` + `EMAIL_OTP` code. Trade-off: sign-up reveals whether an email is registered (user enumeration); accepted for the demo, revisit with a server-side start endpoint before production.
+- **Code entry** is one 6-digit field with `autocomplete="one-time-code"` (phone autofill, screen readers) instead of 6 boxes. 3 wrong codes lock the field until a new code is sent.
+- **User record** is created on the first `GET /me` (Audit `USER_CREATED`); no Cognito trigger. Profile Audit entries list changed field names only, no personal data. `PATCH /me` also takes `lastActiveRole` (must be a held role) so another device can open in the last role.
+- **Tokens** live in the device's localStorage (ID token 1 h, refresh 30 days); sign-out revokes the refresh token. **REST CORS** allows any origin (Bearer tokens, no cookies); tighten to the Amplify domain at deploy.
 
 ---
 
