@@ -1,0 +1,616 @@
+# AnnaSetu — Decisions Log
+
+Every decision per feature. Final system architecture is decided at the end, from this log.
+Status: **Decided** = agreed · **Provisional** = agreed, needs verification · **Open** = not decided.
+Tier (D58): **Built** = works in demo · **Stubbed** = real interface, simplified inside · **Designed** = docs + tickets only · **n/a** = not a feature (policy, process, exclusion). Mixed decisions name the tier per part.
+
+---
+
+## Product
+
+### D1 · Project choice — Decided · Tier: n/a
+AnnaSetu (working name was FeastShare, see D69): rescue surplus food from wedding/festive-season functions and deliver it to shelters/NGOs. Winter hook: wedding season, Christmas/New Year, hot meals on cold days.
+- Built for WeMakeDevs × AWS Winter Hacks (Dec 17–20, 2026).
+- Must be designed to go to production later, not just a demo.
+
+### D2 · Donor role — Decided · Tier: Built
+Donor = **Caterer / Venue / Function Organizer** (one role, same listing flow).
+
+### D3 · Operating hours — Decided · Tier: Built
+Works **all day**, not only late-night surplus.
+
+### D4 · Stack — Decided · Tier: n/a
+All-AWS: Amplify, Cognito, API Gateway + Lambda (Python), DynamoDB, S3, Transcribe, Bedrock, Location Service, EventBridge Scheduler, SNS.
+Cut for hackathon: admin panel, image recognition, demand analytics.
+
+---
+
+## Food safety
+
+### D5 · Food safety is a core module, not a side feature — Decided · Tier: Built
+- Separate **Food Safety Engine**: pure function. Input: items, cooked time, holding state (hot / chilled / room temp). Output: safe-until, risk level, reasons, handling advice.
+- **Rules are data, not code**: versioned rules table, editable without code change.
+- Riskiest item decides the whole batch. Unknown info → assume worst case, and show the reason (e.g. "Cooked time missing: assumed worst case").
+- AI only extracts details; **AI never decides safety**. Donor confirms AI-filled fields.
+- Strict state machine: `LISTED → MATCHED → PICKED_UP → DELIVERED`, plus `EXPIRED` / `REJECTED`.
+- Full audit trail: who, when, photo, checklist answers, rules version.
+
+### D6 · Notify and let the person decide (not auto-block) — Decided · Tier: Built
+The engine does **not** silently reject or block. It gives a verdict + reasons, and the **right persona is notified and decides**:
+
+| Step | Engine output | Who decides |
+|---|---|---|
+| Listing | Verdict + warnings | Donor (fix, confirm or withdraw) |
+| Matching | "May not arrive before safe-until" warning | Shelter / NGO (accept or decline) |
+| Pickup | Checklist result | Volunteer (pick up or reject) |
+| Delivery | "Serve by" time + verdict | Shelter (serve, or discard) |
+| Safe-until reached | Alert: "time limit passed" | Current holder of the food |
+
+- Every decision is logged with who decided and why (needed for traceability and learning).
+- Verdict levels (from Maharashtra FDA's 3-outcome model, see D8): **Safe / Caution / Unsafe**.
+
+### D7 · Rules engine backed by FSSAI — Decided (values verified in primary text) · Tier: Built
+Current law: **FSS (Recovery and Distribution of Surplus Food) Regulations, 2019** (no later version found; compliance from 1 Jan 2021). The surplus regs have no time/temp numbers; those come from **Licensing Regs 2011, Schedule 4 Part V (catering)**, which SFDOs must follow.
+
+**Time & temperature (Sch 4 Part V)**
+| Rule | Value |
+|---|---|
+| Hot holding / transport | ≥ 60°C |
+| Cold holding / transport | < 5°C |
+| Danger zone | 5°C – 60°C |
+| Cooling | to 21°C within 2 h, or to 5°C within 4 h |
+| Reheating | ≥ 74°C internal; consume within 4 h of reheating |
+| Gravy foods at room temp | max 2 h |
+| Frozen | ≤ -18°C; thawed food used within 12 h |
+| Must discard | cut fruits, scrambled eggs, hollandaise, refried beans; banquet food that was on display; never mix leftover with fresh; "If in doubt, throw out" |
+| High-risk categories | cut fruit/salads/juices, confectionery, meat/poultry/fish, water-based chutneys/sauces, gravy foods |
+
+**Surplus Food Regs 2019**
+| Reg | Rule → app feature |
+|---|---|
+| 2(1)(d) | Surplus = safe food **not served to customers** → ask "was it served/on display?" |
+| 4(3), 5(3) | No unsafe or expired food → verdict + "I accept" (D6, D10) |
+| 4(4), Sch-I 1(5) | Hand over in reasonable time, donor gives advance notice → listing + Spoilage Clock |
+| 5(1) | Food only from licensed/registered sources → D15 |
+| 5(2) | SFDO needs transport, storage, reheating facilities → org profile field |
+| 6(3) | Label: food name, source, date of preparation, last date of consumption, veg/non-veg → auto-generated label |
+| Sch-I 1(1) | Segregate perishable / non-perishable |
+| Sch-I 2(1) | Containers clean, covered, marked with pick-up date + use-by date |
+| Sch-I 2(2) | Clean vehicle; insulated containers / ice packs if needed → pickup checklist |
+| Sch-I 2(4) | Unfit food → "Food for Disposal" → discard option |
+| Sch-I 2(6) | SFDO fridge < 7°C (we use stricter 5°C) |
+| Sch-I 2(11) | Volunteers need hygiene training → volunteer profile (FoSTaC training) |
+| Sch-II | 12 record fields incl. **temperature of food**, batch, qty donated/distributed, area → audit log schema |
+
+**Gaps (our own rules, need expert sign-off):**
+- No official max hours from cooking to serving for donated food. Closest: 2 h (gravy, room temp), 4 h after reheating.
+- Allergens are not legally required on labels; we capture them as an extra.
+
+Source: see Sources (Gazette 2019, Licensing Compendium v3 04.12.2026, FAQ 2021).
+
+### D8 · Inspection model from Maharashtra FDA (Tukaram Mundhe) — Decided · Tier: Built (checklist, 3 outcomes, traceability) / Designed (complaints, festive alert mode)
+Ideas taken from how Maharashtra FDA now inspects:
+- **Inspect first**: quick checklist at every handoff (look, smell, packaging, still hot, veg/non-veg kept apart).
+- **3 outcomes** → Safe / Caution / Unsafe (FDA uses compliant / partly / not compliant).
+- **Strict classification**: when unsure, classify as higher risk (FDA: milk product with non-milk ingredient = "unsafe", not "substandard").
+- **Traceability**: every kg must have a full trail from donor to plate (FDA acted when companies couldn't show a trail).
+- **Complaints with auto-escalation**: voice/text complaints; must be opened in 48 h, else escalate (FDA portal model).
+- **Festive-season alert mode**: risk is higher around festivals (FDA runs drives 21 days before to 30 days after a festival).
+
+### D9 · Ratings and trust — Decided · Tier: Stubbed (fixed reliability scores) / Designed (learning from feedback)
+Do it, as **structured feedback**, not just stars:
+- Checklist results, rejections with reasons, complaints, illness reports → per-donor / per-food-type trends.
+- Feeds a trust score and helps learn food-safety trends over time.
+- Star rating is optional extra; it alone is too vague to learn safety trends.
+
+### D10 · No hard floor: always notify — Decided · Tier: Built
+Nothing is auto-blocked, even food past safe-until or marked Unsafe. The system always notifies and the person decides.
+- To keep this safe: Unsafe/expired food needs an explicit, logged "I accept" (with reason) from the person deciding.
+- Risk noted: legal liability rests on the decision log being complete.
+
+---
+
+## Personas & trust
+
+### D11 · Receiving side = Organizations — Decided · Tier: Built
+Shelters are places, not people. The receiving party is a verified **Organization** (NGO, shelter operator, food bank, community kitchen, govt night shelter).
+```
+Organization
+ ├── Org Admin        → registers org, manages members
+ ├── Sites            → shelters/kitchens (one org, many sites)
+ │    └── Site In-charge → headcount, accept/decline food, confirm receipt
+ └── Volunteers       → pickup + delivery for that org
+```
+Donor side: Caterer / Venue / Function Organizer (D2). Plus a **Platform Admin** (verifies orgs, see D14).
+
+### D12 · Volunteers belong to an organization — Decided · Tier: Built
+Org-only volunteers for now (traceable, trusted). Independent volunteers later, once trust scores (D9) exist.
+
+### D13 · Organization verification requirements — Provisional · Tier: Stubbed
+Based on real-world Indian requirements:
+
+| Document | Required? | Why |
+|---|---|---|
+| FSSAI registration or licence (via FoSCoS) | **Required** | Surplus Regs 5(1) + FSSAI FAQ Q76. 14 digits; licence starts "1", registration starts "2". No SFDO fee waiver |
+| Legal registration certificate (Trust / Society / Section 8 company) | **Required** | Proves it's a real legal entity |
+| NGO Darpan Unique ID (NITI Aayog) | **Required for NGOs** | Govt NGO registry; needed for 80G/FCRA anyway |
+| Organization PAN | **Required** | Standard identity of the entity |
+| 12A / 80G certificates | Optional | Tax status, adds trust |
+| Govt night shelters | Official authorization letter from the dept (instead of Darpan) | Govt bodies aren't NGOs |
+
+- Org status: `PENDING → VERIFIED → SUSPENDED`. Track FSSAI licence expiry; remind before renewal.
+- Privacy: don't store Aadhaar of members (DPDP Act); only what's needed.
+- Verified: 2019 regs are current (the "2021" mention was a typo on a law-firm page).
+
+### D14 · Platform Admin verifies orgs — Decided · Tier: Stubbed
+An AnnaSetu admin reviews documents and marks orgs Verified. Hackathon: minimal admin screen. Later: auto-check licence numbers.
+(Revises D4: a minimal admin screen is back in scope, only for verification.)
+
+### D15 · Function Organizer must name a licensed caterer — Decided · Tier: Stubbed
+FSSAI expects donated food to come from licensed sources. A function organizer can list food, but must enter their caterer's FSSAI licence number. Every donation traces back to a licensed kitchen.
+
+### D16 · AI-assisted org verification, admin decides — Decided · Tier: Designed
+Extends D14.
+1. Org uploads documents (S3).
+2. **Textract** reads them; **Bedrock** checks: format (FSSAI 14 digits, PAN 10 chars, Darpan like AB/2010/0001234), name/address match across docs, licence valid + right type, signs of tampering.
+3. AI report: **Looks good / Needs review / Problems found**, with reasons.
+4. Admin reads report, approves or rejects (logged).
+- AI cannot confirm authenticity against govt records (no known official public API for FSSAI/Darpan lookups — unverified) or catch skilled forgeries, so the human keeps the final say (same as D6).
+- Hackathon: ~half a day.
+
+---
+
+### D17 · Buffet leftovers allowed — Decided · Tier: Built
+Ignore the "not served / displayed banquet food must be discarded" rule (Surplus Regs 2(1)(d), Sch 4 Part V VI.8). Buffet leftovers can be listed.
+- Risk noted: goes against FSSAI text; covered by D18 terms + legal check.
+
+### D18 · Demo terms & conditions + legal check — Decided · Tier: Built
+Ship demo T&C (donor declares food is safe; platform is a connector; each party decides per D6). Before production: legal review, since Indian law gives donors no liability protection.
+
+### D19 · Safe-until numbers: keep existing — Decided · Tier: Built
+Use the D7 numbers (2 h gravy at room temp, 4 h after reheat, ≥60°C / <5°C holding). No extra expert sign-off for now; rules stay versioned so they can change later.
+
+### D20 · Volunteer hygiene training in app — Decided · Tier: Stubbed
+Short in-app training (Sch-I 2(11)) before a volunteer's first pickup; completion logged on their profile.
+
+---
+
+## Listing
+
+### D26 · Food images required when listing — Decided · Tier: Built
+- Donor must attach **at least 1 photo** per listing (stored in S3).
+- **Bedrock (multimodal)** suggests dish names + categories (veg/non-veg, gravy, dairy, rice, sweets, etc.) from the photo, combined with voice/text input. Better than Rekognition for Indian dishes.
+- Donor confirms or edits the AI suggestions. AI never decides safety (D5); categories feed the Food Safety Engine.
+- Photo also kept as evidence in the audit trail.
+- Revises D4: image recognition back in scope, as category suggestion only.
+
+### D28 · Speak-to-List pipeline — Decided · Tier: Built
+Voice note or text + photos → S3 → **Transcribe** (voice only) → **Bedrock** fills structured form (dishes, categories, quantity, cooked time, holding state, veg/non-veg, allergens, pickup place/window) with per-field confidence → donor confirms → Food Safety Engine → Matching.
+- FSSAI label fields captured automatically (D7); caterer licence from profile (D15); missing info = worst case + reason (D5).
+
+### D29 · Languages: Hindi, English, Hinglish only — Decided · Tier: Built
+Test Hinglish (mixed) accuracy in Transcribe on day 1. More languages later.
+
+### D30 · Quantity in portions (plates) — Decided · Tier: Built
+kg/litres converted by simple rules. Vague units ("1 handi") → AI asks the donor to clarify, in their preferred language.
+
+### D31 · Food temperature by volunteer judgement — Decided · Tier: Built
+No thermometer. Donor states hot / warm / cold; volunteer confirms by judgement at pickup. Recorded as a category, not °C.
+- Note: FSSAI Sch-II asks for "temperature of food"; we record a category. Revisit for production (D18 legal check).
+
+### D32 · AI asks follow-up questions for missing details — Decided · Tier: Built
+Instead of only highlighting fields, AI asks the donor for missing/unclear details, by voice or text, in their preferred language (Bedrock for the question, **Polly** to speak it, Transcribe for the answer). Donor still confirms the final form.
+
+### D33 · Voice recordings deleted after 30 days — Decided · Tier: Built
+S3 lifecycle rule deletes audio after 30 days; transcript kept in the audit log.
+
+---
+
+## Maps & privacy
+
+### D27 · Role-based map visibility — Decided · Tier: Built
+Locations are sensitive (vulnerable people at shelters, volunteer privacy). Need-to-know only:
+
+| Role | Sees |
+|---|---|
+| Donor | Own pickup point; volunteer live location only during their pickup |
+| Site in-charge | Own site; incoming volunteer during delivery |
+| Volunteer | Pickup + drop points of accepted job only |
+| Org admin | Own org's sites, volunteers, active deliveries |
+| Platform admin | All (support) |
+| Public / impact dashboard | City-level totals, no exact addresses |
+
+- Volunteer live location shared only while on a job.
+- Sensitive shelters (women/children) can hide exact address until a volunteer accepts.
+- Enforced server-side (Cognito groups + API checks), not just hidden in UI.
+
+---
+
+## Smart Matching Engine
+
+### D21 · Matching pipeline — Decided · Tier: Built
+1. **Filter:** verified + active sites, within radius, accepts food type (veg/non-veg/Jain), has reheating if needed. Sites where food would arrive after safe-until stay in, marked **Caution**, ranked lower (D6).
+2. **Score** (weights in config): need (headcount − meals received today), time margin (safe-until − arrival), road travel time (Location Service), volunteers ready, fairness, reliability (D9).
+3. **Offer** to top 3 sites at once; first accept wins (DynamoDB conditional write).
+- No LLM in ranking: deterministic, testable formula. Later: learn weights from feedback.
+- Every match shows a **"why this match"** explanation (e.g. "3.2 km, 80 waiting, 2 h to spare").
+- AWS: EventBridge → Step Functions (offer/wait/escalate) → Lambda; DynamoDB; Location Service; SNS.
+
+### D22 · Defaults (configurable) — Decided · Tier: Built
+Start radius 10 km; reply window 10 min.
+
+### D23 · Escalation respects the Spoilage Clock — Decided · Tier: Built
+- Each escalation step recalculates the time margin.
+- Max radius = how far food can travel and still arrive before safe-until (minus serve buffer).
+- Reply window shrinks as time runs low (e.g. 10 min, or less when little time is left).
+- No reachable site left → notify donor with options (keep trying with Caution, or discard). Never auto-block (D10).
+
+### D24 · Split big donations — Decided · Tier: Built
+Split by **site need (headcount − already received)** and **surplus available**, plus:
+- Minimum useful portion per site (no trip for a handful of plates).
+- Volunteer carrying capacity (two-wheeler vs car).
+- Balanced meals: split by dish so each site gets a full meal (rice + dal + sabzi together).
+- Site dietary type, storage/reheating capacity.
+- Each leg checked against the Spoilage Clock.
+- Max splits (default 3) to limit trips.
+
+### D25 · Volunteer data — Decided · Tier: Built
+NGOs don't publish volunteer lists in any official registry (assumption, not verified). Volunteers join through their org in our app (D12) and toggle "available" + share location while on duty. Hackathon demo uses **seeded sample data**.
+
+---
+
+## Auto-Escalation Alerts
+
+### D34 · Escalation ladders — Decided · Tier: Built (site no reply, clock low) / Designed (other ladders)
+| Situation | Step 1 | Step 2 | Step 3 |
+|---|---|---|---|
+| Site no reply | Remind | Next sites (D23) | Donor decides (D10) |
+| No volunteer accepts | More org volunteers | Org admin | Re-match to another org (D36) |
+| Volunteer late/not moving | Ping volunteer | Org admin | Reassign |
+| Receipt not confirmed | Remind site in-charge | Org admin | Platform admin |
+| Clock running low | 50% time left | 15 min left | "Serve or discard?" |
+| Complaint unopened 48 h | Org admin | Platform admin | — |
+- Wait times = min(config default, share of time left). No duplicate alerts; alerts auto-close when acted on. Only "available" volunteers alerted. Everything logged.
+- AWS: Step Functions (one flow per job), EventBridge Scheduler, SNS, Polly, DynamoDB.
+
+### D35 · Channels: in-app + email — Decided · Tier: Built
+SMS (needs DLT) and WhatsApp (needs Business API) later.
+
+### D36 · Cross-org re-match — Decided · Tier: Designed
+Allowed, but must pass the same constraints as matching: Spoilage Clock, radius limit (D23), filters (D21).
+
+### D37 · Late volunteer — Decided · Tier: Designed
+Ping at expected time + 10 min if not moving / not at pickup; reassign 5 min later.
+
+### D38 · Complaint chain — Decided · Tier: Designed
+Org admin → platform admin.
+
+### D39 · Live movement in demo: simulator — Decided · Tier: Built
+- Volunteer app sends GPS from the phone browser to a location API (Amazon Location **Tracker**).
+- Demo: a **simulator** (Lambda) moves sample volunteers along real routes from Location Service, sending positions **through the same API** a real phone uses. No demo-only code in the app.
+- Optional: one team member uses a real phone for one live leg.
+- Demo video says clearly which movement is simulated.
+
+---
+
+## Shaadi Pre-Pledge
+
+### D40 · Pre-pledge flow — Decided · Tier: Designed
+Pledge (date/time, venue, guests, menu, expected surplus plates, ready time) → tentative match, sites soft-reserved → reminders (T-1 day, T-2 h) → event day: speak-to-list (D28), normal flow; pre-reserved site + volunteer get first offer → "Nothing left" releases reservations.
+- AWS: DynamoDB, EventBridge Scheduler, matching Lambda in "future" mode, same Step Functions flow (D34).
+
+### D41 · Expected surplus entered by donor — Decided · Tier: Designed
+Later: system suggests a range from that donor's history (pledged vs actual). No "X% of guests" rule.
+
+### D42 · Soft-reserve sites at pledge; volunteers assigned on the day — Decided · Tier: Designed
+
+### D43 · Cancelled pledge / no-show lightly lowers donor reliability score — Decided · Tier: Designed
+
+### D44 · All donor roles can pledge; up to 10 days ahead — Decided · Tier: Designed
+Pledge window: up to 10 days before the event (configurable).
+
+### D45 · More donor types — Decided · Tier: Built
+Extends D2. Donor types:
+1. Caterer
+2. Venue
+3. Function Organizer (must name licensed caterer, D15)
+4. **Religious place** (gurudwara langar, temple bhandara, church Christmas meals)
+5. **Party organizer** (Christmas/New Year, corporate year-end events)
+6. **Restaurant / hotel** (end-of-day buffet surplus)
+- Donor type is a **configurable list**; adding a type = config, not code.
+- Every type needs an FSSAI licence/registration, or must name a licensed caterer (D15). Households excluded.
+- Religious places without their own FSSAI number must name a licensed caterer (D70).
+
+---
+
+## Impact Dashboard
+
+### D46 · Count only confirmed deliveries — Decided · Tier: Built
+A meal counts only after the site in-charge confirms receipt.
+- Audiences (per D27): Public (city totals, heatmap, no addresses) · Donor (own impact) · Org admin (own sites) · Platform admin (all + safety metrics).
+- AWS: DynamoDB Streams → Lambda → stats table; Amplify UI. Later: S3 + Athena. No QuickSight (cost).
+
+### D47 · No CO₂ metric — Decided · Tier: n/a
+
+### D48 · Plates → kg via configurable grams-per-plate, labelled "estimate" — Decided · Tier: Built
+
+### D49 · Donor shareable impact card — Decided · Tier: Designed
+
+### D50 · Public dashboard without login, totals only — Decided · Tier: Built
+
+### D51 · Safety metrics internal; public sees only "% served within safe time" — Decided · Tier: Built
+
+### D52 · Visual + interactive, for non-technical users — Decided · Tier: Built
+Must be understandable by anyone: plain words (no jargon), big number tiles with icons, tap/hover for one-line explanations, filter chips (Today / This week / This winter, city), Hindi/English toggle, colour-blind-safe, one-line "what this means" under each chart.
+
+### D53 · Impact views (top 5) — Decided · Tier: Built
+1. **Hunger gap closed** — % of each shelter's headcount fed; bars per area.
+2. **Journey of a meal** — timeline of one delivery, cooked → served, with photos (no personal data).
+3. **Food saved vs lost** — funnel: listed → delivered → served → discarded.
+4. **Live city map** — animated deliveries, city-level only (D27).
+5. **Festive calendar** — calendar heatmap of meals per day across winter.
+Later: time-to-plate trend, volunteer effort, opt-in donor leaderboard.
+
+### D54 · Dashboard UI design uses user-provided skills & references — Decided · Tier: n/a
+When designing the impact dashboard UI, wait for and follow the skills and references the user provides (instead of only default choices).
+
+---
+
+## UI & platform
+
+### D55 · PWA for iOS + Android + desktop — Decided · Tier: Built (PWA) / Designed (Capacitor)
+One React app, installable from the browser. Later: Capacitor wrap for app stores / background GPS.
+
+### D56 · UI kits — Decided (replaces earlier BoardUI/Hairline suggestion) · Tier: Built
+| | Mobile view | Desktop view |
+|---|---|---|
+| UI components & style | **Material 3** (https://m3.material.io) | **Untitled UI** (https://www.untitledui.com) |
+| Charts / data visuals | **Material 3** | **Untitled UI** |
+- BoardUI, Hairline and Carbon dropped. One design system per view (2 total, not 3).
+- Note: M3 likely has no official chart library (unverified); mobile charts = a chart library styled with M3 colours/type.
+- Risk noted: two design languages in one responsive app → shared design tokens (brand colours, winter palette, spacing) so it still feels like one product.
+- To verify before install: React packages + licences (Material Web / M3 React option, Untitled UI React free vs PRO, Carbon Charts React).
+
+### D57 · Winter effect on initial (hero) screens only — Decided · Tier: Built
+Reference: Winter Hacks hero section. Only the first/landing section of screens; inner working screens stay plain for clarity.
+- Icy-blue sky gradient; pixel-style snowfall (low-res canvas); a few large floating snowflakes.
+- Snow caps on big headline letters and on top edges of hero cards.
+- Pixel snow drifts / hills along the bottom of the hero.
+- A small **original** pixel mascot (our own, e.g. a steaming thali / food box in a woolly cap), not their art.
+- Our flavour for realism: 2–3 depth layers (near flakes bigger/faster, far ones small/slow), gentle wind sway, occasional gust, soft frost on card edges.
+- Respect `prefers-reduced-motion`, pause when tab hidden, keep text contrast, never behind safety verdicts or critical info.
+- Build our own version; no copying their assets or code.
+
+---
+
+## Scope & delivery (from 2026-12-18 grilling session)
+
+### D58 · Scope tiers — Decided · Tier: n/a
+Every feature is **Built**, **Stubbed** or **Designed** (definitions at top).
+- Docs, specs, tickets, architecture, data model and API cover the **whole system now**.
+- Code covers Built first, then Stubbed, then stretch items (D60) only if time permits.
+- Every doc and spec marks each part with its tier. Tracker labels: `tier:built`, `tier:stubbed`, `tier:designed`.
+
+### D59 · Demo storyline = the Built path — Decided · Tier: n/a
+Caterer at a winter wedding speaks a Hinglish listing + photo → AI fills form, one voice follow-up → Spoilage Clock verdict → matching shows top sites + "why this match" + split across 2 sites → site in-charge accepts → one escalation moment (a site doesn't reply, offer moves on) → simulated volunteer accepts, pickup checklist, moves live on map → delivery confirmed → impact dashboard updates.
+
+### D60 · Tier assignment and stretch order — Decided · Tier: n/a
+- **Built:** speak-to-list (D26, D28–D30, D32) · Food Safety Engine + Spoilage Clock + state machine + audit log + auto FSSAI label (D5–D7, D10, D19) · matching (D21, D22, D24) · escalation: site-no-reply + clock alerts (D23, D34 part) · in-app + email alerts (D35) · live tracking via Tracker + simulator + one real phone (D39) · role-based maps (D27) · roles: donor, site in-charge, volunteer, minimal org admin (D11, D12) · impact dashboard, top 5 views, Hindi/English toggle (D46, D48, D50–D53) · demo T&C (D18) · audio deleted after 30 days (D33) · donor types config list (D45) · volunteer availability toggle (D25).
+- **Stubbed:** org verification = seeded Verified (D13, D14) · reliability scores fixed (D9) · caterer licence = format check only (D15) · volunteer training = one screen + completion flag (D20).
+- **Designed only, stretch in this order:** 1) shaadi pre-pledge (D40–D44) → 2) AI org verification (D16) → 3) impact card (D49) → 4) late volunteer reassign + cross-org re-match (D36, D37) → rest: complaints (D8, D38), festive alert mode (D8), learning from feedback (D9).
+
+### D61 · Accept AND reject, everyone on the job notified — Decided · Tier: Built
+Extends D6, D10.
+- The deciding person can **"I accept"** or **"I reject"**, each with a reason; logged with rules version.
+- On accept/reject, notify: donor, site in-charge, assigned volunteer, org admin.
+- Platform admin is also notified when Unsafe or expired food is **accepted**.
+
+### D62 · Seed data: Delhi NCR, real DUSIB night shelters — Decided · Tier: Built
+- Delhi NCR first; other winter/festive cities later if time.
+- Seed size: ~3 orgs, 6 sites, 15 volunteers, 3 donors.
+- Sites = ~6 real DUSIB night shelters, hand-picked from https://www.delhishelterboard.in/occupancy-report/. Named by sector/area (e.g. "Shahdara Site 1"), real capacity + purpose, approx. coordinates geocoded via Amazon Location.
+- Women/family/children sites flagged sensitive (address hidden until a volunteer accepts, D27).
+- No staff names/phones. No bulk scraping (no reuse licence stated). Cite DUSIB in README.
+
+### D63 · Region and AI models — Provisional · Tier: n/a
+Revises D4.
+- Region **ap-south-1 (Mumbai)**; all data stays in India.
+- **Bedrock:** main **Claude Haiku 5.5** via India geo inference profile (`in.` prefix); fallback **Claude Opus 5.5** (`in.` profile) when output fails schema validation or a field is low-confidence. Model IDs in config; every fallback logged.
+- To verify: AWS credits cover Claude on Bedrock (else Amazon Nova as backup); Mumbai pricing for both models.
+
+### D64 · Backend and infra stack — Decided · Tier: n/a
+Revises D4.
+- IaC: **AWS CDK (Python)**. Frontend hosting: **Amplify Hosting**.
+- API Gateway (REST + **WebSocket**, 5 s polling fallback) + Lambda (Python), DynamoDB (+ Streams), S3, Transcribe (**record-then-upload**, not streaming), Polly (Hindi voices), Location Service (Routes, Trackers; car/scooter routing, truck unsupported in India), Step Functions, EventBridge Scheduler, SNS (email), Cognito. Textract = stretch (D16).
+
+### D65 · Frontend stack — Decided · Tier: n/a
+- **React + TypeScript + Vite**, **PWA** (D55), MapLibre, react-i18next, Amplify UI auth.
+- Fully responsive; desktop-first and mobile-first equally.
+- UI kits per D56, shared design tokens. Verify React packages + licences; ask user before installing anything.
+
+### D66 · Voice UI shows every state — Decided · Tier: Built
+Idle / recording (timer + level) / uploading / transcribing / done / error, each clearly visible.
+
+### D67 · Testing strategy — Decided · Tier: n/a
+- TDD (pytest) for Food Safety Engine, matching (scoring + splitting), job state machine. These stay pure: no AWS imports.
+- Light integration tests elsewhere + a scripted run of the demo storyline (D59).
+
+### D68 · Docs and process — Decided · Tier: n/a
+- Issue tracker: local markdown under `.scratch/<feature>/`, tier + feature labels.
+- Glossary in `GLOSSARY.md`. ADRs in `docs/adr/` for changes made during development.
+- Doc order (one at a time, user reviews each): glossary → personas & roles → app flow & story → architecture → data model → API → one spec per feature (personas, flow, UI screens with **all states**, acceptance criteria, test plan, tiers) → tickets.
+- UI visuals stay an outline until the user's design document arrives.
+- Repo must be public on GitHub before submission; ask user before any push.
+
+### D69 · App name: AnnaSetu — Decided (for now) · Tier: n/a
+"AnnaSetu" = "food bridge". Replaces working name "FeastShare: Winter Edition". Can change before submission; other candidates: Bacha Khana, Garam Thali.
+
+### D70 · Religious places must name a licensed caterer — Decided · Tier: Stubbed
+Same as D15. A religious place (D45) without its own FSSAI number must enter a licensed caterer's FSSAI number to list food. Every donation traces back to a licensed kitchen (Surplus Regs 5(1)).
+- Stubbed = format check only, same as D15.
+
+### D71 · Holding State values: Hot / Room temperature / Chilled — Decided · Tier: Built
+Revises D31 wording (hot / warm / cold). Matches the FSSAI bands in D7 (≥60°C, danger zone, <5°C). Still judged by people, not measured in °C.
+
+### D72 · A split part is called a Share — Decided · Tier: Built
+One Listing has one or more Shares (Dishes + Plates going to one Site). Replaces "split" / "leg" in D24. Splitting rules: under discussion.
+
+### D73 · Impact units: Meals Served + estimated kg — Decided · Tier: Built
+Extends D46, D48.
+- Headline: **Meals Served** = Plates in confirmed Deliveries.
+- Also show **estimated kg delivered**: from the quantity the Donor gave at listing (kg/litres) when available, else Plates × grams-per-plate (D48). Always labelled "estimate".
+
+### D74 · Splitting rules — Decided · Tier: Built
+Extends D24 (its constraints still apply: minimum useful Share, max 3 Shares, Diet, storage, Spoilage Clock per Share).
+1. **Plan first, then offer.** Matching plans the Shares up front from Need, then sends each Share as an Offer to its Site. A rejected Share is offered to the next Site.
+2. **Partial accept.** A Site In-charge may accept fewer Plates than offered; the rest becomes a new Share and goes back to matching (Spoilage Clock rechecked).
+3. **Dishes.** Each divisible Dish is split across Shares by Plate ratio, so every Site gets a full meal. The Donor marks a Dish indivisible when listing (default: divisible).
+4. **Indivisible Dish goes to every Site.** Divided by Plate ratio (e.g. Shares of 150 + 50 → 75% / 25%). The **first Volunteer to arrive** divides it, takes their part, leaves the rest with the Donor in a covered, labelled container, and uploads a photo as **Split Proof** (Audit Log). Later Volunteers confirm their part in the Pickup Checklist. Everyone on the Listing is notified.
+5. **Volunteers per Share.** Number of Volunteers = Share size ÷ one Volunteer's carrying capacity (by vehicle), rounded up. Each Volunteer has their own Job; same Site, same Offer. Delivery confirmed per Job.
+6. No multi-drop: one Volunteer never carries food to two Sites.
+
+### D75 · Lifecycle: Listing, Share and Job states — Decided · Tier: Built
+Revises the D5 state list (`LISTED → MATCHED → PICKED_UP → DELIVERED`, `EXPIRED` / `REJECTED`). Each level has its own states; screens show summaries ("1 of 2 delivered").
+
+**Listing** (the Donor's food)
+| State | Means | Next |
+|---|---|---|
+| Draft | Speak-to-List filling the form; Donor hasn't confirmed | Open, (deleted) |
+| Open | Confirmed; Verdict set; matching running; no Plates accepted yet | Partly Matched, Matched, Withdrawn, Closed |
+| Partly Matched | Some Plates in accepted Shares, the rest still offered or unplaced | Matched, Withdrawn, Closed |
+| Matched | Every Plate is in an accepted Share or Discarded by the Donor | Closed |
+| Closed | Every Share and Job has ended | — |
+| Withdrawn | Donor withdrew before any pickup | — |
+
+**Share** (one per Offer: Plates for one Site)
+| State | Means | Next |
+|---|---|---|
+| Offered | Waiting for the Site In-charge within the reply window | Accepted, Rejected, Timed Out, Withdrawn |
+| Accepted | Site said yes (maybe to fewer Plates, D74) | Completed, Cancelled |
+| Rejected | Site said no, with Reason → Plates replanned | — |
+| Timed Out | Reply window passed → Plates replanned | — |
+| Withdrawn | Offer pulled before reply (Donor withdrew, or Listing changed) | — |
+| Cancelled | Site or Donor cancelled after accept, before any pickup → Plates replanned | — |
+| Completed | All its Jobs have ended | — |
+
+**Job** (one Volunteer carrying part or all of one Share)
+| State | Means | Next |
+|---|---|---|
+| Finding Volunteer | Alerting available Volunteers (D34 ladder) | Assigned, Cancelled |
+| Assigned | Volunteer accepted; Sensitive Site address now shown | Picked Up, Rejected at Pickup, Finding Volunteer (Volunteer drops out / late reassign), Cancelled |
+| Picked Up | Pickup Checklist done + Volunteer "I accept"; Live Tracking on | Handed Over, Discarded |
+| Handed Over | Volunteer marked hand-over with photo; waiting for Site confirmation | Delivered, Discarded |
+| Delivered | Site In-charge confirmed. Counts in Impact (D46, D73) | — |
+| Rejected at Pickup | Volunteer "I reject" with Reason; food stays with Donor | — |
+| Discarded | Thrown away in transit or rejected by Site on arrival, with Reason | — |
+| Cancelled | Share cancelled or Listing withdrawn before pickup | — |
+After Delivered, the Site In-charge records the **Site outcome**: Served or Discarded (with Reason). Feeds the D53 funnel.
+
+**Rules for every level**
+- **Expired is a flag, not a state.** When Safe-until passes, alerts go out (D34) and the item stays in its state. Any later accept needs an explicit "I accept" with Reason; Platform Admin notified (D10, D61).
+- Every state change writes to the Audit Log with who, when, Reason and Rules Version, and notifies everyone on the Listing (D61).
+- A Delivered, Rejected at Pickup or Discarded Job never reopens. Correction = a new Audit Log entry, not an edit.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| No reachable Site | Donor decides: keep trying (Caution) or Discard the remaining Plates (D23) |
+| Remainder below minimum useful Share | Offered as a top-up to an already-accepting Site; if none accepts, Donor decides (keep or Discard) |
+| Site accepts after reply window | Refused: "already offered elsewhere" |
+| Donor edits after confirming | Only reduce Plates (Shares shrink, all notified) or withdraw. More food = new Listing |
+| Donor withdraws after some pickups | Not allowed for picked-up Jobs; only the rest is withdrawn |
+| No Volunteer accepts | D34 ladder → Org Admin → (Designed) cross-org re-match; else Share Cancelled and replanned |
+| Volunteer drops out or is late | Job back to Finding Volunteer (D37 reassign is Designed; Built = manual drop-out) |
+| Fewer Plates at pickup than listed | Volunteer records actual Plates; Site notified; Share size updated |
+| Volunteer rejects at pickup | Other Jobs on the same Listing get a "check carefully" alert; Donor notified |
+| Site rejects on arrival | Job Discarded with Reason. (Designed: re-route to another Site if Spoilage Clock allows) |
+| Site doesn't confirm hand-over | D34 ladder (remind → Org Admin → Platform Admin); Job stays Handed Over; not counted in Impact until confirmed |
+| Several Jobs for one Share | Share Completed when all its Jobs end; Meals Served = Plates in its Delivered Jobs |
+
+### D76 · One person, several roles; each role has its own sign-up — Decided · Tier: Built
+- One account can hold several roles (e.g. Org Admin + Site In-charge at a small NGO). The app has a role switcher; permissions are checked per active role, server-side (D27).
+- **Each role has its own sign-up / onboarding path and requirements.** Adding a second role = going through that role's path.
+
+| Role | How they join | Must provide |
+|---|---|---|
+| Donor | Self sign-up | Donor Type, business name, FSSAI number or Licensed Caterer (D15, D70), pickup address, accept T&C (D18) |
+| Org Admin | Self sign-up → registers Organization | Org details; documents (D13) Designed; seeded Verified for demo (Stubbed) |
+| Site In-charge | Invited by Org Admin to a Site | Name, phone/email; Site details come from the Org |
+| Volunteer | Invited by Org Admin (Organization only, D12) | Name, phone/email, vehicle + carrying capacity, hygiene training (D20) |
+| Platform Admin | Created internally; no public sign-up | — |
+| Public viewer | No account (D50) | — |
+- Demo: accounts are seeded (D62); the sign-up screens for Donor are Built, the others are Designed.
+
+### D77 · Donor staff members later — Decided · Tier: Designed
+Demo: one login per Donor. Data model allows several staff per Donor later; the Audit Log records which person acted.
+
+### D78 · Org Admin may accept an Offer on behalf of a Site — Decided · Tier: Designed
+For a Site In-charge who doesn't reply. Logged as "accepted by Org Admin on behalf of Site". Not on the demo path.
+
+### D79 · Demo shows the Indivisible Dish split — Decided · Tier: Built
+Extends D59. At pickup, the first Volunteer divides the kheer handi by Plate ratio and uploads Split Proof (D74). Required beat in the demo video.
+
+### D80 · Architecture shape — Decided · Tier: Built
+Details in `docs/architecture.md`.
+- Uploads: audio + photos go straight from the PWA to S3 via presigned URLs; S3 event starts Transcribe; EventBridge "job done" starts extraction.
+- One **Step Functions Standard workflow per Share**: Offer → wait for Decision (callback token, reply-window timeout) → accept creates Jobs; reject/timeout replans the Plates as a new Share.
+- First accept wins via a DynamoDB conditional write on the Share.
+- Every state change + its Audit Log entry are written in **one DynamoDB transaction**; Audit Log is append-only.
+- Spoilage Clock alerts = three one-time EventBridge Scheduler schedules per Listing; Notifier checks state first, so stale alerts do nothing.
+- Active role sent per request and checked against the user's Cognito groups (D76).
+- Impact from DynamoDB Streams → aggregator → Stats table.
+- CDK split into stacks: Auth, Data, Api, Workflow, Ai, Geo, Messaging, Frontend, Observability. Environments `dev` + `demo`; `prod` Designed.
+
+### D81 · Email: SNS for demo, SES for production — Decided · Tier: Built (SNS) / Designed (SES)
+Refines D35, D64. SNS email needs each recipient to confirm a subscription, which is fine for seeded demo users. Production moves email to Amazon SES. The Notifier sends through an email adapter, so the switch is an adapter change.
+
+### D82 · Data model shape — Decided · Tier: Built
+Details in `docs/data-model.md`.
+- Tables: `core` (single table, Streams), `audit` (append-only, put-only IAM), `stats`. Connections + notifications live in `core`.
+- One item collection per Listing (`LST#<id>`: Listing, Dishes, Voice turns, Shares, Jobs) → one query loads a Listing.
+- ULID ids; UTC storage, IST display; `version` on every mutable item for conditional writes; `rulesVersion` on every Verdict and Decision.
+- Night Headcount stored per Site per IST date; Need = Headcount − Plates received.
+- Tracker device id = `JOB#<jobId>`: live positions are tied to the Job, not the person.
+- Matching loads all Verified Sites in the city; geohash keys only at larger scale (Designed).
+- Reasons and Match Reasons stored as codes + params, rendered in Hindi/English by i18n.
+
+### D83 · API conventions — Decided · Tier: Built
+Details in `docs/api.md`.
+- REST `/v1`, JSON camelCase. Cognito ID token on everything except `/public/*`.
+- Active role in `X-Active-Role: <ROLE>:<scopeId>` (WebSocket: `role` query param), checked against RoleMemberships (D76).
+- `Idempotency-Key` on every state-changing POST (safe retries on weak networks).
+- Action endpoints per transition (`/shares/{id}/accept`, `/jobs/{id}/pickup`, …), one shared Decision body (`decision` + `reason`). `422 ACCEPT_REQUIRED` when Unsafe/Expired food is accepted without an explicit accept + reason (D10).
+- Late or double actions → `409` with a clear code (e.g. `SHARE_NOT_OFFERED`).
+- Draft edits return a **preview Verdict**, so the Donor sees it before confirming.
+- Fields a role may not see are left out of responses (D27).
+- WebSocket for pushes only; commands always go through REST.
+- Map tiles via a restricted Amazon Location API key (map resource only).
+
+### D84 · EventBridge domain events bus — Decided · Tier: Built
+Revises D80 (Notifier and stats were called directly). See ADR 0001.
+- Handlers publish **domain events** after each committed state change to a custom EventBridge bus `annasetu-domain`: `ListingConfirmed`, `ShareOffered`, `ShareAccepted`, `ShareRejected`, `ShareTimedOut`, `JobAssigned`, `JobPickedUp`, `SplitProofUploaded`, `JobHandedOver`, `JobDelivered`, `DecisionMade`, `ClockAlert`, …
+- Consumers subscribe with rules: Notifier (in-app, WebSocket, email), Share/Job workflows (replan, create Jobs), Impact aggregator (optional, Streams stays the source for Stats), future Designed features (Pre-Pledge, complaints, analytics).
+- Event = `{ eventId, type, version, at, listingId, entityId, actor, data }`; consumers are idempotent on `eventId`. Failed deliveries go to a dead-letter queue (SQS) and an alarm.
+- Commands stay REST; Step Functions still runs the Offer wait/timeout. Events tell others what happened.
+- Publish after the DynamoDB transaction commits. Production: transactional outbox via Streams → EventBridge Pipes to avoid lost events (Designed).
+
+---
+
+## Open questions
+- ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
+
+## Sources
+- Gazette, Surplus Food Regulations 2019: https://www.fssai.gov.in/upload/uploadfiles/files/Gazette_Notification_Surplus_Food_06_08_2019.pdf
+- Licensing & Registration Regs compendium v3 (04.12.2026), Sch 4 Part V: https://www.fssai.gov.in/docs/food-law/regulations/Comp_Licensing_Registration_Version_III_04_12_2026.pdf
+- FSSAI Licensing FAQ 2021 (Q76, licence number format): https://fssai.gov.in/upload/uploadfiles/files/FAQs_Licensing_Registration_01_10_2021.pdf
+- FoSCoS business eligibility list (01.04.2026): https://foscos.fssai.gov.in/assets/docs/Revised_2ndApril2026KindofBusinessEligibility.pdf
+- FSSAI press release, Surplus Food Regulations 2019: https://www.fssai.gov.in/upload/uploadfiles/files/Press_Release_Gazette_Notification_Surplus_Food_06_08_2019.pdf
+- FSSAI 2017 draft, Surplus Food: https://mail.fssai.gov.in/upload/uploadfiles/files/Draft_Notice_Comments_Surplus_Food_20_06_2017.pdf
+- FSSAI ShareFood guidance (could not open): https://sharefood.fssai.gov.in/guidance-for-row-food.html
+- FSSAI Basic Catering (FoSTaC): https://fostac.fssai.gov.in/doc/Basic%20Catering%20English.pdf
+- FSSAI news, surplus food agencies must register (HT, 27 Aug 2019): https://www.fssai.gov.in/upload/media/FSSAI_News_Surplus_HT_27_08_2019.pdf
+- FSSAI compliance extension: https://fssai.gov.in/upload/media/FSSAI_News_Compliance_FNB_06_07_2020.pdf
+- S.S. Rana, FSSAI food donation regulations: https://ssrana.in/articles/fssai-food-donation-regulations/
+- NGO Darpan: https://ngodarpan.gov.in
+- ClearTax, NGO Darpan documents: https://cleartax.in/s/ngo-darpan-registration
+- Moneylife, "The Method behind the Tukaram Mundhe Effect" (26 Oct 2026): https://www.moneylife.in/article/the-method-behind-the-tukaram-mundhe-effect/82026.html
