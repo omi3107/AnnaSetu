@@ -61,6 +61,9 @@ function fakeApi(over: Partial<ListingsApi> = {}): ListingsApi {
     patch: vi.fn(async () => review()),
     confirm: vi.fn(async () => ({ ...listing({ state: 'OPEN' }), assessment: SAFE }) as Listing),
     uploadPhoto: vi.fn(async () => 'photos/L1/new.jpg'),
+    turn: vi.fn(async () => ({ intake: { status: 'PROCESSING' as const, round: 0, turns: [] } })),
+    skip: vi.fn(async () => ({ intake: { status: 'REVIEW' as const, round: 0, turns: [] } })),
+    uploadAudio: vi.fn(async () => 'audio/L1/a.webm'),
     ...over,
   };
 }
@@ -195,4 +198,127 @@ it('expired draft says so and can start again', async () => {
   expect(await screen.findByText('This draft expired')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Start again' }));
   await waitFor(() => expect(router.state.location.pathname).toBe('/list/L2'));
+});
+
+// --- Speak-to-List capture and Follow-ups (speak-to-list 03–05) ---
+
+const ASKING = {
+  status: 'ASKING' as const,
+  round: 1,
+  turns: [{ at: 'x', text: 'dal', transcript: '40 kilo dal' }],
+  question: { text: 'What time was it cooked?', round: 1, audioUrl: 'https://media/tts.mp3' },
+};
+
+class FakeRecorder {
+  static instances: FakeRecorder[] = [];
+  state = 'inactive';
+  mimeType = 'audio/webm';
+  ondataavailable: ((e: { data: Blob }) => void) | null = null;
+  onstop: (() => void) | null = null;
+  constructor() {
+    FakeRecorder.instances.push(this);
+  }
+  start() {
+    this.state = 'recording';
+  }
+  stop() {
+    this.state = 'inactive';
+    this.ondataavailable?.({ data: new Blob(['x'], { type: 'audio/webm' }) });
+    this.onstop?.();
+  }
+}
+
+function withMic(allow: boolean) {
+  const getUserMedia = allow
+    ? vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] }))
+    : vi.fn(async () => Promise.reject(new Error('denied')));
+  Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
+  vi.stubGlobal('MediaRecorder', FakeRecorder);
+}
+
+beforeAll(() => {
+  window.HTMLMediaElement.prototype.play = vi.fn(async () => undefined);
+});
+
+it('typed Turn: shows the Follow-up, then opens the form when done', async () => {
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce(review({ listing: listing({ listingId: 'L2', intake: ASKING }) }))
+    .mockResolvedValue(review({ listing: listing({ listingId: 'L2', intake: { status: 'REVIEW', round: 1, turns: [] } }) }));
+  const api = fakeApi({ get });
+  const router = renderAt('/list', api);
+  await userEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+  await userEvent.type(screen.getByLabelText('What food do you have?'), '40 kilo dal');
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(api.turn).toHaveBeenCalledWith('L2', { text: '40 kilo dal' });
+  expect(await screen.findByText('What time was it cooked?', {}, { timeout: 4000 })).toBeInTheDocument();
+  expect(screen.getByText('Question 1 of 3')).toBeInTheDocument();
+  expect(screen.getByText(/40 kilo dal/)).toBeInTheDocument(); // transcript shown
+
+  await userEvent.type(screen.getByLabelText('Your answer'), '8 baje');
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/list/L2'), { timeout: 4000 });
+});
+
+it('Skip opens the form at once', async () => {
+  const get = vi.fn().mockResolvedValue(review({ listing: listing({ listingId: 'L2', intake: ASKING }) }));
+  const api = fakeApi({ get });
+  const router = renderAt('/list', api);
+  await userEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+  await userEvent.type(screen.getByLabelText('What food do you have?'), 'dal');
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Skip to the form' }, { timeout: 4000 }));
+  expect(api.skip).toHaveBeenCalledWith('L2');
+  await waitFor(() => expect(router.state.location.pathname).toBe('/list/L2'));
+});
+
+it('autoplay blocked shows a play button', async () => {
+  window.HTMLMediaElement.prototype.play = vi.fn(() => Promise.reject(new Error('blocked')));
+  const get = vi.fn().mockResolvedValue(review({ listing: listing({ listingId: 'L2', intake: ASKING }) }));
+  renderAt('/list', fakeApi({ get }));
+  await userEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+  await userEvent.type(screen.getByLabelText('What food do you have?'), 'dal');
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(await screen.findByRole('button', { name: '▶ Play question' }, { timeout: 4000 })).toBeInTheDocument();
+  window.HTMLMediaElement.prototype.play = vi.fn(async () => undefined);
+});
+
+it('mic denied: explains and offers typing', async () => {
+  withMic(false);
+  renderAt('/list', fakeApi());
+  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  expect(await screen.findByText(/Microphone is blocked/)).toBeInTheDocument();
+  expect(screen.getByLabelText('What food do you have?')).toBeInTheDocument();
+});
+
+it('records, uploads on stop and sends the audio key', async () => {
+  withMic(true);
+  const api = fakeApi();
+  renderAt('/list', api);
+  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  expect(await screen.findByText(/Recording 0:00 \/ 2:00/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Stop and send' }));
+  await waitFor(() => expect(api.turn).toHaveBeenCalledWith('L2', { audioKey: 'audio/L1/a.webm' }));
+  expect(api.uploadAudio).toHaveBeenCalledTimes(1);
+});
+
+it('upload failure keeps the recording and retries', async () => {
+  withMic(true);
+  const uploadAudio = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('audio/L2/a.webm');
+  const api = fakeApi({ uploadAudio });
+  renderAt('/list', api);
+  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Stop and send' }));
+  expect(await screen.findByText(/Couldn't upload/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(api.turn).toHaveBeenCalledWith('L2', { audioKey: 'audio/L2/a.webm' }));
+  expect(uploadAudio.mock.calls[1]?.[1]).toBe(uploadAudio.mock.calls[0]?.[1]); // same Blob
+});
+
+it('review form marks low-confidence AI fields "Please check"', async () => {
+  const flaggedDraft = review({
+    listing: listing({ holdingState: 'HOT', fieldSources: { holdingState: 'AI' }, intake: { status: 'REVIEW', round: 0, turns: [], flagged: ['holdingState'] } }),
+  });
+  renderAt('/list/L1', fakeApi({ get: vi.fn(async () => flaggedDraft) }));
+  expect(await screen.findByText('Please check')).toBeInTheDocument();
 });

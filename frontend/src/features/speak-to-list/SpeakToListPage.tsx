@@ -1,33 +1,187 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { FollowUpPanel } from './FollowUpPanel';
 import { ListingsApiContext } from './listingsApi';
+import type { Intake } from './types';
+import { useRecorder } from './useRecorder';
 import './speakToList.css';
 
-/** Spec: docs/specs/speak-to-list.md. Voice capture lands in later tickets; "Fill in myself" always works. */
+const MAX_SECONDS = 120; // backend config intake.json maxRecordingSeconds
+const MAX_ROUNDS = 3;
+const POLL_MS = 1500;
+
+type Phase = 'idle' | 'uploading' | 'uploadFailed' | 'processing' | 'asking' | 'error';
+
+function mmss(s: number) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Spec: docs/specs/speak-to-list.md. Speak or type → AI fills the form; "Fill in myself" always works. */
 export function SpeakToListPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const listings = useContext(ListingsApiContext);
-  const [state, setState] = useState<'idle' | 'creating' | 'error'>('idle');
+  const [listingId, setListingId] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [intake, setIntake] = useState<Intake | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [createFailed, setCreateFailed] = useState(false);
+  const lastBlob = useRef<Blob | null>(null);
 
-  async function fillInMyself() {
-    setState('creating');
+  async function draftId(): Promise<string> {
+    if (listingId) return listingId;
+    const listing = await listings.create();
+    setListingId(listing.listingId);
+    return listing.listingId;
+  }
+
+  async function sendText(words: string) {
+    setPhase('processing');
     try {
-      const listing = await listings.create();
-      navigate(`/list/${listing.listingId}`);
+      const id = await draftId();
+      setIntake((await listings.turn(id, { text: words })).intake);
     } catch {
-      setState('error');
+      setPhase('error');
     }
   }
+
+  async function sendRecording(blob: Blob) {
+    lastBlob.current = blob;
+    setPhase('uploading');
+    let key: string;
+    try {
+      const id = await draftId();
+      key = await listings.uploadAudio(id, blob);
+      setPhase('processing');
+      setIntake((await listings.turn(id, { audioKey: key })).intake);
+    } catch {
+      setPhase((p) => (p === 'uploading' ? 'uploadFailed' : 'error'));
+    }
+  }
+
+  const recorder = useRecorder(MAX_SECONDS, (blob) => void sendRecording(blob));
+
+  useEffect(() => {
+    if (phase !== 'processing' || !listingId) return;
+    const timer = setInterval(async () => {
+      try {
+        const { listing } = await listings.get(listingId);
+        const now = listing.intake;
+        if (!now) return;
+        setIntake(now);
+        if (now.status === 'REVIEW') navigate(`/list/${listingId}`);
+        else if (now.status === 'ASKING') setPhase('asking');
+        else if (now.status === 'ERROR') setPhase('error');
+      } catch {
+        /* keep polling; a network blip is not an error */
+      }
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [phase, listingId, listings, navigate]);
+
+  async function fillInMyself() {
+    setCreating(true);
+    try {
+      navigate(`/list/${await draftId()}`);
+    } catch {
+      setCreateFailed(true);
+      setCreating(false);
+    }
+  }
+
+  async function skip() {
+    if (!listingId) return;
+    await listings.skip(listingId).catch(() => undefined);
+    navigate(`/list/${listingId}`);
+  }
+
+  const transcript = [...(intake?.turns ?? [])].reverse().find((x) => x.transcript)?.transcript;
+  const busy = phase === 'processing' || phase === 'uploading' || recorder.state === 'recording';
+
+  const typeBox = (
+    <form
+      className="stl-type"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (text.trim()) void sendText(text.trim());
+      }}
+    >
+      <label>
+        {t('voice.typeLabel')}
+        <textarea value={text} maxLength={1000} placeholder={t('voice.typeHint')} onChange={(e) => setText(e.target.value)} />
+      </label>
+      <button type="submit" className="stl-primary" disabled={busy || !text.trim()}>
+        {t('voice.send')}
+      </button>
+    </form>
+  );
 
   return (
     <section className="stl-page">
       <h1>{t('pages.speakToList.title')}</h1>
-      <button type="button" className="stl-primary" disabled={state === 'creating'} onClick={() => void fillInMyself()}>
+
+      {recorder.state === 'recording' ? (
+        <div className="stl-recording" role="status">
+          <span>{t('voice.recording', { time: mmss(recorder.seconds), max: mmss(MAX_SECONDS) })}</span>
+          <button type="button" className="stl-primary" onClick={recorder.stop}>
+            {t('voice.stop')}
+          </button>
+        </div>
+      ) : phase === 'asking' && intake?.question ? (
+        <FollowUpPanel
+          question={intake.question}
+          maxRounds={MAX_ROUNDS}
+          busy={busy}
+          onAnswer={(a) => void sendText(a)}
+          onRecord={() => void recorder.start()}
+          onSkip={() => void skip()}
+        />
+      ) : (
+        (phase === 'idle' || phase === 'error') && (
+          <>
+            <button type="button" className="stl-mic" disabled={busy} onClick={() => void recorder.start()}>
+              {t('voice.speak')}
+            </button>
+            {recorder.state === 'denied' && <p role="alert">{t('voice.micDenied')}</p>}
+            {typing || recorder.state === 'denied' ? (
+              typeBox
+            ) : (
+              <button type="button" onClick={() => setTyping(true)}>
+                {t('voice.typeInstead')}
+              </button>
+            )}
+          </>
+        )
+      )}
+
+      {phase === 'uploading' && <p role="status">{t('voice.step.uploading')}</p>}
+      {phase === 'uploadFailed' && (
+        <p role="alert">
+          {t('voice.uploadFailed')}{' '}
+          <button type="button" onClick={() => lastBlob.current && void sendRecording(lastBlob.current)}>
+            {t('voice.retry')}
+          </button>
+        </p>
+      )}
+      {phase === 'processing' && (
+        <p role="status">{intake?.stage === 'TRANSCRIBING' ? t('voice.step.transcribing') : t('voice.step.filling')}</p>
+      )}
+      {transcript && (
+        <p className="stl-transcript">
+          {t('voice.heard')} “{transcript}”
+        </p>
+      )}
+      {phase === 'error' && (
+        <p role="alert">{intake?.error?.stage === 'TRANSCRIBING' ? t('voice.error.transcribe') : t('voice.error.ai')}</p>
+      )}
+
+      <button type="button" disabled={creating} onClick={() => void fillInMyself()}>
         {t('listing.fillInMyself')}
       </button>
-      {state === 'error' && <p role="alert">{t('listing.createFailed')}</p>}
+      {createFailed && <p role="alert">{t('listing.createFailed')}</p>}
     </section>
   );
 }

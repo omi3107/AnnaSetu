@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 import { api, type ApiClient } from '../../lib/api';
 import { compressImage } from './compressImage';
-import type { DraftPatch, DraftReview, Listing } from './types';
+import type { DraftPatch, DraftReview, Intake, Listing } from './types';
 import type { DecisionBody } from '../food-safety';
 
 /** Draft Listing calls the review form needs; a fake replaces it in tests. */
@@ -12,11 +12,18 @@ export interface ListingsApi {
   confirm(listingId: string, body: DecisionBody): Promise<Listing>;
   /** Compress, get a presigned PUT, upload; returns the photo key. */
   uploadPhoto(listingId: string, file: File): Promise<string>;
+  /** Typed (`text`) or recorded (`audioKey`) Turn; extraction runs async (202). */
+  turn(listingId: string, body: { text: string } | { audioKey: string }): Promise<{ intake: Intake }>;
+  skip(listingId: string): Promise<{ intake: Intake }>;
+  /** Presigned PUT for a recording, retried with backoff; returns the audio key. */
+  uploadAudio(listingId: string, blob: Blob): Promise<string>;
 }
+
+const RETRY_DELAYS_MS = [1000, 3000, 8000];
 
 export function createListingsApi(
   client: ApiClient = api,
-  deps: { compress?: typeof compressImage; fetch?: typeof fetch } = {},
+  deps: { compress?: typeof compressImage; fetch?: typeof fetch; retryDelay?: number } = {},
 ): ListingsApi {
   const compress = deps.compress ?? compressImage;
   const put = deps.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
@@ -35,6 +42,22 @@ export function createListingsApi(
       const res = await put(slot.url, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       if (!res.ok) throw new Error(`Upload failed (${res.status})`);
       return slot.key;
+    },
+    turn: (id, body) => client.post<{ intake: Intake }>(`/listings/${id}/voice-turns`, body),
+    skip: (id) => client.post<{ intake: Intake }>(`/listings/${id}/voice-turns/skip`, {}),
+    async uploadAudio(id, blob) {
+      const contentType = (blob.type || 'audio/webm').split(';')[0] ?? 'audio/webm';
+      const slot = await client.post<{ key: string; url: string }>('/uploads', { kind: 'AUDIO', listingId: id, contentType });
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const res = await put(slot.url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob });
+          if (res.ok) return slot.key;
+          throw new Error(`Upload failed (${res.status})`);
+        } catch (e) {
+          if (attempt >= RETRY_DELAYS_MS.length) throw e;
+          await new Promise((r) => setTimeout(r, deps.retryDelay ?? RETRY_DELAYS_MS[attempt]));
+        }
+      }
     },
   };
 }

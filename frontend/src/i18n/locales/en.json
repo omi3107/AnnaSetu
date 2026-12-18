@@ -308,7 +308,8 @@
       "NON_VEG": "Non-veg",
       "JAIN": "Jain"
     },
-    "confirm": "Confirm listing"
+    "confirm": "Confirm listing",
+    "pleaseCheck": "Please check"
   },
   "donorSignUp": {
     "title": "Become a Donor",
@@ -395,5 +396,35 @@
     "save": "Save",
     "suspendedBanner": "This role is suspended. You can finish running jobs but can't start new ones.",
     "reasonLabel": "Reason"
+  },
+  "voice": {
+    "speak": "🎤 Speak",
+    "stop": "Stop and send",
+    "recording": "Recording {{time}} / {{max}}",
+    "micDenied": "Microphone is blocked. Allow it in your browser settings, or type below.",
+    "typeInstead": "Type instead",
+    "typeLabel": "What food do you have?",
+    "typeHint": "e.g. 40 kilo dal chawal, 8 baje bana, abhi garam hai",
+    "send": "Send",
+    "step": {
+      "uploading": "Uploading your recording…",
+      "transcribing": "Listening to your recording…",
+      "filling": "Filling the form…"
+    },
+    "uploadFailed": "Couldn't upload. Your recording is kept.",
+    "retry": "Retry",
+    "heard": "We heard:",
+    "error": {
+      "transcribe": "We couldn't understand the recording. Try again, type instead, or fill in yourself.",
+      "ai": "We couldn't fill the form. Try again, type instead, or fill in yourself."
+    },
+    "round": "Question {{n}} of {{max}}",
+    "play": "▶ Play question",
+    "replay": "Replay",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "answer": "Your answer",
+    "speakAnswer": "🎤 Answer by voice",
+    "skip": "Skip to the form"
   }
 }

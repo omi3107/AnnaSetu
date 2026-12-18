@@ -62,7 +62,23 @@ export interface Listing {
   catererLicence?: CatererLicence;
   dishes: Dish[];
   fieldSources?: Record<string, 'AI' | 'DONOR'>;
+  intake?: Intake;
   expiresAt?: string;
+}
+
+export type IntakeStatus = 'CAPTURING' | 'PROCESSING' | 'ASKING' | 'REVIEW' | 'ERROR';
+
+/** Speak-to-List state on a draft (`GET /listings/{id}` polling fallback). */
+export interface Intake {
+  status: IntakeStatus;
+  stage?: 'TRANSCRIBING' | 'EXTRACTING';
+  round: number;
+  detectedLanguage?: 'hi' | 'en';
+  turns: { at: string; text?: string; transcript?: string; question?: string }[];
+  question?: { text: string; round: number; audioUrl?: string };
+  flagged?: string[];
+  gaps?: string[];
+  error?: { stage: 'TRANSCRIBING' | 'EXTRACTING' };
 }
 
 export interface Problem {

@@ -187,6 +187,12 @@ export function DraftReviewPage() {
         {t(`listing.problem.${p.code}`, { defaultValue: t('listing.problem.OTHER') })}
       </p>
     ));
+  const flagged = new Set(form?.intake?.flagged ?? []);
+  /** AI field under 70 % confidence: shown for the Donor to check (criterion 7). */
+  const check = (field: string) =>
+    flagged.has(field) && form?.fieldSources?.[field] !== 'DONOR' ? (
+      <span className="stl-check-badge">{t('listing.pleaseCheck')}</span>
+    ) : null;
   const showExact = (field: string) =>
     all
       .filter((p) => p.field === field)
@@ -238,7 +244,9 @@ export function DraftReviewPage() {
       </fieldset>
 
       <fieldset>
-        <legend>{t('listing.dishes.label')}</legend>
+        <legend>
+          {t('listing.dishes.label')} {check('dishes')}
+        </legend>
         {form.dishes.map((dish, i) => (
           <div key={dish.dishId ?? `new-${i}`} className="stl-dish">
             <label>
@@ -318,7 +326,7 @@ export function DraftReviewPage() {
       </fieldset>
 
       <label>
-        {t('listing.plates')}
+        {t('listing.plates')} {check('quantity')}
         <input
           type="number"
           min={1}
@@ -335,7 +343,9 @@ export function DraftReviewPage() {
       {showErrors('plates')}
 
       <fieldset>
-        <legend>{t('listing.cooked.label')}</legend>
+        <legend>
+          {t('listing.cooked.label')} {check('cookedAt')}
+        </legend>
         <input
           type="datetime-local"
           aria-label={t('listing.cooked.time')}
@@ -356,7 +366,7 @@ export function DraftReviewPage() {
       </fieldset>
 
       <label>
-        {t('listing.holding.label')}
+        {t('listing.holding.label')} {check('holdingState')}
         <select
           value={form.holdingState ?? ''}
           onChange={(e) => update({ holdingState: (e.target.value || null) as HoldingState | null }, true)}

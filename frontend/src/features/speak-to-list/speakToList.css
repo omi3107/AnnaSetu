@@ -12,3 +12,9 @@
 .stl-button { cursor: pointer; align-self: flex-start; }
 .stl-problems { border-left: 4px solid var(--color-error, #b3261e); padding-left: 12px; }
 .stl-primary { min-height: 48px; font-weight: 600; }
+.stl-check-badge { background: var(--color-warning-container, #ffe8c2); color: var(--color-warning, #8a5300); border-radius: 4px; padding: 0 6px; font-size: 0.8em; }
+.stl-mic { font-size: 1.25rem; padding: 1rem 2rem; border-radius: 999px; }
+.stl-type textarea { width: 100%; min-height: 5rem; }
+.stl-followup { border: 1px solid var(--color-outline, #ccc); border-radius: 8px; padding: 1rem; }
+.stl-question { font-size: 1.15rem; font-weight: 600; }
+.stl-transcript { font-style: italic; }
