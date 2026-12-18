@@ -57,6 +57,7 @@ erDiagram
 | phone | string? | Optional |
 | preferredLanguage | `hi` \| `en` | UI, notifications; Follow-up Questions follow speech (D86) |
 | notificationPrefs | {email, push} | Both default on (D90) |
+| lastActiveRole | string? | `<ROLE>:<scopeId>`; also kept on device (D91) |
 | createdAt | time | |
 
 **RoleMembership** — Built (D76). One per role a User holds.
@@ -64,7 +65,7 @@ erDiagram
 |---|---|---|
 | role | `DONOR` \| `SITE_INCHARGE` \| `VOLUNTEER` \| `ORG_ADMIN` \| `PLATFORM_ADMIN` | Mirrors Cognito group |
 | scopeId | string | donorId, siteId or orgId the role applies to; none for Platform Admin |
-| status | `ACTIVE` \| `INVITED` \| `REMOVED` | |
+| status | `INVITED` \| `ACTIVE` \| `SUSPENDED` \| `REMOVED` | INVITED → ACTIVE when onboarding completes (D91) |
 | onboardedAt | time? | Set when that role's sign-up path is complete |
 
 **Donor** — Built.
@@ -76,7 +77,8 @@ erDiagram
 | fssaiNumber | string? | 14 digits; format-checked (Stubbed, D15) |
 | licensedCaterer | {name, fssaiNumber}? | Required when no own number (D15, D70) |
 | pickupAddress | {text, lat, lng, area, city} | |
-| termsAcceptedAt, termsVersion | time, string | D18 |
+| termsAcceptedAt, termsVersion | time, string | D18; new version must be accepted before next listing (D91) |
+| status, statusReason | `ACTIVE` \| `SUSPENDED`, string? | Platform Admin (D91) |
 | reliabilityScore | number | Fixed value (Stubbed, D9) |
 
 **Organization** — Built (data) / Stubbed (verification).
