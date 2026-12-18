@@ -79,6 +79,7 @@ def test_suspend_needs_reason_and_is_audited(api_event, seeded, ddb, audit_table
 
 
 def test_verify_org_and_unknown_id(api_event, seeded):
+    assert status_change(api_event, "orgs", "o1", {"status": "PENDING"})[0] == 400
     status, row = status_change(api_event, "orgs", "o2", {"status": "VERIFIED"})
     assert status == 200 and row["status"] == "VERIFIED" and row["statusReason"] is None
     assert status_change(api_event, "orgs", "o9", {"status": "VERIFIED"})[0] == 404
@@ -100,3 +101,27 @@ def test_reactivated_donor_lists_again(api_event, seeded, media_bucket):
     status_change(api_event, "donors", "d1", {"status": "ACTIVE"})
     res = me.handler(api_event("GET", sub="u1"), None)
     assert "suspended" not in json.loads(res["body"])["roles"][0]
+
+
+def test_suspended_org_shows_on_site_incharge_role(
+    api_event, seeded, ddb, core_table, put_membership
+):
+    put_membership("u3", "SITE_INCHARGE", "s1")
+    ddb.put_item(
+        TableName=core_table,
+        Item={
+            "pk": {"S": "ORG#o1"},
+            "sk": {"S": "SITE#s1"},
+            "orgId": {"S": "o1"},
+            "gsi7pk": {"S": "ENTITY#s1"},
+            "gsi7sk": {"S": "META"},
+        },
+    )
+    status_change(api_event, "orgs", "o1", {"status": "SUSPENDED", "reason": "Audit pending"})
+    res = me.handler(api_event("GET", sub="u3"), None)
+    role = json.loads(res["body"])["roles"][0]
+    assert role["suspended"] is True and role["statusReason"] == "Audit pending"
+
+
+def test_unknown_admin_route_is_404(api_event, seeded):
+    assert call(admin, api_event, "GET", "/admin/sites")[0] == 404

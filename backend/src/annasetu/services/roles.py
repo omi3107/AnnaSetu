@@ -16,7 +16,7 @@ from annasetu.domain.onboarding import Field, validate_site_incharge, validate_v
 from annasetu.domain.permissions import Membership, Resource
 from annasetu.domain.timefmt import iso_utc
 from annasetu.services.accounts import authorize, get_me
-from annasetu.services.errors import ServiceError
+from annasetu.services.errors import ServiceError, validation_failed
 
 ONBOARDED_BY_INVITE = ("SITE_INCHARGE", "VOLUNTEER")
 
@@ -29,13 +29,9 @@ def volunteer_key(org_id: str, user_id: str) -> dict[str, str]:
     return {"pk": f"ORG#{org_id}", "sk": f"VOL#{user_id}"}
 
 
-def _fail(errors: list[Field]) -> ServiceError:
-    return ServiceError(
-        400, "VALIDATION_FAILED", "Check the fields", {"fields": [e.to_dict() for e in errors]}
-    )
-
-
-def _audit(action: str, user_id: str, role: str, entity: str, entity_id: str, now, **snap):
+def _audit(
+    action: str, user_id: str, role: str, entity: str, entity_id: str, now: datetime, **snap: Any
+) -> AuditEntry:
     return AuditEntry.create(
         listing_id=None,
         entity=entity,
@@ -64,7 +60,7 @@ def _volunteer_fields(body: Mapping[str, Any], vehicles: Mapping[str, int]) -> d
         vehicle=str(vehicle or ""), capacity_plates=plates, vehicles=vehicles
     )
     if errors:
-        raise _fail(errors)
+        raise validation_failed(errors)
     return {"vehicle": vehicle, "capacityPlates": plates}
 
 
@@ -109,7 +105,7 @@ def onboard(
         phone = body.get("phone") if isinstance(body.get("phone"), str) else user.get("phone")
         errors = validate_site_incharge(name=name, phone=phone, email=user.get("email") or email)
         if errors:
-            raise _fail(errors)
+            raise validation_failed(errors)
         user_set["name"] = name.strip()
         if phone:
             user_set["phone"] = phone.replace(" ", "")
@@ -174,7 +170,7 @@ def update_volunteer(
     org_id = membership.scope_id or ""
     unknown = [k for k in body if k not in ("available", "vehicle", "capacityPlates")]
     if unknown:
-        raise _fail([Field(k, "NOT_EDITABLE") for k in unknown])
+        raise validation_failed([Field(k, "NOT_EDITABLE") for k in unknown])
     set_: dict[str, Any] = {}
     remove: list[str] = []
     if "vehicle" in body or "capacityPlates" in body:
@@ -187,7 +183,7 @@ def update_volunteer(
         set_.update(_volunteer_fields(merged, vehicles))
     if "available" in body:
         if not isinstance(body["available"], bool):
-            raise _fail([Field("available", "OUT_OF_RANGE")])
+            raise validation_failed([Field("available", "OUT_OF_RANGE")])
         set_["available"] = body["available"]
         extra, remove = _availability(org_id, user_id, body["available"])
         set_.update(extra)

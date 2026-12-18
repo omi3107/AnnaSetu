@@ -35,8 +35,8 @@ def _self_actor(user_id: str) -> Actor:
     return Actor(user_id=user_id, role="SELF")
 
 
-def _role_suspension(store: AccountStore | None, m: Membership) -> dict[str, Any]:
-    if store is None or m.status in ("INVITED", "REMOVED"):
+def _role_suspension(store: AccountStore, m: Membership) -> dict[str, Any]:
+    if m.status in ("INVITED", "REMOVED"):
         return {}
     found = _suspension(store, m)
     return {"suspended": True, **found} if found else {}
@@ -49,8 +49,9 @@ def _suspension(store: AccountStore, m: Membership) -> dict[str, Any]:
     if m.role == "DONOR" and m.scope_id:
         item = store.donor(m.scope_id) or {}
         flag = item.get("status")
-    elif m.role in ("ORG_ADMIN", "VOLUNTEER") and m.scope_id:
-        item = store.get({"pk": f"ORG#{m.scope_id}", "sk": "PROFILE"}) or {}
+    elif m.role in ("ORG_ADMIN", "VOLUNTEER", "SITE_INCHARGE") and m.scope_id:
+        org_id = store.site_org(m.scope_id) if m.role == "SITE_INCHARGE" else m.scope_id
+        item = store.get({"pk": f"ORG#{org_id}", "sk": "PROFILE"}) or {} if org_id else {}
         flag = item.get("verificationStatus")
     else:
         return {}
@@ -58,7 +59,7 @@ def _suspension(store: AccountStore, m: Membership) -> dict[str, Any]:
 
 
 def _view(
-    user: Mapping[str, Any], memberships: list[Membership], store: AccountStore | None = None
+    user: Mapping[str, Any], memberships: list[Membership], store: AccountStore
 ) -> dict[str, Any]:
     return {
         "userId": user["userId"],

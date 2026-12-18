@@ -75,3 +75,14 @@ class AccountStore:
         ):
             out += [from_item(i) for i in page["Items"]]
         return out
+
+    def site_org(self, site_id: str) -> str | None:
+        """The Organization a Site belongs to (GSI7 `ENTITY#<siteId>`)."""
+        items = self._db.query(
+            TableName=self._table,
+            IndexName="GSI7",
+            KeyConditionExpression="gsi7pk = :pk",
+            ExpressionAttributeValues={":pk": {"S": f"ENTITY#{site_id}"}},
+            Limit=1,
+        )["Items"]
+        return from_item(items[0]).get("orgId") if items else None

@@ -17,7 +17,7 @@ from annasetu.domain.onboarding import DonorSignUp, DonorTypes, Field, validate_
 from annasetu.domain.permissions import Membership
 from annasetu.domain.timefmt import iso_utc
 from annasetu.services.accounts import get_me
-from annasetu.services.errors import ServiceError
+from annasetu.services.errors import ServiceError, validation_failed
 
 
 def donor_key(donor_id: str) -> dict[str, str]:
@@ -30,12 +30,6 @@ def current_terms(terms: VersionedConfig, language: str | None = None) -> dict[s
     if language in text:
         text = {language: text[language]}
     return {"version": terms.version, "text": text}
-
-
-def _fail(errors: list[Field]) -> ServiceError:
-    return ServiceError(
-        400, "VALIDATION_FAILED", "Check the fields", {"fields": [e.to_dict() for e in errors]}
-    )
 
 
 def _text(value: Any) -> str | None:
@@ -86,7 +80,7 @@ def sign_up(
     )
     errors = validate_donor_signup(form, types, terms.version)
     if errors:
-        raise _fail(errors)
+        raise validation_failed(errors)
 
     donor_id = new_ulid()
     at = iso_utc(now)
@@ -156,7 +150,7 @@ def accept_terms(
     if membership.role != "DONOR" or not membership.scope_id:
         raise ServiceError(403, "WRONG_ROLE", "Only a Donor accepts these terms")
     if body.get("version") != terms.version:
-        raise _fail([Field("version", "TERMS_NOT_CURRENT")])
+        raise validation_failed([Field("version", "TERMS_NOT_CURRENT")])
     donor = store.donor(membership.scope_id)
     if donor is None:
         raise ServiceError(403, "ONBOARDING_REQUIRED", "Finish the Donor sign-up first")

@@ -3,24 +3,18 @@
 from annasetu.adapters import wiring
 from annasetu.handlers.rest import common
 from annasetu.handlers.rest.common import Event, Response, api_handler, respond
-from annasetu.services.errors import ServiceError
+from annasetu.services.errors import ServiceError, validation_failed
 
 Q_MAX = 120
-
-
-def _bad(field: str, code: str) -> ServiceError:
-    return ServiceError(
-        400, "VALIDATION_FAILED", "Check the fields", {"fields": [{"field": field, "code": code}]}
-    )
 
 
 def _coord(raw: str | None, field: str, low: float, high: float) -> float:
     try:
         value = float(raw or "")
     except ValueError:
-        raise _bad(field, "REQUIRED") from None
+        raise validation_failed([{"field": field, "code": "REQUIRED"}]) from None
     if not low <= value <= high:
-        raise _bad(field, "OUT_OF_RANGE")
+        raise validation_failed([{"field": field, "code": "OUT_OF_RANGE"}])
     return value
 
 
@@ -33,7 +27,7 @@ def handler(event: Event) -> Response:
         case "/places/search":
             q = (params.get("q") or "").strip()
             if not 2 <= len(q) <= Q_MAX:
-                raise _bad("q", "OUT_OF_RANGE")
+                raise validation_failed([{"field": "q", "code": "OUT_OF_RANGE"}])
             return respond(200, {"results": wiring.places().search(q, language=language)})
         case "/places/reverse":
             lat = _coord(params.get("lat"), "lat", -90, 90)

@@ -15,7 +15,7 @@ from annasetu.domain.audit import Actor, AuditEntry
 from annasetu.domain.permissions import Membership, Resource
 from annasetu.domain.timefmt import iso_utc
 from annasetu.services.accounts import authorize
-from annasetu.services.errors import ServiceError
+from annasetu.services.errors import ServiceError, validation_failed
 
 KINDS = {
     "donors": {
@@ -23,6 +23,7 @@ KINDS = {
         "id": "donorId",
         "field": "status",
         "statuses": ("ACTIVE", "SUSPENDED"),
+        "settable": ("ACTIVE", "SUSPENDED"),
         "action": "DONOR_STATUS_CHANGE",
         "entity": "DONOR",
     },
@@ -31,6 +32,7 @@ KINDS = {
         "id": "orgId",
         "field": "verificationStatus",
         "statuses": ("PENDING", "VERIFIED", "SUSPENDED"),
+        "settable": ("VERIFIED", "SUSPENDED"),  # api.md §12: never back to PENDING
         "action": "ORG_STATUS_CHANGE",
         "entity": "ORG",
     },
@@ -63,12 +65,7 @@ def list_status(
     spec = _kind(kind)
     authorize(user_id, membership, spec["action"], Resource())
     if status and status not in spec["statuses"]:
-        raise ServiceError(
-            400,
-            "VALIDATION_FAILED",
-            "Unknown status",
-            {"fields": [{"field": "status", "code": "UNKNOWN_VALUE"}]},
-        )
+        raise validation_failed([{"field": "status", "code": "UNKNOWN_VALUE"}])
     rows = [_row(kind, i) for i in store.profiles(spec["prefix"])]
     rows = [r for r in rows if not status or r["status"] == status]
     rows.sort(key=lambda r: r.get(spec["id"]) or "", reverse=True)
@@ -88,33 +85,33 @@ def set_status(
 ) -> dict[str, Any]:
     """`POST /admin/{donors|orgs}/{id}/status {status, reason}`; Reason required to suspend."""
     spec = _kind(kind)
-    active = authorize(user_id, membership, spec["action"], Resource())
+    admin = authorize(user_id, membership, spec["action"], Resource())
     status = body.get("status")
     reason = body.get("reason").strip() if isinstance(body.get("reason"), str) else ""
     errors = []
-    if status not in spec["statuses"]:
+    if status not in spec["settable"]:
         errors.append({"field": "status", "code": "UNKNOWN_VALUE"})
     if status == "SUSPENDED" and not reason:
         errors.append({"field": "reason", "code": "REASON_REQUIRED"})
     if len(reason) > REASON_MAX:
         errors.append({"field": "reason", "code": "OUT_OF_RANGE"})
     if errors:
-        raise ServiceError(400, "VALIDATION_FAILED", "Check the fields", {"fields": errors})
+        raise validation_failed(errors)
     key = {"pk": f"{spec['prefix']}#{entity_id}", "sk": "PROFILE"}
     item = store.get(key)
     if item is None:
         raise ServiceError(404, "NOT_FOUND", "Not found")
     before = item.get(spec["field"]) or spec["statuses"][0]
-    set_: dict[str, Any] = {spec["field"]: status, "statusChangedAt": iso_utc(now)}
+    changes: dict[str, Any] = {spec["field"]: status, "statusChangedAt": iso_utc(now)}
     remove: list[str] = []
     if reason:
-        set_["statusReason"] = reason
+        changes["statusReason"] = reason
     else:
         remove.append("statusReason")
     try:
         uow.commit(
             changes=[
-                Update(key=key, expected_version=int(item["version"]), set=set_, remove=remove)
+                Update(key=key, expected_version=int(item["version"]), set=changes, remove=remove)
             ],
             audit=[
                 AuditEntry.create(
@@ -122,7 +119,7 @@ def set_status(
                     entity=spec["entity"],
                     entity_id=entity_id,
                     action=f"{spec['entity']}_STATUS_CHANGED",
-                    actor=Actor(user_id=user_id, role=active.role),
+                    actor=Actor(user_id=user_id, role=admin.role),
                     rules_version=None,
                     from_state=before,
                     to_state=status,
