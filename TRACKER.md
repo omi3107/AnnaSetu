@@ -1,0 +1,136 @@
+# Tracker
+
+Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/issues/`. Updated 2026-12-18.
+
+## Summary
+
+| Feature | Done | Total |
+|---|---|---|
+| foundation | 5 | 5 |
+| food-safety | 0 | 6 |
+| speak-to-list | 0 | 7 |
+| accounts-roles | 0 | 7 |
+| matching-offers | 0 | 7 |
+| jobs-tracking | 0 | 10 |
+| notifications | 0 | 6 |
+| site-ops | 0 | 6 |
+| impact-dashboard | 0 | 7 |
+| **All Built** | **5** | **61** |
+
+## Progress so far
+
+- Docs complete: DECISIONS (D1–D93), GLOSSARY, personas, flow, architecture, data model, API, ADR 0001–0002, 8 Built specs.
+- Foundation 01–05 merged on `main`: backend skeleton + config loader, frontend PWA shell (hi/en, tokens, API client), CDK base (Data, Events, Api stacks), Audit Log + domain events, WebSocket + polling fallback.
+- Tests on `main`: backend 128, infra 29, frontend 59 pass; ruff clean; `cdk synth` and `npm run build` pass.
+- Nothing deployed to AWS yet (needs user OK).
+- Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
+
+## Next
+
+- One session per spec, batch size set by the user. Unblocked now: the pure domain tickets (food-safety 01, speak-to-list 01, accounts-roles 01, matching-offers 01–02 after site-ops 01, site-ops 01, notifications 01, jobs-tracking 01 after matching-offers 02, impact-dashboard 01).
+
+## foundation
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Backend skeleton | done | None (can start immediately) |
+| 02: Frontend skeleton | done | None (can start immediately) |
+| 03: AWS base infrastructure (CDK) | done | 01 |
+| 04: Audit Log and domain events | done | 01, 03 |
+| 05: WebSocket base with polling fallback | done | 01, 03 |
+
+## food-safety
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Safety Rules v1 and assess | ready-for-agent | foundation 01 |
+| 02: Preview Verdict on a draft | ready-for-agent | 01; foundation 02, 03, 04; speak-to-list 02; accounts-roles 02 |
+| 03: Confirm Listing with Decision | ready-for-agent | 02 |
+| 04: Spoilage Clock and alerts | ready-for-agent | 03 |
+| 05: Reassessment at pickup | ready-for-agent | 01, 04 |
+| 06: FSSAI Label view and print | ready-for-agent | 03 |
+
+## speak-to-list
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Intake rules | ready-for-agent | foundation 01 |
+| 02: Typed-form draft (Fill in myself) | ready-for-agent | 01; foundation 02, 03, 04; accounts-roles 02 |
+| 03: Typed Turn: AI fills the form | ready-for-agent | 02; foundation 05 |
+| 04: Follow-up Questions with voice | ready-for-agent | 03 |
+| 05: Voice capture and transcription | ready-for-agent | 03 |
+| 06: Audio expiry and transcript in Audit Log | ready-for-agent | 05; food-safety 03 |
+| 07: Hinglish extraction quality check | ready-for-human | 05 |
+
+## accounts-roles
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Role access and onboarding rules | ready-for-agent | foundation 01 |
+| 02: Email-code sign-in and active role | ready-for-agent | 01; foundation 02, 03 |
+| 03: Donor sign-up | ready-for-agent | 02 |
+| 04: Role switcher and first-time role details | ready-for-agent | 02 |
+| 05: Volunteer setup and training stub | ready-for-agent | 04 |
+| 06: Suspension and Platform Admin lists | ready-for-agent | 03 |
+| 07: Demo seed loader | ready-for-agent | 02 |
+
+## matching-offers
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Candidate Sites and Match Score | ready-for-agent | foundation 01; site-ops 01 |
+| 02: Share planning, Reply Window and lifecycle | ready-for-agent | 01 |
+| 03: Travel time adapter | ready-for-agent | foundation 01, 03 |
+| 04: Offer a Share and accept it | ready-for-agent | 02, 03; food-safety 03; foundation 04, 05; accounts-roles 02 |
+| 05: Reject, timeout, reminder and replan | ready-for-agent | 04 |
+| 06: No Site left: Donor chooses | ready-for-agent | 05 |
+| 07: Donor progress, withdraw and reduce Plates | ready-for-agent | 04 |
+
+## jobs-tracking
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Job lifecycle and Claim rules | ready-for-agent | foundation 01; matching-offers 02 |
+| 02: Open Shares, Claim and release | ready-for-agent | 01; matching-offers 04; accounts-roles 05 |
+| 03: Volunteer alert loop | ready-for-agent | 02 |
+| 04: Start trip and Live Tracking | ready-for-agent | 02; foundation 05; matching-offers 03 |
+| 05: Volunteer simulator | ready-for-agent | 04; accounts-roles 07 |
+| 06: Pickup Checklist and pickup Decision | ready-for-agent | 02; food-safety 05 |
+| 07: Split duty and Split Proof | ready-for-agent | 06 |
+| 08: Hand-over and Delivery | ready-for-agent | 06; 04 |
+| 09: Site Outcome and reminders | ready-for-agent | 08 |
+| 10: Org Admin active Jobs map | ready-for-agent | 04 |
+
+## notifications
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Recipients table and current holder | ready-for-agent | foundation 01 |
+| 02: Notifier and in-app inbox | ready-for-agent | 01; foundation 04, 05; accounts-roles 02 |
+| 03: Email for action-needed alerts | ready-for-agent | 02 |
+| 04: Web Push | ready-for-agent | 02 |
+| 05: Notification preferences | ready-for-agent | 03, 04 |
+| 06: Deep links with role switch | ready-for-agent | 02; accounts-roles 04 |
+
+## site-ops
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Meal Service and Need rules | ready-for-agent | foundation 01 |
+| 02: Headcount, pause and Site settings | ready-for-agent | 01; foundation 04; accounts-roles 02 |
+| 03: Delivery counter | ready-for-agent | 01; foundation 04; jobs-tracking 08 |
+| 04: Headcount reminders | ready-for-agent | 02; notifications 02 |
+| 05: Org Admin overview | ready-for-agent | 02; jobs-tracking 10 |
+| 06: Seed Meal Services and Headcounts | ready-for-agent | accounts-roles 07 |
+
+## impact-dashboard
+
+| Ticket | Status | Blocked by |
+|---|---|---|
+| 01: Impact rules | ready-for-agent | foundation 01 |
+| 02: Stats aggregator and public tiles | ready-for-agent | 01; foundation 03; jobs-tracking 08 |
+| 03: Hunger gap, funnel and festive calendar views | ready-for-agent | 02; jobs-tracking 09 |
+| 04: 3D live city map | ready-for-agent | 02 |
+| 05: Journey of a meal replay | ready-for-agent | 04; matching-offers 03 |
+| 06: Role impact views | ready-for-agent | 02; accounts-roles 02 |
+| 07: Platform Admin safety metrics | ready-for-agent | 02 |
