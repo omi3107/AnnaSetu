@@ -31,6 +31,7 @@ export function SpeakToListPage() {
   const [creating, setCreating] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
   const lastBlob = useRef<Blob | null>(null);
+  const lastText = useRef<string | null>(null);
   const upload = useRef<AbortController | null>(null);
   const [photos, setPhotos] = useState<{ key: string; url: string }[]>([]);
   const [photoState, setPhotoState] = useState<'idle' | 'uploading' | 'failed'>('idle');
@@ -43,6 +44,8 @@ export function SpeakToListPage() {
   }
 
   async function sendText(words: string) {
+    lastText.current = words;
+    lastBlob.current = null;
     setPhase('processing');
     try {
       const id = await draftId();
@@ -68,6 +71,13 @@ export function SpeakToListPage() {
       if (controller.signal.aborted) return;
       setPhase((p) => (p === 'uploading' ? 'uploadFailed' : 'error'));
     }
+  }
+
+  /** Resend the last Turn (same words or same recording). */
+  function tryAgain() {
+    if (lastBlob.current) void sendRecording(lastBlob.current);
+    else if (lastText.current) void sendText(lastText.current);
+    else setPhase('idle');
   }
 
   function cancelUpload() {
@@ -190,6 +200,7 @@ export function SpeakToListPage() {
           question={intake.question}
           maxRounds={MAX_ROUNDS}
           busy={busy}
+          micDenied={recorder.state === 'denied'}
           onAnswer={(a) => void sendText(a)}
           onRecord={() => void recorder.start()}
           onSkip={() => void skip()}
@@ -237,7 +248,12 @@ export function SpeakToListPage() {
         </p>
       )}
       {phase === 'error' && (
-        <p role="alert">{intake?.error?.stage === 'TRANSCRIBING' ? t('voice.error.transcribe') : t('voice.error.ai')}</p>
+        <p role="alert">
+          {intake?.error?.stage === 'TRANSCRIBING' ? t('voice.error.transcribe') : t('voice.error.ai')}{' '}
+          <button type="button" onClick={tryAgain}>
+            {t('voice.tryAgain')}
+          </button>
+        </p>
       )}
 
       <button type="button" disabled={creating} onClick={() => void fillInMyself()}>

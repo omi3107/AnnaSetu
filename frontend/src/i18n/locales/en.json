@@ -434,6 +434,8 @@
       "alt": "Photo {{n}}",
       "required": "A photo is needed before you confirm.",
       "failed": "Couldn't add the photo. Try again."
-    }
+    },
+    "tryAgain": "Try again",
+    "playing": "Playing the question"
   }
 }

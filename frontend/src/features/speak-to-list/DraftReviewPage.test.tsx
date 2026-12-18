@@ -348,3 +348,17 @@ it('adds photos on the capture screen and saves them on the draft', async () => 
   await waitFor(() => expect(api.patch).toHaveBeenCalledWith('L2', { photoKeys: ['photos/L1/new.jpg'] }));
   expect(await screen.findByText('Photos (1 of 5)')).toBeInTheDocument();
 });
+
+it('error: Try again resends the same words', async () => {
+  const get = vi.fn().mockResolvedValue(
+    review({ listing: listing({ listingId: 'L2', intake: { status: 'ERROR', round: 0, turns: [], error: { stage: 'EXTRACTING' } } }) }),
+  );
+  const api = fakeApi({ get });
+  renderAt('/list', api);
+  await userEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+  await userEvent.type(screen.getByLabelText('What food do you have?'), 'dal');
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }, { timeout: 4000 }));
+  expect(api.turn).toHaveBeenLastCalledWith('L2', { text: 'dal' });
+  expect(api.turn).toHaveBeenCalledTimes(2);
+});
