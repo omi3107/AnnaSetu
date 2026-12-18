@@ -40,7 +40,7 @@ uv run ruff format           # format
 - Rules, weights, model IDs and thresholds are versioned JSON files in `src/annasetu/config/`, read with `load_config("<name>")`. Each file needs a `"version"` string.
 
 ## Data sources
-- Night shelter locations and capacity: Delhi Urban Shelter Improvement Board (DUSIB), https://www.delhishelterboard.in/occupancy-report/ (area names and approximate coordinates only).
+- Night shelter locations and capacity: Delhi Urban Shelter Improvement Board (DUSIB), https://www.delhishelterboard.in/occupancy-report/ (occupancy report of 18 Dec 2026; area names, capacity and approximate coordinates only, no staff names or phones). Used for the demo Sites in `data/seed/world.json`.
 - Food safety rules: FSSAI (Recovery and Distribution of Surplus Food) Regulations, 2019, and Licensing & Registration Regulations Schedule 4.
 
 ## License
