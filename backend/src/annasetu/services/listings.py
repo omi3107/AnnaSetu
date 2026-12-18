@@ -89,7 +89,7 @@ def _donor(accounts: AccountStore, membership: Membership) -> dict[str, Any]:
     return donor
 
 
-def _own_draft(
+def own_draft(
     accounts: AccountStore,
     store: ListingStore,
     listing_id: str,
@@ -111,7 +111,7 @@ def _own_draft(
     return record, donor, active
 
 
-def _whole(value: Any) -> Any:
+def whole(value: Any) -> Any:
     """DynamoDB returns numbers as Decimal; Plates are whole numbers."""
     if isinstance(value, Decimal) and value == value.to_integral_value():
         return int(value)
@@ -127,7 +127,7 @@ def problems(
         ConfirmDraft(
             photo_keys=meta.get("photoKeys") or [],
             dishes=record.dishes,
-            plates=_whole(meta.get("plates")),
+            plates=whole(meta.get("plates")),
             caterer_licence=meta.get("catererLicence"),
         ),
         intake,
@@ -272,7 +272,7 @@ def _check_dish(i: int, d: Any, rules: SafetyRules) -> list[Field]:
     return errors
 
 
-def _clean_dish(d: Mapping[str, Any], listing_id: str, known: set[str]) -> dict[str, Any]:
+def clean_dish(d: Mapping[str, Any], listing_id: str, known: set[str]) -> dict[str, Any]:
     dish_id = d.get("dishId") if d.get("dishId") in known else new_ulid()
     out: dict[str, Any] = {
         "dishId": dish_id,
@@ -362,7 +362,7 @@ def edit_draft(
     rules: SafetyRules,
 ) -> dict[str, Any]:
     """Save hand edits (`source: DONOR`, D86); return the Listing, preview Verdict, problems."""
-    record, donor, active = _own_draft(
+    record, donor, active = own_draft(
         accounts,
         store,
         listing_id,
@@ -403,7 +403,7 @@ def edit_draft(
     dishes = None
     if "dishes" in patch:
         known = {d["dishId"] for d in record.dishes}
-        dishes = [_clean_dish(d, listing_id, known) for d in patch["dishes"]]
+        dishes = [clean_dish(d, listing_id, known) for d in patch["dishes"]]
     store.save_draft(record, set_fields=sets, remove=removes, dishes=dishes)
     return draft_review(store, listing_id, donor, active, now, intake, types, rules)
 
@@ -518,7 +518,7 @@ def create_upload(
     listing_id = body.get("listingId")
     if not isinstance(listing_id, str) or not listing_id:
         raise _fail([Field("listingId", "REQUIRED")])
-    record, _, _ = _own_draft(
+    record, _, _ = own_draft(
         accounts,
         store,
         listing_id,
@@ -562,7 +562,7 @@ def confirm(
     Blocks on new terms not yet accepted (403, criterion 11) and on
     `validate_for_confirm` problems (422).
     """
-    record, donor, active = _own_draft(
+    record, donor, active = own_draft(
         accounts,
         store,
         listing_id,

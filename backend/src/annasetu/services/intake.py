@@ -50,7 +50,7 @@ def _intake(record: ListingRecord) -> dict[str, Any]:
 
 
 def _own(accounts, store, listing_id, user_id, membership, now):
-    record, donor, active = listings._own_draft(
+    record, donor, active = listings.own_draft(
         accounts,
         store,
         listing_id,
@@ -240,7 +240,7 @@ def _draft_fields(record: ListingRecord) -> dict[str, FieldValue]:
     fv("dishes", dishes or None, "dishes")
     q = meta.get("originalQuantity")
     fv("quantity", q and {"amount": q.get("value"), "unit": q.get("unit")}, "originalQuantity")
-    fv("plates", listings._whole(meta.get("plates")), "plates")
+    fv("plates", listings.whole(meta.get("plates")), "plates")
     fv("cookedAt", meta.get("cookedAt"), "cookedAt", "cookedAtUnknown")
     fv("holdingState", meta.get("holdingState"), "holdingState")
     return out
@@ -416,7 +416,7 @@ def _project(record: ListingRecord, fields: Mapping[str, FieldValue], listing_id
         if f.source != AI or sources.get(name) == DONOR:
             continue
         if name == "dishes":
-            dishes = [listings._clean_dish(d, listing_id, set()) for d in f.value]
+            dishes = [listings.clean_dish(d, listing_id, set()) for d in f.value]
         elif name == "quantity":
             sets["originalQuantity"] = {"value": f.value["amount"], "unit": f.value["unit"]}
             sources["originalQuantity"] = AI
