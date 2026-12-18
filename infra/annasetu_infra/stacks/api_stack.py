@@ -221,7 +221,10 @@ class ApiStack(Stack):
         for action in ("accept", "reject", "cancel"):
             self.route(f"shares/{{id}}/{action}", ["POST"], offers)
         self.grant_clock_scheduling(offers)  # Closed / Withdrawn cancel clock alerts
-        self.route("listings/{id}/remainder", ["POST"], offers)
+        for action in ("remainder", "withdraw"):
+            self.route(f"listings/{{id}}/{action}", ["POST"], offers)
+        # PATCH /listings/{id} { plates } on a confirmed Listing shrinks Offers (D75).
+        self.grant_offer_scheduling(self.listings_fn)
 
     def grant_offer_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Offer timers (`wiring.offer_scheduler()`)."""
