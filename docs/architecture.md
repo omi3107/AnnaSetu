@@ -297,6 +297,7 @@ Numbers follow the story in flow.md §1. Simulated movement is labelled in the v
 |---|---|
 | `AuthStack` | Cognito user pool, role groups, app client |
 | `DataStack` | DynamoDB tables (core + Streams, Audit Log, Stats, connections), S3 media bucket with lifecycle |
+| `EventsStack` | EventBridge bus `annasetu-domain-<stage>`, dead-letter queue + alarm (D84) |
 | `ApiStack` | REST + WebSocket APIs, handler Lambdas |
 | `WorkflowStack` | Step Functions (Share, Job), Scheduler group + role, EventBridge rules |
 | `AiStack` | Transcribe/Bedrock/Polly permissions, extraction Lambda |
@@ -305,7 +306,7 @@ Numbers follow the story in flow.md §1. Simulated movement is labelled in the v
 | `FrontendStack` | Amplify Hosting app |
 | `ObservabilityStack` | Dashboards, alarms (errors, Bedrock fallbacks, workflow failures) |
 
-Environments: `dev` (each developer) and `demo`. `prod`: Designed. Nothing is deployed without the user's OK (CLAUDE.md).
+Environments: `dev` (each developer) and `demo`. `prod`: Designed. Nothing is deployed without the user's OK (CLAUDE.md). Commands and deploy steps: [`infra/README.md`](../infra/README.md).
 
 ---
 
