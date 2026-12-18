@@ -23,7 +23,11 @@ from annasetu.domain.events import DomainEvent
 from annasetu.domain.ids import new_ulid
 from annasetu.domain.matching import (
     ACCEPTED,
+    CANCELLED,
     OFFERED,
+    PLACED_SHARE_STATES,
+    REJECTED,
+    TIMED_OUT,
     FoodToMatch,
     HeadcountRecord,
     MatchDish,
@@ -208,11 +212,17 @@ def plan_round(
     parent_share_id: str | None = None,
     is_top_up: bool = False,
     listing_set: Mapping[str, Any] | None = None,
+    only_site_ids: Collection[str] | None = None,
+    announce_empty: bool = True,
     extra_changes: Sequence[Update | Create] = (),
     extra_audit: Sequence[AuditEntry] = (),
     extra_events: Sequence[DomainEvent] = (),
 ) -> RoundResult:
-    """One planning round: Offers for `plates_to_place`, or `MatchingExhausted`."""
+    """One planning round: Offers for `plates_to_place`, or `MatchingExhausted`.
+
+    `only_site_ids` limits the round to those Sites (Top-up). With
+    `announce_empty` False an empty plan writes nothing.
+    """
     rules, meta, listing_id = ports.rules, record.meta, record.listing_id
     food = food_to_match(record)
     pickup = meta.get("pickupAddress") or {}
@@ -233,6 +243,8 @@ def plan_round(
         ),
         rules,
     )
+    if only_site_ids is not None:
+        ranked = [r for r in ranked if r.candidate.site.site_id in only_site_ids]
     plan = plan_shares(
         food, ranked, plates_to_place, rules, dish_fractions=dish_fractions, is_top_up=is_top_up
     )
@@ -240,6 +252,8 @@ def plan_round(
     reply_by = now + window
     round_no = int((meta.get("matching") or {}).get("round") or 0) + 1
     exhausted = not plan.shares
+    if exhausted and not announce_empty:
+        return RoundResult((), plates_to_place, False)
     matching = {
         "round": round_no,
         "lastRoundAt": iso_utc(now),
@@ -600,6 +614,7 @@ def accept_share(
         except ConflictError:
             continue  # the Share or Listing changed meanwhile: re-read
         _cancel_timers(ports.offers, share_id)
+        replan(ports, record.listing_id, now=now, parent_share_id=share_id)
         return AcceptResult({**share, **fields, "version": int(share["version"]) + 1}, remainder)
     raise _not_offered()
 
@@ -609,3 +624,339 @@ def _cancel_timers(offers: OfferScheduler, share_id: str) -> None:
         offers.cancel(share_id)
     except Exception:
         log.exception("Offer timers not cancelled", extra={"shareId": share_id})
+
+
+# --- Replan: reject, timeout, cancel, partial accept (D74, D75, D87) --------------------
+
+
+def unplaced(record: ListingRecord, shares: Sequence[Mapping[str, Any]]) -> int:
+    """Plates not in an Offered or accepted Share and not discarded."""
+    held = sum(int(s["platesOffered"]) for s in shares if s["state"] == OFFERED) + sum(
+        int(s.get("platesAccepted") or 0) for s in shares if s["state"] in PLACED_SHARE_STATES
+    )
+    discarded = int(record.meta.get("discardedPlates") or 0)
+    return max(0, int(record.meta["plates"]) - discarded - held)
+
+
+def dish_fractions(shares: Sequence[Mapping[str, Any]]) -> dict[str, float]:
+    """Part of each Dish still unplaced (accepted Shares count their accepted part)."""
+    used: dict[str, float] = {}
+    for s in shares:
+        if s["state"] == OFFERED:
+            part = 1.0
+        elif s["state"] in PLACED_SHARE_STATES:
+            part = int(s.get("platesAccepted") or 0) / int(s["platesOffered"])
+        else:
+            continue
+        for d in s.get("dishes") or ():
+            used[d["dishId"]] = used.get(d["dishId"], 0.0) + float(d["ratio"]) * part
+    return {k: round(max(0.0, 1.0 - v), 4) for k, v in used.items()}
+
+
+def replan(
+    ports: MatchingPorts,
+    listing_id: str,
+    *,
+    now: datetime,
+    parent_share_id: str | None = None,
+    radius_km: float | None = None,
+) -> str:
+    """Plan the Plates still unplaced (criteria 9, 11, 12). Safe to call any time.
+
+    Under the min Share: a Top-up to a Site that accepted, once no Offer is
+    pending; none → Donor decides. Otherwise a normal round that skips Sites
+    that said no and Sites already holding a Share of this Listing. An empty
+    round is announced (`MatchingExhausted`) only when no Offer is pending.
+    """
+    for _attempt in range(3):
+        record = ports.listings.load(listing_id)
+        if record is None or record.meta.get("state") not in MATCHABLE_STATES:
+            return "SKIPPED_INACTIVE"
+        shares = ports.store.shares(listing_id)
+        left = unplaced(record, shares)
+        if left == 0:
+            return "NOTHING_LEFT"
+        pending = any(s["state"] == OFFERED for s in shares)
+        active = {s["siteId"] for s in shares if s["state"] in (OFFERED, *PLACED_SHARE_STATES)}
+        common = {
+            "now": now,
+            "parent_share_id": parent_share_id,
+            "dish_fractions": dish_fractions(shares),
+            "radius_km": radius_km,
+        }
+        try:
+            if left < ports.rules.min_share_plates:
+                if pending:
+                    return "WAITING_FOR_OFFERS"
+                parent_site = next(
+                    (s["siteId"] for s in shares if s["shareId"] == parent_share_id), None
+                )
+                accepting = {s["siteId"] for s in shares if s["state"] == ACCEPTED} - {parent_site}
+                result = plan_round(
+                    ports, record, left, only_site_ids=accepting, is_top_up=True, **common
+                )
+            else:
+                result = plan_round(
+                    ports,
+                    record,
+                    left,
+                    excluded_site_ids=active,
+                    announce_empty=not pending,
+                    **common,
+                )
+        except ConflictError:
+            continue  # the Listing changed meanwhile: recompute
+        if result.exhausted:
+            return "EXHAUSTED"
+        return "OFFERED" if result.share_ids else "WAITING_FOR_OFFERS"
+    log.warning("Replan gave up after conflicts", extra={"listingId": listing_id})
+    return "CONFLICT"
+
+
+def _end_offer(
+    ports: MatchingPorts,
+    share: Mapping[str, Any],
+    record: ListingRecord,
+    *,
+    to_state: str,
+    actor: Actor,
+    now: datetime,
+    action: str,
+    event_type: str,
+    reason: str | None = None,
+    decision_audit: Sequence[AuditEntry] = (),
+    decision_events: Sequence[DomainEvent] = (),
+    exclude_site: bool = True,
+) -> None:
+    """Commit a Share leaving Offered/Accepted (reject, timeout, cancel) with its Audit entry."""
+    share_id, at = share["shareId"], iso_utc(now)
+    fields: dict[str, Any] = {
+        "state": share_transition(share["state"], to_state),
+        "decidedBy": actor.user_id,
+        "decidedAt": at,
+        "reason": reason,
+        "gsi2sk": f"SHARE#{to_state}#{at}",
+    }
+    excluded = list(record.meta.get("excludedSiteIds") or [])
+    if exclude_site and share["siteId"] not in excluded:
+        excluded.append(share["siteId"])
+    new_state = listing_state_after(ports.store, record, {share_id: {**share, **fields}})
+    ports.uow.commit(
+        changes=[
+            Update(
+                key=share_key(record.listing_id, share_id),
+                expected_version=int(share["version"]),
+                expect={"state": share["state"]},
+                set=fields,
+                remove=["gsi4pk", "gsi4sk"] if share["state"] == ACCEPTED else [],
+            ),
+            Update(
+                key=listing_key(record.listing_id),
+                expected_version=record.version,
+                set={"excludedSiteIds": excluded, "state": new_state},
+            ),
+        ],
+        audit=[
+            AuditEntry.create(
+                listing_id=record.listing_id,
+                entity="SHARE",
+                entity_id=share_id,
+                action=action,
+                actor=actor,
+                rules_version=share.get("matchRulesVersion"),
+                from_state=share["state"],
+                to_state=to_state,
+                reason=reason,
+                snapshot={
+                    "siteId": share["siteId"],
+                    "plates": share.get("platesAccepted") or share["platesOffered"],
+                    "matchScore": share.get("matchScore"),
+                    "matchFactors": share.get("matchFactors"),
+                    "matchRulesVersion": share.get("matchRulesVersion"),
+                    "listingState": new_state,
+                },
+                now=now,
+            ),
+            *decision_audit,
+        ],
+        events=[
+            *decision_events,
+            DomainEvent.create(
+                type=event_type,
+                listing_id=record.listing_id,
+                entity_id=share_id,
+                actor=actor,
+                data={
+                    "siteId": share["siteId"],
+                    "orgId": share["orgId"],
+                    "plates": share.get("platesAccepted") or share["platesOffered"],
+                    "reason": reason,
+                    "listingState": new_state,
+                },
+                now=now,
+            ),
+        ],
+    )
+
+
+def reject_share(
+    ports: MatchingPorts,
+    share_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    reason: str | None,
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /shares/{id}/reject` with a Reason (criterion 12): the Site is never asked again."""
+    for _attempt in range(3):
+        share = load_share(ports.store, share_id)
+        authorize(user_id, membership, "OFFER_RESPOND", respond_resource(share))
+        if share["state"] != OFFERED or now >= datetime.fromisoformat(share["replyBy"]):
+            raise _not_offered()
+        record = ports.listings.load(share["listingId"])
+        if record is None:
+            raise ServiceError(404, "NOT_FOUND", "Listing not found")
+        made = record_decision(
+            step="OFFER",
+            listing_id=record.listing_id,
+            entity="SHARE",
+            entity_id=share_id,
+            actor=actor,
+            decision="REJECT",
+            reason=reason,
+            snapshot=_snapshot(record.meta),
+            now=now,
+        )
+        try:
+            _end_offer(
+                ports,
+                share,
+                record,
+                to_state=REJECTED,
+                actor=actor,
+                now=now,
+                action="SHARE_REJECTED",
+                event_type="ShareRejected",
+                reason=(reason or "").strip(),
+                decision_audit=[made.audit],
+                decision_events=[made.event],
+            )
+        except ConflictError:
+            continue
+        _cancel_timers(ports.offers, share_id)
+        outcome = replan(ports, record.listing_id, now=now, parent_share_id=share_id)
+        return {"shareId": share_id, "state": REJECTED, "replan": outcome}
+    raise _not_offered()
+
+
+def cancel_share(
+    ports: MatchingPorts,
+    share_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    reason: str | None,
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /shares/{id}/cancel`: an accepted Share before any Claim (D75) → replanned."""
+    text = (reason or "").strip()
+    if not text:
+        raise ServiceError(400, "REASON_REQUIRED", "A cancel needs a Reason")
+    for _attempt in range(3):
+        share = load_share(ports.store, share_id)
+        authorize(user_id, membership, "OFFER_RESPOND", respond_resource(share))
+        if share["state"] != ACCEPTED:
+            raise ServiceError(409, "INVALID_TRANSITION", "Only an accepted Share can be cancelled")
+        if int(share.get("platesUnclaimed") or 0) < int(share.get("platesAccepted") or 0):
+            raise ServiceError(409, "INVALID_TRANSITION", "Volunteers already claimed Plates")
+        record = ports.listings.load(share["listingId"])
+        if record is None:
+            raise ServiceError(404, "NOT_FOUND", "Listing not found")
+        try:
+            _end_offer(
+                ports,
+                share,
+                record,
+                to_state=CANCELLED,
+                actor=actor,
+                now=now,
+                action="SHARE_CANCELLED",
+                event_type="ShareCancelled",
+                reason=text,
+            )
+        except ConflictError:
+            continue
+        outcome = replan(ports, record.listing_id, now=now, parent_share_id=share_id)
+        return {"shareId": share_id, "state": CANCELLED, "replan": outcome}
+    raise ServiceError(409, "VERSION_CONFLICT", "Changed meanwhile; reload and try again")
+
+
+def handle_offer_timer(ports: MatchingPorts, payload: Mapping[str, Any], *, now: datetime) -> str:
+    """Scheduler target (ADR 0004): reminder at half the Reply Window, timeout at `replyBy`."""
+    share_id, kind = payload["shareId"], payload["kind"]
+    for _attempt in range(3):
+        share = ports.store.entity(share_id)
+        if share is None or share.get("state") != OFFERED:
+            return "SKIPPED_DECIDED"
+        if share.get("replyBy") != payload.get("replyBy"):
+            return "SKIPPED_STALE"
+        record = ports.listings.load(share["listingId"])
+        if record is None:
+            return "SKIPPED_DECIDED"
+        try:
+            if kind == "REMIND":
+                if share.get("remindedAt"):
+                    return "SKIPPED_DUPLICATE"
+                ports.uow.commit(
+                    changes=[
+                        Update(
+                            key=share_key(record.listing_id, share_id),
+                            expected_version=int(share["version"]),
+                            expect={"state": OFFERED},
+                            set={"remindedAt": iso_utc(now)},
+                        )
+                    ],
+                    audit=[
+                        AuditEntry.create(
+                            listing_id=record.listing_id,
+                            entity="SHARE",
+                            entity_id=share_id,
+                            action="OFFER_REMINDER",
+                            actor=SYSTEM_ACTOR,
+                            rules_version=share.get("matchRulesVersion"),
+                            snapshot={"siteId": share["siteId"], "replyBy": share["replyBy"]},
+                            now=now,
+                        )
+                    ],
+                    events=[
+                        DomainEvent.create(
+                            type="OfferReminder",
+                            listing_id=record.listing_id,
+                            entity_id=share_id,
+                            actor=SYSTEM_ACTOR,
+                            data={"siteId": share["siteId"], "replyBy": share["replyBy"]},
+                            now=now,
+                        )
+                    ],
+                )
+                return "REMINDED"
+            if kind != "TIMEOUT":
+                raise ValueError(f"Unknown offer timer {kind!r}")
+            _end_offer(
+                ports,
+                share,
+                record,
+                to_state=TIMED_OUT,
+                actor=SYSTEM_ACTOR,
+                now=now,
+                action="SHARE_TIMED_OUT",
+                event_type="ShareTimedOut",
+            )
+        except ConflictError:
+            continue
+        replan(ports, record.listing_id, now=now, parent_share_id=share_id)
+        return "TIMED_OUT"
+    return "SKIPPED_CONFLICT"
