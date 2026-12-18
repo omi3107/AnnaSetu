@@ -162,12 +162,16 @@ _Avoid_: History, activity feed
 
 ## Matching and delivery
 
+**Meal Service**:
+One meal a Site serves, with its time window, such as Lunch 12:00–15:00 or Dinner 19:00–01:00. A Meal Service belongs to the date it starts.
+_Avoid_: Shift, slot, sitting
+
 **Headcount**:
-The number of people a Site expects to feed today.
+The number of people a Site expects to feed at one Meal Service.
 _Avoid_: Capacity, occupancy
 
 **Need**:
-A Site's Headcount minus Plates already delivered there today. Without tonight's Headcount, an estimated Need from the Site's capacity is used.
+A Site's Headcount for a Meal Service minus Plates already delivered for it. Without that Headcount, an estimated Need from the Site's capacity is used.
 _Avoid_: Demand, gap
 
 **Match Score**:
