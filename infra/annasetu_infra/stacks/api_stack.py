@@ -13,7 +13,7 @@ from aws_cdk.aws_apigatewayv2_authorizers import WebSocketLambdaAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import WebSocketLambdaIntegration
 from constructs import Construct
 
-from annasetu_infra.grants import grant_media, grant_state_changes
+from annasetu_infra.grants import grant_event_consumer, grant_media, grant_state_changes
 from annasetu_infra.lambda_code import PythonHandler, backend_code, dependency_layer
 from annasetu_infra.settings import Settings
 from annasetu_infra.stacks.auth_stack import AuthStack
@@ -82,6 +82,7 @@ class ApiStack(Stack):
         self._listings()
         self._intake()
         self._donors()
+        self._matching()
 
     def _listings(self) -> None:
         """Draft create/edit/read, confirm, FSSAI Label (speak-to-list 02, food-safety)."""
@@ -187,6 +188,67 @@ class ApiStack(Stack):
         )
         self.route("places/search", ["GET"], places)
         self.route("places/reverse", ["GET"], places)
+
+    def _matching(self) -> None:
+        """Matching and Offers (matching-offers): planning on `ListingConfirmed`, Offer
+        timers on EventBridge Scheduler (ADR 0004), Amazon Location Routes v2."""
+        self.offer_group = scheduler.CfnScheduleGroup(
+            self, "OfferTimerGroup", name=f"annasetu-offers-{self.settings.stage}"
+        )
+        self.offer_timer_fn = self.handler(
+            "OfferTimer", "annasetu.handlers.scheduler.offer_timer.handler"
+        )
+        self.offer_scheduler_role = iam.Role(
+            self,
+            "OfferSchedulerRole",
+            assumed_by=iam.ServicePrincipal(
+                "scheduler.amazonaws.com",
+                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
+            ),
+            description="EventBridge Scheduler invokes the offer-timer Lambda",
+        )
+        self.offer_timer_fn.grant_invoke(self.offer_scheduler_role)
+
+        consumer = self.handler("Matching", "annasetu.handlers.events.matching.handler")
+        offers = self.handler("Offers", "annasetu.handlers.rest.offers.handler")
+        for fn in (consumer, offers, self.offer_timer_fn):
+            grant_state_changes(fn, self.data, self.domain_events)
+            self.grant_offer_scheduling(fn)
+            self.grant_routes(fn)
+        grant_event_consumer(consumer, self.data)
+        self.domain_events.subscribe("ListingConfirmedRule", consumer, ["ListingConfirmed"])
+        self.route("sites/{siteId}/offers", ["GET"], offers)
+        self.route("shares/{id}/accept", ["POST"], offers)
+
+    def grant_offer_scheduling(self, fn: lambda_.Function) -> None:
+        """Let a Lambda create/delete Offer timers (`wiring.offer_scheduler()`)."""
+        fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["scheduler:CreateSchedule", "scheduler:DeleteSchedule"],
+                resources=[
+                    self.format_arn(
+                        service="scheduler",
+                        resource="schedule",
+                        resource_name=f"{self.offer_group.name}/offer-*",
+                    )
+                ],
+            )
+        )
+        self.offer_scheduler_role.grant_pass_role(fn)
+        fn.add_environment("OFFER_SCHEDULE_GROUP", self.offer_group.name)
+        if fn is not self.offer_timer_fn:  # the timer reads its own ARN at run time (no cycle)
+            fn.add_environment("OFFER_TIMER_TARGET_ARN", self.offer_timer_fn.function_arn)
+        fn.add_environment("OFFER_SCHEDULER_ROLE_ARN", self.offer_scheduler_role.role_arn)
+
+    def grant_routes(self, fn: lambda_.Function) -> None:
+        """Route matrix from Amazon Location Routes v2 (no resource to create, D64)."""
+        fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["geo-routes:CalculateRouteMatrix"],
+                resources=[f"arn:aws:geo-routes:{self.region}::provider/default"],
+            )
+        )
+        fn.add_environment("ROUTES_ENABLED", "1")
 
     def _websocket(self) -> None:
         """`wss://…/v1?token=&role=`: pushes only; commands stay REST (D83)."""
