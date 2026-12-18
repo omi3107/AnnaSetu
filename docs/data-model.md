@@ -150,6 +150,8 @@ erDiagram
 | fieldSources | {field: AI \| DONOR} | Hand edits never overwritten (D86) |
 | catererLicence | string? | Per Listing, prefilled from profile (D15, D70) |
 | ttl | epoch? | Drafts expire after 24 h (D86) |
+| excludedSiteIds | [ULID] | Sites that rejected / timed out on this Listing (D87) |
+| discardedPlates | int | Discarded by the Donor when no Site left (D23) |
 | scheduleIds | [string] | 3 clock-alert schedules (D80) |
 | confirmedAt, closedAt | time? | |
 | version | int | |
@@ -185,7 +187,9 @@ erDiagram
 | state | `OFFERED` \| `ACCEPTED` \| `REJECTED` \| `TIMED_OUT` \| `WITHDRAWN` \| `CANCELLED` \| `COMPLETED` | D75 |
 | platesOffered, platesAccepted | int | Partial accept (D74) |
 | dishes | [{dishId, plates, ratio}] | Includes Indivisible Dish ratios |
-| matchScore | number | |
+| matchScore, matchFactors | number, {need, margin, travel, volunteers, fairness} | Inputs kept for the Audit Log (D87) |
+| matchRulesVersion | string | Config version used |
+| isTopUp | bool | Top-up Offer (D75, D87) |
 | matchReason | {distanceKm, travelMin, need, marginMin} | Rendered via i18n |
 | caution | bool | Arrival after Safe-until risk (D21) |
 | offeredAt, replyBy | time | Reply window (D22, D23) |
