@@ -14,6 +14,7 @@ Donors list leftover food by voice + photo → a Food Safety Engine sets a safe-
 | `DECISIONS.md` | Every product/design decision (D1…), with status and tier |
 | `GLOSSARY.md` | Domain terms. Use these exact words in code, docs, UI copy |
 | `handoffs/` | Session checkpoints, one file per checkpoint |
+| `TRACKER.md` | Build progress per ticket; update after each ticket batch |
 | `docs/` | personas, flow, architecture, data model, API |
 | `docs/specs/` | One spec per feature (UI states, acceptance criteria, test plan) |
 | `docs/adr/` | Architecture decision records for changes made during development |
