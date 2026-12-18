@@ -31,19 +31,11 @@ from annasetu.domain.safety import (
     reassess,
 )
 from annasetu.domain.timefmt import iso_utc
+from annasetu.services.errors import ServiceError
 
 log = logging.getLogger(__name__)
 
 ACTIVE_STATES = ("OPEN", "PARTLY_MATCHED", "MATCHED")
-
-
-class ServiceError(Exception):
-    """Maps to the API error shape (api.md §1)."""
-
-    def __init__(self, status: int, code: str, message: str):
-        super().__init__(message)
-        self.status = status
-        self.code = code
 
 
 def _load(store: ListingStore, listing_id: str) -> ListingRecord:
