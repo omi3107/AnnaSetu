@@ -11,7 +11,8 @@ Blocked by: 01; foundation 02, 03, 04; speak-to-list 02; accounts-roles 02
 - [ ] Draft edit API returns a preview Verdict from `assess`; no Audit entry is written (criterion 13)
 - [x] Verdict card shows Safe / Caution / Unsafe with Reasons in Hindi and English, and all UI states from the spec
 - [x] Worst-case assumptions are visible on the card (e.g. "Cooked time not known, assumed 19:00")
-- [ ] Integration test for the API; component tests for the card states
+- [x] Service integration tests for preview; component tests for the card states
+- [ ] Route integration test for the draft edit API (blocked: speak-to-list 02, accounts-roles 02)
 
 ## Comments
 

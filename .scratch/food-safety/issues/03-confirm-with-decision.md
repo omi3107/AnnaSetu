@@ -11,10 +11,11 @@ Blocked by: 02
 - [x] Confirm stores the Verdict snapshot with Rules Version and writes `VERDICT_SET` + the Decision to the Audit Log (criterion 12)
 - [x] Unsafe/Expired confirm without accept + Reason returns `422 ACCEPT_REQUIRED`; nothing changes (criterion 11)
 - [ ] Confirm runs `validate_for_confirm` (speak-to-list 01) and returns `422 VALIDATION` with the problems (speak-to-list criteria 9–10)
-- [x] Reject without a Reason returns `400 VALIDATION` (criterion 17)
+- [x] Reject without a Reason returns `400 REASON_REQUIRED` (D94) (criterion 17)
 - [x] `DecisionMade` and `ListingConfirmed` events are published
 - [x] Decision sheet covers all UI states in the spec (submitting, 409 conflict, error, offline "Connect to decide")
-- [ ] Decision recorder unit tests; API integration tests; component tests
+- [x] Decision recorder unit tests; service integration tests; component tests
+- [ ] Route integration tests for confirm (blocked: speak-to-list 02, accounts-roles 02)
 
 ## Comments
 

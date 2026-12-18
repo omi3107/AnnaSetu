@@ -8,7 +8,8 @@ Blocked by: 03
 
 **What to build:** Every screen showing the food has a countdown to Safe-until. Three alerts are scheduled per Listing (50 % left, 15 min left, passed), and the Listing is flagged Expired when time runs out.
 
-- [ ] On confirm, 3 one-time schedules are created; past ones are skipped; schedules are cancelled when the Listing is Closed or Withdrawn (criterion 14)
+- [x] On confirm, 3 one-time schedules are created; past ones are skipped (criterion 14)
+- [ ] Schedules are cancelled when the Listing is Closed or Withdrawn (blocked: withdraw/close flows not built; call `cancel_clock_alerts`)
 - [x] Each alert publishes a clock-alert event once (the Notifier delivers it, `notifications` spec)
 - [x] Expired flag set when Safe-until passes
 - [x] Clock component shows all states from the spec (normal, amber, red, expired, stopped, stale), synced to server time
