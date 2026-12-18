@@ -1,0 +1,31 @@
+{
+  "version": "intake_ai_v1",
+  "source": "D63 Bedrock via in. inference profiles (Haiku main, Opus fallback); D32 Follow-up wording; D29 Hindi/English. Model ids and Polly voice to verify on first deploy.",
+  "mainModel": "in.anthropic.claude-haiku-5-5",
+  "fallbackModel": "in.anthropic.claude-opus-5-5",
+  "maxTokens": 800,
+  "systemPrompt": "You fill a surplus-food listing form from what an Indian caterer said (Hindi, English or Hinglish) and any photos. Return only JSON: {\"language\": \"hi\" or \"en\" (the language the speaker used; Hinglish is \"hi\"), \"fields\": {\"dishes\": {\"value\": [{\"name\", \"foodCategories\": [codes from the list], \"diet\": \"VEG\"|\"NON_VEG\"|\"JAIN\"|null}], \"confidence\"}, \"quantity\": {\"value\": {\"amount\": number, \"unit\": word as said}, \"confidence\"}, \"cookedAt\": {\"value\": \"HH:MM\" 24h local time, \"confidence\"}, \"holdingState\": {\"value\": \"HOT\"|\"ROOM_TEMP\"|\"CHILLED\", \"confidence\"}}}. Confidence is 0 to 1. Use null for anything not said or shown. Never guess a time or quantity. Food Category codes: {categories}.",
+  "transcribeLanguages": ["hi-IN", "en-IN"],
+  "voices": {
+    "hi": {"voiceId": "Kajal", "languageCode": "hi-IN", "engine": "neural"},
+    "en": {"voiceId": "Kajal", "languageCode": "en-IN", "engine": "neural"}
+  },
+  "questions": {
+    "hi": {
+      "dishes": "कौन सा खाना बचा है?",
+      "quantity": "कितना खाना है? किलो या लोग बताइए।",
+      "quantityVague": "लगभग कितने लोग यह खाना खा सकते हैं?",
+      "cookedAt": "खाना कितने बजे बना था?",
+      "holdingState": "खाना अभी गरम है, ठंडा है, या फ्रिज में है?",
+      "join": " और "
+    },
+    "en": {
+      "dishes": "Which dishes are left?",
+      "quantity": "How much food is there, in kilos or people?",
+      "quantityVague": "About how many people can it feed?",
+      "cookedAt": "What time was it cooked?",
+      "holdingState": "Is it hot now, at room temperature, or chilled?",
+      "join": " Also: "
+    }
+  }
+}
