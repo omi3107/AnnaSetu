@@ -594,6 +594,18 @@ Revises D80 (Notifier and stats were called directly). See ADR 0001.
 - Commands stay REST; Step Functions still runs the Offer wait/timeout. Events tell others what happened.
 - Publish after the DynamoDB transaction commits. Production: transactional outbox via Streams → EventBridge Pipes to avoid lost events (Designed).
 
+### D85 · Safety Rules v1 — Decided · Tier: Built
+Details in `docs/specs/food-safety.md`. Fills the D7 gaps; numbers stay data in the versioned rules file (D5, D19).
+- **Limits from Cooked Time:** Hot 4 h · Room temperature: high-risk Food Category 2 h, low-risk 4 h · Chilled 12 h. Hot is capped at 4 h because nobody measures ≥60°C (D71); 4 h matches FSSAI's "within 4 h of reheating".
+- **High-risk categories:** gravy, dal, rice, milk-based sweet, dairy, meat/fish/egg, chutney/raita, cut fruit/salad, other. **Low-risk:** roti/bread, dry snack, dry sweet, packaged. Rice counted high-risk by our choice (not in the FSSAI list).
+- **Safe-until** = earliest (Cooked Time + limit) over all Dishes; a Dish with several categories uses its shortest limit.
+- **Verdict tiers:** Unsafe = a Dish on the Discard List (cut fruit/salad category, or name matches scrambled egg, hollandaise, refried beans) or already Expired. Caution = high-risk Dish at room temperature, any worst-case assumption, food was on display (D17), Food Category other/unknown, or < 60 min left. Safe = everything else.
+- **Worst case for missing data:** Cooked Time unknown → assumed 2 h before listing + Caution · Holding State unknown → Room temperature + Caution · Food Category unknown → Other (high-risk) + Caution. Each with its Reason.
+- **Holding State per Dish:** Donor sets one for the Listing; can change it per Dish.
+- **Food Category:** AI suggests, Donor confirms (D5).
+- **Reassessment at pickup:** a Volunteer's Holding State re-runs the rules; Safe-until can only get earlier, never later. Applies to the whole Listing (same batch, conservative). Clock alerts reschedule; everyone on the Listing is notified. Reheating at the Site never extends it (Designed later).
+- **Verdict is a snapshot** at confirm and at each reassessment; time passing is shown by the Spoilage Clock and the Expired flag, not by changing the Verdict.
+
 ---
 
 ## Open questions
