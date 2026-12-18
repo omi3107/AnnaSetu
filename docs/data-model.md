@@ -209,6 +209,11 @@ erDiagram
 | splitProofKey | string? | First Volunteer divides Indivisible Dish (D74) |
 | splitBy | jobId? | On later Jobs: who divided |
 | handoverPhotoKey | string? | D75 |
+| tripStartedAt | time? | Live Tracking window starts (D89) |
+| checklistReasons | [{code, params}] | One per "No" (D89) |
+| splitDuty | bool | This Job must upload Split Proof (D89) |
+| cannotPhotographReason | string? | Split Proof camera failure (D89) |
+| expectedArrival | time? | Live recompute (D87) |
 | siteOutcome | `SERVED` \| `DISCARDED` \| null | After Delivered |
 | deliveredAt, deliveredWithinSafeTime | time, bool | For "% served within safe time" (D51) |
 | trackerDeviceId | string | `JOB#<jobId>`: positions tied to the Job, not the person |
