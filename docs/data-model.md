@@ -291,7 +291,7 @@ All tables: on-demand capacity, encryption at rest, point-in-time recovery on (`
 | Item | PK | SK |
 |---|---|---|
 | User | `USER#<userId>` | `PROFILE` |
-| RoleMembership | `USER#<userId>` | `ROLE#<role>#<scopeId>` |
+| RoleMembership | `USER#<userId>` | `ROLE#<role>#<scopeId>` (`ROLE#PLATFORM_ADMIN` for the unscoped role) |
 | Notification | `USER#<userId>` | `NOTIF#<at>#<id>` |
 | PushSubscription | `USER#<userId>` | `PUSH#<subscriptionId>` |
 | Donor | `DONOR#<donorId>` | `PROFILE` |
