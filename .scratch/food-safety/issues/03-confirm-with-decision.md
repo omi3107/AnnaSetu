@@ -10,6 +10,7 @@ Blocked by: 02
 
 - [ ] Confirm stores the Verdict snapshot with Rules Version and writes `VERDICT_SET` + the Decision to the Audit Log (criterion 12)
 - [ ] Unsafe/Expired confirm without accept + Reason returns `422 ACCEPT_REQUIRED`; nothing changes (criterion 11)
+- [ ] Confirm runs `validate_for_confirm` (speak-to-list 01) and returns `422 VALIDATION` with the problems (speak-to-list criteria 9–10)
 - [ ] Reject without a Reason returns `400 VALIDATION` (criterion 17)
 - [ ] `DecisionMade` and `ListingConfirmed` events are published
 - [ ] Decision sheet covers all UI states in the spec (submitting, 409 conflict, error, offline "Connect to decide")
