@@ -151,6 +151,6 @@ Visual design follows the design document when it arrives; this is the content a
 
 ## Further Notes
 
-- **Assumption:** seed Meal Service times are our guesses; real Sites should set their own.
+- **Seed Meal Service times (kept as seed data, user's call):** night shelters Dinner 19:00–01:00; community kitchens Lunch 12:00–15:00, Dinner 19:00–22:00. A web check (18 Dec 2026) found shorter real windows: a DUSIB shelter caretaker quoted dinner 19:00–21:00 (a 2016 news report) and Atal Canteens serve dinner 18:00–21:30 (revised Apr 2026). The longer seed Dinner window keeps the late-evening demo story; real Sites set their own times.
 - **Risk:** Need < 0 if more food arrives than the Headcount; shown as 0, extra Plates still counted in Impact.
 - **Suggested ticket slices:** Meal Service domain (`meal_service_at`, `need`, `target_meal_service`) · Headcount + pause + Site settings API · Delivery counter · Headcount reminders · Site home UI · Site settings UI · Org overview API + UI · seed Meal Services.
