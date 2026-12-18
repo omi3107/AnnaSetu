@@ -90,6 +90,10 @@ _Avoid_: Temperature, warm, cold
 Creating a Listing by voice note (Hindi, English or Hinglish) plus photos, with AI filling the form and asking Follow-up Questions.
 _Avoid_: Voice listing, voice order
 
+**Turn**:
+One Donor input while listing (a voice note or typed text) and what the system fills in from it. A Listing may take up to four Turns: the first plus three Follow-up answers.
+_Avoid_: Message, round-trip
+
 **Follow-up Question**:
 A question the system asks the Donor, by voice or text, about a missing or unclear detail in a Listing.
 _Avoid_: Prompt, clarification
