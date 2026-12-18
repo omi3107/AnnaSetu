@@ -155,6 +155,7 @@ erDiagram
 | fieldSources | {field: AI \| DONOR} | Hand edits never overwritten (D86) |
 | catererLicence | string? | Per Listing, prefilled from profile (D15, D70) |
 | ttl | epoch? | Drafts expire after 24 h (D86) |
+| journeyHidden | bool | Hidden from public Journey of a meal (D93) |
 | excludedSiteIds | [ULID] | Sites that rejected / timed out on this Listing (D87) |
 | discardedPlates | int | Discarded by the Donor when no Site left (D23) |
 | scheduleIds | [string] | 3 clock-alert schedules (D80) |
@@ -261,11 +262,14 @@ erDiagram
 **Stats** — Built (D46, D73).
 | Field | Type | Notes |
 |---|---|---|
-| scope | `CITY#delhi` \| `SITE#…` \| `AREA#…` \| `DONOR#…` \| `ORG#…` | |
+| scope | `CITY#delhi` \| `SITE#…` \| `MEAL#<siteId>#<mealServiceId>` \| `AREA#…` \| `DONOR#…` \| `ORG#…` | Meal Service scope (D92) |
 | period | `DAY#2026-12-19` \| `TOTAL` | |
 | mealsServed, estimatedKg | number | Confirmed Deliveries only |
 | platesListed, platesDelivered, platesServed, platesDiscarded | int | D53 funnel |
 | deliveredWithinSafeTime | int | D51 |
+| platesOutcomeNotRecorded | int | Delivered without Site Outcome (D89) |
+| verdictCounts, unsafeAccepted | {safe, caution, unsafe}, int | Platform Admin only (D51) |
+| rejectionsByReason, discardsByReason | {code: int} | Platform Admin only (D51) |
 
 ### 2.5 Designed only
 | Entity | Key fields |

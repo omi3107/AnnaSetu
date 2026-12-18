@@ -184,6 +184,8 @@ Public responses are cached ~60 s.
 | POST | `/admin/donors/{donorId}/status` | PLATFORM_ADMIN | `{ status: ACTIVE \| SUSPENDED, reason }` (D91) | S |
 | POST | `/admin/orgs/{orgId}/verify` | PLATFORM_ADMIN | Decision body → Verified / rejected (D14, D16) | D |
 | GET | `/admin/alerts` | PLATFORM_ADMIN | Unsafe/Expired accepted, unconfirmed hand-overs | S |
+| GET | `/admin/safety-metrics?period=` | PLATFORM_ADMIN | Verdict mix, Unsafe/Expired accepted, rejections and discards by Reason, outcomes not recorded, fairness by area (D51, D93) | B |
+| POST | `/admin/journeys/{listingId}/hide` | PLATFORM_ADMIN | Hide a public Journey of a meal (D93) | B |
 
 ## 13. Designed-only groups
 | Path | For |
