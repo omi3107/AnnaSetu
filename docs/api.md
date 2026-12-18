@@ -28,9 +28,9 @@ Tiers: **B** = Built · **S** = Stubbed · **D** = Designed (D58).
 |---|---|---|
 | 400 | Bad input | `VALIDATION_FAILED`, `REASON_REQUIRED`, `FSSAI_FORMAT_INVALID` |
 | 401 | No/expired token | `UNAUTHENTICATED` |
-| 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `ONBOARDING_REQUIRED`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95) |
+| 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `ONBOARDING_REQUIRED`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95), `TERMS_UPDATE_REQUIRED` (D97) |
 | 404 | Not found or not visible to caller | `NOT_FOUND`, `DRAFT_EXPIRED` (D96) |
-| 409 | State changed meanwhile | `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT` |
+| 409 | State changed meanwhile | `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT`, `ALREADY_DONOR` (D97) |
 | 422 | Allowed only with explicit Decision or missing record step | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) · `SPLIT_PROOF_REQUIRED` (D89) · `VALIDATION_FAILED` with `details.fields` when a draft can't be confirmed yet (D96) |
 | 429 | Throttled | `RATE_LIMITED` |
 | 5xx | Server | `INTERNAL` (with request id) |
@@ -54,6 +54,7 @@ The server writes the Audit Log entry with `rulesVersion` and notifies everyone 
 | POST | `/me/roles/{role}/{scopeId}/onboard` | invited user | Completes an invited role's details on first switch (D91) | B |
 | GET | `/terms/current` | any | Current terms version + text | B |
 | POST | `/me/terms` | DONOR | `{ version }` accept new terms (D91) | B |
+| GET | `/places/search?q=` · `/places/reverse?lat=&lng=` | any signed-in | India address search for sign-up → `{ results: [{text, lat, lng, area, city}] }` (D97) | B |
 | POST | `/orgs` | any signed-in | Register Organization → `PENDING` | D |
 | POST | `/orgs/{orgId}/invites` | ORG_ADMIN | Invite Site In-charge / Volunteer | D |
 | POST | `/invites/{token}/accept` | invited user | Join with that role | D |
