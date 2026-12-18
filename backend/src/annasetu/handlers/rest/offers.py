@@ -1,7 +1,7 @@
 """Offers for the Site In-charge (api.md §5).
 
 `GET /sites/{siteId}/offers?state=`, `POST /shares/{id}/accept|reject|cancel`,
-`POST /listings/{id}/remainder`.
+`POST /listings/{id}/remainder|withdraw`.
 """
 
 import os
@@ -77,6 +77,16 @@ def handler(event: Event) -> Response:
             rejecting = route[0].endswith("reject")
             use_case = matching.reject_share if rejecting else matching.cancel_share
             out = use_case(
+                ports(),
+                path_param(event, "id"),
+                user_id=user_id,
+                membership=membership,
+                actor=actor,
+                reason=json_body(event).get("reason"),
+                now=utc_now(),
+            )
+        case ("/listings/{id}/withdraw", "POST"):
+            out = matching.withdraw_listing(
                 ports(),
                 path_param(event, "id"),
                 user_id=user_id,

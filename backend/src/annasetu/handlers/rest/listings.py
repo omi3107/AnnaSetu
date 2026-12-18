@@ -5,6 +5,8 @@ One Lambda routes by API Gateway resource + method. Every route resolves the
 """
 
 from annasetu.adapters import wiring
+from annasetu.domain.audit import Actor
+from annasetu.domain.roles import format_active_role
 from annasetu.domain.timefmt import utc_now
 from annasetu.handlers.rest.common import (
     Event,
@@ -16,7 +18,8 @@ from annasetu.handlers.rest.common import (
     path_param,
     respond,
 )
-from annasetu.services import accounts, intake, listings
+from annasetu.handlers.rest.offers import ports as offer_ports
+from annasetu.services import accounts, intake, listings, matching
 from annasetu.services.errors import ServiceError
 
 
@@ -56,15 +59,29 @@ def handler(event: Event) -> Response:
                 listing_id=path_param(event, "id"),
                 now=now,
                 **rules,
+                shares=lambda lid: matching.shares_view(wiring.matching_store(), lid),
             )
         case ("/listings/{id}", "PATCH"):
+            listing_id, patch = path_param(event, "id"), json_body(event)
+            current = store.load(listing_id)
+            if current and current.meta.get("state") != "DRAFT" and set(patch) == {"plates"}:
+                # Confirmed Listing: lower Plates only (D75), Offers shrink.
+                out = matching.reduce_plates(
+                    offer_ports(),
+                    listing_id,
+                    **who,
+                    actor=Actor(user_id, format_active_role(membership.as_active_role(user_id))),
+                    plates=patch["plates"],
+                    now=now,
+                )
+                return respond(200, out)
             out = listings.edit_draft(
                 account_store,
                 store,
                 wiring.media_store(),
                 **who,
-                listing_id=path_param(event, "id"),
-                patch=json_body(event),
+                listing_id=listing_id,
+                patch=patch,
                 now=now,
                 **rules,
             )

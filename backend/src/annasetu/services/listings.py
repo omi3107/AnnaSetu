@@ -6,7 +6,7 @@ without audit entries (D96); the Audit Log starts at confirm. Drafts expire 24 h
 after creation via DynamoDB TTL (D86, criterion 15).
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -469,7 +469,9 @@ def get_listing(
     intake: IntakeRules,
     types: DonorTypes,
     rules: SafetyRules,
+    shares: Callable[[str], list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
+    """The Listing; a confirmed one shows its Shares to its Donor and Platform Admin."""
     active = authorize_view(access, user_id=user_id, membership=membership, listing_id=listing_id)
     record = _load(store, listing_id, now)
     owner = active.role == "DONOR"
@@ -477,7 +479,11 @@ def get_listing(
         donor = _donor(accounts, membership)
         return draft_review(store, listing_id, donor, active, now, intake, types, rules)
     # Full address only for the Donor and Platform Admin here; Jobs reveal it later (D27).
-    return {"listing": view(record, full_address=owner or active.role == "PLATFORM_ADMIN")}
+    full = owner or active.role == "PLATFORM_ADMIN"
+    out: dict[str, Any] = {"listing": view(record, full_address=full)}
+    if full and shares is not None:
+        out["shares"] = shares(listing_id)
+    return out
 
 
 def get_label(
