@@ -17,6 +17,7 @@ import {
   type Listing,
   type Problem,
 } from './types';
+import { MatchingProgress } from '../matching-offers';
 import './speakToList.css';
 
 export const AUTOSAVE_MS = 700;
@@ -26,7 +27,8 @@ type Load =
   | { kind: 'expired' }
   | { kind: 'error' }
   | { kind: 'ready' }
-  | { kind: 'confirmed'; assessment: Assessment };
+  | { kind: 'confirmed'; assessment: Assessment }
+  | { kind: 'matching' };
 type SaveState = 'saved' | 'saving' | 'error';
 
 /** "YYYY-MM-DDTHH:mm" in local time for <input type="datetime-local">. */
@@ -81,6 +83,10 @@ export function DraftReviewPage() {
     listings.get(listingId).then(
       (review) => {
         if (!live) return;
+        if (review.listing.state !== 'DRAFT') {
+          setLoad({ kind: 'matching' }); // confirmed: the Donor watches matching progress
+          return;
+        }
         setForm(review.listing);
         apply(review);
         setLoad({ kind: 'ready' });
@@ -174,6 +180,14 @@ export function DraftReviewPage() {
         <h1>{t('listing.confirmed.title')}</h1>
         <VerdictCard status="ready" assessment={load.assessment} />
         <p role="status">{t('listing.confirmed.findingSites')}</p>
+        <MatchingProgress listingId={listingId} />
+      </section>
+    );
+  }
+  if (load.kind === 'matching') {
+    return (
+      <section className="stl-page">
+        <MatchingProgress listingId={listingId} />
       </section>
     );
   }
