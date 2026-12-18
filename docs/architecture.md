@@ -240,8 +240,8 @@ Numbers follow the story in flow.md §1. Simulated movement is labelled in the v
 - **Partial accept:** accepted Plates stay; the rest goes back to matching (D74).
 
 ### 4.6 Jobs and live tracking — Built
-- On accept: Jobs = Share Plates ÷ Volunteer carrying capacity, rounded up (D74). Job alerts go to Available Volunteers of the Site's Organization.
-- **Job workflow (Step Functions):** Finding Volunteer → wait → (Built) re-alert; (Designed) Org Admin → cross-org re-match (D34, D36).
+- On accept: the Share's Plates become unclaimed; alerts go to Available Volunteers of the Site's Organization. Each Volunteer Claims Plates (prefilled from profile, min 10); a Job is created per Claim (D88).
+- **Volunteer alert loop (Step Functions, per Share):** unclaimed Plates → wait → (Built) re-alert; (Designed) Org Admin → cross-org re-match (D34, D36).
 - Location API: the Volunteer phone (or simulator) posts positions → Lambda checks the Job is active → Amazon Location Tracker update → pushes to allowed watchers only (Donor during pickup, Site In-charge during delivery, Org Admin) over WebSocket (D27, D39).
 - Sensitive Site address is returned by the API only after the Volunteer is Assigned (D27).
 - Split Proof and Hand-over photos: presigned S3 upload, key stored on the Job, entry in Audit Log (D74, D75).

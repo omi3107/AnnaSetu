@@ -85,10 +85,10 @@ Each stage: who acts, what they see, what the system does, which decisions apply
 ### 3.4 Volunteer assignment — Volunteers · Built
 | | |
 |---|---|
-| **System does** | Creates Jobs per accepted Share: number of Volunteers = Share size ÷ carrying capacity, rounded up (D74) · alerts Available Volunteers of the Site's Organization (D25, D34) |
+| **System does** | Alerts Available Volunteers of the Site's Organization (D25, D34) · each Volunteer Claims Plates (prefilled from profile, min 10) and gets a Job · alerts continue until all Plates are claimed (D88) |
 | **Volunteer sees** | Pickup area, Site area, Plates, Spoilage Clock, distance. Exact Sensitive Site address only after accepting (D27) |
-| **Job state** | Finding Volunteer → Assigned |
-| **Edge cases** | Nobody accepts → more Volunteers → Org Admin → (Designed) cross-org re-match (D34, D36) · Volunteer drops out → back to Finding Volunteer · first pickup → hygiene training screen first (D20, Stubbed) |
+| **Job state** | Created at Claim as Assigned; Share tracks unclaimed Plates (D88) |
+| **Edge cases** | Nobody accepts → more Volunteers → Org Admin → (Designed) cross-org re-match (D34, D36) · Volunteer drops out → Job Cancelled, Plates back to unclaimed · first pickup → hygiene training screen first (D20, Stubbed) |
 
 ### 3.5 Pickup — Volunteer + Donor · Built
 | | |

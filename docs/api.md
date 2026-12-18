@@ -30,7 +30,7 @@ Tiers: **B** = Built · **S** = Stubbed · **D** = Designed (D58).
 | 401 | No/expired token | `UNAUTHENTICATED` |
 | 403 | Role or ownership | `ROLE_NOT_HELD`, `NOT_YOURS`, `ORG_NOT_VERIFIED` |
 | 404 | Not found or not visible to caller | `NOT_FOUND` |
-| 409 | State changed meanwhile | `SHARE_NOT_OFFERED`, `JOB_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT` |
+| 409 | State changed meanwhile | `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT` |
 | 422 | Allowed only with explicit Decision | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) |
 | 429 | Throttled | `RATE_LIMITED` |
 | 5xx | Server | `INTERNAL` (with request id) |
@@ -116,11 +116,11 @@ Server checks the caller owns the Listing / Job, and content type + max size per
 
 | Method | Path | Role | Does | Tier |
 |---|---|---|---|---|
-| GET | `/orgs/{orgId}/open-jobs` | VOLUNTEER (Available) | Jobs in Finding Volunteer: areas, Plates, distance, Spoilage Clock. No Sensitive Site address | B |
+| GET | `/orgs/{orgId}/open-shares` | VOLUNTEER (Available) | Accepted Shares with unclaimed Plates: areas, unclaimed Plates, distance, Spoilage Clock. No Sensitive Site address (D88) | B |
 | GET | `/volunteers/me/jobs?state=` | VOLUNTEER | Own Jobs | B |
 | GET | `/jobs/{id}` | on the Job | Job detail; pickup + Site address once Assigned (D27) | B |
-| POST | `/jobs/{id}/claim` | VOLUNTEER | Finding Volunteer → Assigned. `409 JOB_ALREADY_CLAIMED`. Blocked until training flag set (D20, S) | B |
-| POST | `/jobs/{id}/release` | VOLUNTEER | `{ reason }` → back to Finding Volunteer | B |
+| POST | `/shares/{id}/claim` | VOLUNTEER | `{ plates }` (min 10 unless fewer left, ≤ unclaimed) → new Job, Assigned. `409 PLATES_ALREADY_CLAIMED` if not enough left. Blocked until training flag set (D20, D88) | B |
+| POST | `/jobs/{id}/release` | VOLUNTEER | `{ reason }` → Job Cancelled, Plates back to unclaimed (D88) | B |
 | POST | `/jobs/{id}/pickup` | VOLUNTEER | `{ checklist, platesActual, holdingState }` + Decision body → Picked Up or Rejected at Pickup | B |
 | POST | `/jobs/{id}/split-proof` | VOLUNTEER | `{ photoKey, dishId }`; first Volunteer only; later Jobs get `splitBy` (D74, D79) | B |
 | POST | `/jobs/{id}/handover` | VOLUNTEER | `{ photoKey }` → Handed Over | B |
@@ -204,7 +204,7 @@ Public responses are cached ~60 s.
 | `offer.closed` | Site In-charge | Timed out / withdrawn |
 | `matching.exhausted` | Donor | No Site left: Keep trying / Discard (D87) |
 | `share.stateChanged` | everyone on Listing | `{ shareId, state, platesAccepted }` |
-| `job.available` | Available Volunteers of the Org | Job summary |
+| `share.needsVolunteers` | Available Volunteers of the Org | Share summary + unclaimed Plates (D88) |
 | `job.stateChanged` | everyone on Listing | `{ jobId, state }` |
 | `job.position` | allowed watchers (D27) | `{ jobId, lat, lng, etaMin }` |
 | `decision.made` | everyone on Listing | Who, accept/reject, Reason |
@@ -234,6 +234,6 @@ Public responses are cached ~60 s.
 | Voice listing + follow-up | `POST /uploads`, `POST /listings`, `POST /listings/{id}/voice-turns`, WS `listing.extracted` / `listing.followUp` |
 | Verdict | `PATCH /listings/{id}` (preview), `POST /listings/{id}/confirm` |
 | Offers + timeout | WS `offer.new`, `POST /shares/{id}/accept`, WS `offer.closed` |
-| Volunteer + pickup + kheer split | WS `job.available`, `POST /jobs/{id}/claim`, `POST /jobs/{id}/pickup`, `POST /jobs/{id}/split-proof` |
+| Volunteer + pickup + kheer split | WS `share.needsVolunteers`, `POST /shares/{id}/claim`, `POST /jobs/{id}/pickup`, `POST /jobs/{id}/split-proof` |
 | Live map | `POST /jobs/{id}/positions`, WS `job.position` |
 | Delivery + Impact | `POST /jobs/{id}/handover`, `/confirm-delivery`, `/site-outcome`, `GET /public/impact` |

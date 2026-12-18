@@ -186,6 +186,7 @@ erDiagram
 | parentShareId | ULID? | Set when replanned from a rejected / timed-out / partial Share |
 | state | `OFFERED` \| `ACCEPTED` \| `REJECTED` \| `TIMED_OUT` \| `WITHDRAWN` \| `CANCELLED` \| `COMPLETED` | D75 |
 | platesOffered, platesAccepted | int | Partial accept (D74) |
+| platesUnclaimed | int | Not yet Claimed by Volunteers; conditional write on Claim (D88) |
 | dishes | [{dishId, plates, ratio}] | Includes Indivisible Dish ratios |
 | matchScore, matchFactors | number, {need, margin, travel, volunteers, fairness} | Inputs kept for the Audit Log (D87) |
 | matchRulesVersion | string | Config version used |
@@ -202,7 +203,7 @@ erDiagram
 |---|---|---|
 | jobId, shareId, listingId, siteId, orgId | | |
 | volunteerId | string? | Set at Assigned |
-| state | `FINDING_VOLUNTEER` \| `ASSIGNED` \| `PICKED_UP` \| `HANDED_OVER` \| `DELIVERED` \| `REJECTED_AT_PICKUP` \| `DISCARDED` \| `CANCELLED` | D75 |
+| state | `ASSIGNED` \| `PICKED_UP` \| `HANDED_OVER` \| `DELIVERED` \| `REJECTED_AT_PICKUP` \| `DISCARDED` \| `CANCELLED` | D75 |
 | plates, platesActual | int | Actual counted at pickup |
 | checklist | {look, smell, packaging, holdingState, dietsApart, …} | Pickup Checklist answers |
 | splitProofKey | string? | First Volunteer divides Indivisible Dish (D74) |
@@ -292,7 +293,7 @@ Everything about one Listing (Dishes, Shares, Jobs, voice) is one item collectio
 | `GSI1` | `DONOR#<donorId>` | `LST#<state>#<createdAt>` | Donor's Listings by state |
 | `GSI2` | `SITE#<siteId>` | `SHARE#<state>#<offeredAt>` / `JOB#<state>#<at>` | Site's open Offers and incoming Jobs |
 | `GSI3` | `VOL#<userId>` | `JOB#<state>#<at>` | Volunteer's Jobs |
-| `GSI4` | `ORG#<orgId>#OPENJOBS` (sparse, only `FINDING_VOLUNTEER`) | `<at>` | Jobs waiting for a Volunteer in an Org |
+| `GSI4` | `ORG#<orgId>#OPENSHARES` (sparse, only Accepted Shares with unclaimed Plates) | `<at>` | Shares waiting for Volunteers in an Org (D88) |
 | `GSI5` | `ORG#<orgId>#AVAILABLE` (sparse, only `available=true`) | `VOL#<userId>` | Available Volunteers to alert |
 | `GSI6` | `CITY#<city>#SITES` | `SITE#<siteId>` | Candidate Sites for matching |
 | `GSI7` | `ENTITY#<id>` (Share/Job id) | `META` | Look up a Share or Job by id alone (from workflows, APIs) |
@@ -358,7 +359,7 @@ Uploads use short-lived presigned URLs scoped to one key; images resized/EXIF lo
 | `match_weights_v<N>.json` | Score weights, start radius, reply window, minimum Share, max Shares (D21, D22, D24) |
 | `escalation_v<N>.json` | Ladder steps, wait times (D34) |
 | `donor_types.json` | Donor Types + licence rule (D45, D70) |
-| `vehicles.json` | Default carrying capacity per vehicle (D74) |
+| `vehicles.json` | Default carrying capacity per vehicle: only prefills the Volunteer's profile (D88) |
 | `impact.json` | Grams per Plate (D48) |
 | `models.json` | Bedrock model / profile IDs, confidence threshold (D63) |
 
