@@ -138,3 +138,10 @@ def donor_types():
     from annasetu.domain.onboarding import DonorTypes
 
     return DonorTypes.from_config(load_config("donor_types"))
+
+
+@functools.cache
+def terms():
+    from annasetu.config.loader import load_config
+
+    return load_config("terms")
