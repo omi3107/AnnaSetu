@@ -723,6 +723,15 @@ Made while building speak-to-list 02. Extends D26, D27, D80, D86.
 - **Lists by scan:** `GET /admin/{donors|orgs}?status=` scans `PROFILE` items (tens in the demo). Production adds a sparse status index.
 - **Where suspension shows:** `GET /me` marks a role `suspended: true` with `statusReason` when its Donor or Organization is suspended; the app shows a banner. New actions get `403 SUSPENDED`; running Jobs may finish (D91).
 
+### D99 · Speak-to-List build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+- **Async Turns:** `POST /listings/{id}/voice-turns` saves the Turn and returns `202`. Typed text publishes `IntakeTurnSubmitted`; audio starts a Transcribe job (`hi-IN`/`en-IN`, output `transcribe/`), whose completion event runs the same worker. The worker is idempotent per Turn. A second Turn while one is processing gets `409 TURN_IN_PROGRESS` (unless older than 3 min).
+- **Follow-up wording from config, not AI:** questions come from `config/intake_ai.json` templates per field and language (Hindi Devanagari, English), joined for two fields. Free, predictable and testable; Bedrock still does extraction. Polly reads it aloud (`tts/`, 30-day expiry). If Polly fails, the text still shows.
+- **Conversation context:** extraction gets every Turn so far plus the questions asked, so a short answer ("8 baje") fills only what was asked; `merge_turn` keeps Donor edits.
+- **Clock times:** the model returns `HH:MM` as said; it becomes the latest such time in IST not after now.
+- **Fakes by default:** Bedrock, Polly and Transcribe run only with `INTAKE_AI=aws` (set by infra); locally a keyword fixture stands in. Model ids in config are to be verified on first deploy.
+- **Polling first on the client:** the capture screen polls `GET /listings/{id}` (`intake.status`) every 1.5 s; the worker also pushes `listing.*` to Listing subscribers.
+- **Transcripts on confirm:** one `TRANSCRIPT_RECORDED` Audit entry with every Turn transcript, in the confirm transaction.
+
 ---
 
 ## Open questions
