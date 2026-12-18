@@ -52,7 +52,7 @@ Docs cover the whole system. Code covers Built first, then Stubbed, then stretch
 ## Working style
 - Test-first (TDD, pytest) for everything in `domain/`. Integration tests for handlers and adapters.
 - Organize frontend code by feature under `frontend/src/features/<feature>/`, matching spec and ticket names.
-- One ticket per branch: `feat/<feature>-<short-name>`, from `main`.
+- Work directly on `main` (only the user and Claude work here). No feature branches or PRs.
 - Commit messages: short, imperative, concise.
 - Commits are granular, one logical change each (industry standard): split work into separate commits by concern (e.g. scaffold, config, each doc, each feature step), never one big catch-all commit.
 - No AI attribution anywhere: no `Co-Authored-By: Claude` lines, no "Generated with Claude Code" in commits, PR bodies or pushes. The user is the only author. Applies to every session and sub-session/subagent.
