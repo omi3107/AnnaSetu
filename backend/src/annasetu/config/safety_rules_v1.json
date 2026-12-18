@@ -36,6 +36,7 @@
     "onDisplay": true
   },
   "cautionMinutesLeft": 60,
+  "clockAlerts": {"halfFraction": 0.5, "minutesBefore": 15},
   "reasonCodes": [
     "DISCARD_LIST",
     "EXPIRED",

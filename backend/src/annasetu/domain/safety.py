@@ -62,6 +62,8 @@ class SafetyRules:
     default_category: str
     assumed_on_display: bool
     caution_minutes_left: int
+    clock_half_fraction: float
+    clock_minutes_before: int
 
     @classmethod
     def from_data(cls, version: str, data: Mapping[str, Any]) -> "SafetyRules":
@@ -84,6 +86,8 @@ class SafetyRules:
                 default_category=worst["foodCategory"],
                 assumed_on_display=bool(worst["onDisplay"]),
                 caution_minutes_left=int(data["cautionMinutesLeft"]),
+                clock_half_fraction=float(data["clockAlerts"]["halfFraction"]),
+                clock_minutes_before=int(data["clockAlerts"]["minutesBefore"]),
             )
         except (KeyError, TypeError, ValueError) as e:
             raise SafetyRulesError(f"Safety Rules {version}: missing or bad field ({e})") from e
