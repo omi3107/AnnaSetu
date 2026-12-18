@@ -105,6 +105,13 @@ class ApiStack(Stack):
         self.route("me/terms", ["POST"], donors)
         self.route("terms/current", ["GET"], donors)
 
+        # Invited-role onboarding + Volunteer settings (accounts-roles 04, 05).
+        roles = self.handler("Roles", "annasetu.handlers.rest.roles.handler")
+        grant_state_changes(roles, self.data, self.domain_events)
+        self.route("me/roles/{role}/{scopeId}/onboard", ["POST"], roles)
+        self.route("volunteers/me", ["GET", "PATCH"], roles)
+        self.route("volunteers/me/training-complete", ["POST"], roles)
+
         # India address search. "Storage": pickup addresses are kept (Location terms).
         index = location.CfnPlaceIndex(
             self,

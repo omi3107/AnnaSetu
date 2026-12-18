@@ -35,7 +35,7 @@ def test_listing_routes_use_cognito(templates):
     t.resource_properties_count_is(
         "AWS::ApiGateway::Method",
         {"HttpMethod": "PATCH", "AuthorizationType": "COGNITO_USER_POOLS"},
-        2,  # /me and /listings/{id}
+        3,  # /me, /listings/{id}, /volunteers/me
     )
 
 
@@ -92,3 +92,9 @@ def test_place_index_is_india_storage_and_scoped(templates):
             }
         },
     )
+
+
+def test_onboard_and_volunteer_routes(templates):
+    t = templates["api"]
+    for part in ("{role}", "{scopeId}", "onboard", "volunteers", "training-complete"):
+        t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
