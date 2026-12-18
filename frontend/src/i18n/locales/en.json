@@ -437,5 +437,34 @@
     },
     "tryAgain": "Try again",
     "playing": "Playing the question"
+  },
+  "offers": {
+    "needSiteRole": "Switch to your Site In-charge role to see Offers.",
+    "loading": "Loading Offers…",
+    "failed": "Couldn't load Offers.",
+    "empty": "No Offers now.",
+    "open": "View Offer",
+    "back": "Back to Offers",
+    "plates": "{{count}} Plates",
+    "plates_one": "{{count}} Plate",
+    "plates_other": "{{count}} Plates",
+    "topUp": "Top-up: {{plates}} more Plates",
+    "indivisible": "shared dish",
+    "arrival": "Expected arrival {{time}}",
+    "matchReason": "{{km}} km away · {{need}} waiting · {{margin}} to spare",
+    "estimated": "Need was estimated from your capacity. Enter tonight's Headcount for better Offers.",
+    "cautionLate": "Caution: food may arrive late for serving.",
+    "cautionMealTimes": "Caution: food arrives outside your meal times.",
+    "pickupArea": "Pickup from {{area}}",
+    "platesToAccept": "Plates you will take",
+    "platesRange": "Choose 1 to {{max}} Plates.",
+    "replyIn": "Reply within {{time}}",
+    "replySoon": "Reply soon: {{time}} left",
+    "replyOver": "Reply time is over",
+    "outcome": {
+      "accepted": "Accepted {{plates}} Plates. Finding a Volunteer…",
+      "rejected": "Rejected. The food goes to another Site.",
+      "gone": "This Offer is no longer open: already offered elsewhere or withdrawn by the Donor."
+    }
   }
 }
