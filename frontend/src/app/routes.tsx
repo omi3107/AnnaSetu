@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router';
-import { AccountPage, DonorSignUpPage, RequireAuth, SignInPage, WelcomePage } from '../features/accounts-roles';
+import { AccountPage, DonorSignUpPage, RoleSetupPage, RequireAuth, SignInPage, WelcomePage } from '../features/accounts-roles';
 import { ImpactDashboardPage } from '../features/impact-dashboard';
 import { JobsPage } from '../features/jobs-tracking';
 import { OfferInboxPage } from '../features/matching-offers';
@@ -23,6 +23,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: 'welcome', element: <WelcomePage /> },
           { path: 'welcome/donor', element: <DonorSignUpPage /> },
+          { path: 'roles/:role/:scopeId/setup', element: <RoleSetupPage /> },
           { path: 'list', element: <SpeakToListPage /> },
           { path: 'list/:listingId', element: <DraftReviewPage /> },
           { path: 'offers', element: <OfferInboxPage /> },

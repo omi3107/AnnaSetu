@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
+import { RoleSwitcher } from '../../features/accounts-roles';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { NavLinks } from './NavLinks';
 
@@ -15,6 +16,7 @@ export function DesktopShell() {
       <div className="shell__main">
         <header className="page-header">
           <span className="tagline">{t('app.tagline')}</span>
+          <RoleSwitcher />
           <LanguageSwitch />
         </header>
         <main className="shell__content">

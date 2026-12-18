@@ -4,13 +4,14 @@ import { useNavigate } from 'react-router';
 import { isLanguage, type Language } from '../../i18n';
 import { ValidationError } from '../../lib/api';
 import { useAuth } from './AuthContext';
+import { AvailabilityToggle } from './AvailabilityToggle';
 import './auth.css';
 
 /** Profile: name, phone, language; roles held; sign out (spec "Profile and settings"). */
 export function AccountPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { me, updateMe, signOut } = useAuth();
+  const { me, activeRole, updateMe, signOut } = useAuth();
   const [name, setName] = useState(me?.name ?? '');
   const [phone, setPhone] = useState(me?.phone ?? '');
   const [language, setLanguage] = useState<Language>(me?.preferredLanguage ?? 'en');
@@ -34,6 +35,7 @@ export function AccountPage() {
   return (
     <section>
       <h1>{t('pages.account.title')}</h1>
+      {activeRole?.role === 'VOLUNTEER' && <AvailabilityToggle />}
       <form onSubmit={save} className="auth-card" noValidate>
         <p className="auth-muted">{me?.email}</p>
         <label className="auth-field">

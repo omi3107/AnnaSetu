@@ -347,5 +347,31 @@
     },
     "newTerms": "The terms have changed. Accept them to confirm this listing.",
     "dragPin": "Drag the pin to your exact pickup spot"
+  },
+  "switcher": {
+    "noRole": "No role",
+    "suspended": "suspended",
+    "finishSetup": "finish setup"
+  },
+  "setup": {
+    "title": "Set up: {{role}}",
+    "vehicle": "Vehicle",
+    "vehicles": {
+      "SCOOTER": "Scooter or bike",
+      "CAR": "Car"
+    },
+    "plates": "Plates you can usually carry",
+    "finish": "Finish setup",
+    "trainingTitle": "Food hygiene: key rules",
+    "rules": {
+      "hands": "Wash hands before handling food.",
+      "covered": "Keep food covered and containers closed.",
+      "hotCold": "Keep hot food hot and cold food cold; go straight to the Site.",
+      "noOpen": "Never open, mix or repack food.",
+      "report": "If food looks or smells off, say so in the app."
+    },
+    "readIt": "I've read this",
+    "failed": "Couldn't save. Try again.",
+    "available": "I'm available for deliveries"
   }
 }
