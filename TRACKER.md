@@ -7,15 +7,15 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | Feature | Done | Total |
 |---|---|---|
 | foundation | 5 | 5 |
-| food-safety | 3 | 6 |
-| speak-to-list | 0 | 7 |
-| accounts-roles | 0 | 7 |
+| food-safety | 5 | 6 |
+| speak-to-list | 2 | 7 |
+| accounts-roles | 2 | 7 |
 | matching-offers | 0 | 7 |
 | jobs-tracking | 0 | 10 |
 | notifications | 0 | 6 |
 | site-ops | 0 | 6 |
 | impact-dashboard | 0 | 7 |
-| **All Built** | **8** | **61** |
+| **All Built** | **14** | **61** |
 
 ## Progress so far
 
@@ -24,11 +24,14 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - Tests on `main`: backend 128, infra 29, frontend 59 pass; ruff clean; `cdk synth` and `npm run build` pass.
 - food-safety on `feat/food-safety` (not merged): 01, 05, 06 done; 02–04 partly done, route wiring waits for speak-to-list 02 + accounts-roles 02 (see ticket comments). Adds `services/` layer (ADR 0003) and D94.
 - Tests on `feat/food-safety`: backend 224, infra 33, frontend 87 pass; ruff clean; `cdk synth` and `npm run build` pass.
+- 2026-12-18 on `main` (not pushed): accounts-roles 01–02 (permissions table, email-code sign-in with Cognito Essentials, `/me`, active role, D95), speak-to-list 01–02 (intake rules, draft API + uploads, "Fill in myself" review form, D96), food-safety 02/03/06 route parts (preview on `PATCH`, confirm with `422` problems, label route).
+- Tests on `main`: backend 531, infra 40, frontend 123 pass; ruff clean; `cdk synth` (now with `Auth` stack) and `npm run build` pass.
 - Nothing deployed to AWS yet (needs user OK).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 
 ## Next
 
+- Next in sequence: accounts-roles 03 → 07, then speak-to-list 03 → 06 (07 is a manual check).
 - One session per spec, batch size set by the user. Unblocked now: the pure domain tickets (food-safety 01, speak-to-list 01, accounts-roles 01, matching-offers 01–02 after site-ops 01, site-ops 01, notifications 01, jobs-tracking 01 after matching-offers 02, impact-dashboard 01).
 
 ## foundation
@@ -46,8 +49,8 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | Ticket | Status | Blocked by |
 |---|---|---|
 | 01: Safety Rules v1 and assess | done | foundation 01 |
-| 02: Preview Verdict on a draft | partly done (route left) | 01; foundation 02, 03, 04; speak-to-list 02; accounts-roles 02 |
-| 03: Confirm Listing with Decision | partly done (route, validate_for_confirm left) | 02 |
+| 02: Preview Verdict on a draft | done | 01; foundation 02, 03, 04; speak-to-list 02; accounts-roles 02 |
+| 03: Confirm Listing with Decision | done | 02 |
 | 04: Spoilage Clock and alerts | partly done (cancel on withdraw/close left) | 03 |
 | 05: Reassessment at pickup | done | 01, 04 |
 | 06: FSSAI Label view and print | done | 03 |
@@ -56,8 +59,8 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 
 | Ticket | Status | Blocked by |
 |---|---|---|
-| 01: Intake rules | ready-for-agent | foundation 01 |
-| 02: Typed-form draft (Fill in myself) | ready-for-agent | 01; foundation 02, 03, 04; accounts-roles 02 |
+| 01: Intake rules | done | foundation 01 |
+| 02: Typed-form draft (Fill in myself) | done | 01; foundation 02, 03, 04; accounts-roles 02 |
 | 03: Typed Turn: AI fills the form | ready-for-agent | 02; foundation 05 |
 | 04: Follow-up Questions with voice | ready-for-agent | 03 |
 | 05: Voice capture and transcription | ready-for-agent | 03 |
@@ -68,8 +71,8 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 
 | Ticket | Status | Blocked by |
 |---|---|---|
-| 01: Role access and onboarding rules | ready-for-agent | foundation 01 |
-| 02: Email-code sign-in and active role | ready-for-agent | 01; foundation 02, 03 |
+| 01: Role access and onboarding rules | done | foundation 01 |
+| 02: Email-code sign-in and active role | done | 01; foundation 02, 03 |
 | 03: Donor sign-up | ready-for-agent | 02 |
 | 04: Role switcher and first-time role details | ready-for-agent | 02 |
 | 05: Volunteer setup and training stub | ready-for-agent | 04 |
