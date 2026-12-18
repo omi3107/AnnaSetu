@@ -8,6 +8,9 @@ export interface RoleMembership {
   scopeId: string | null;
   status: MembershipStatus;
   onboardedAt: string | null;
+  /** Set when this role's Donor or Organization is suspended (D91). */
+  suspended?: boolean;
+  statusReason?: string | null;
 }
 
 /** `GET /me` (api.md §2). */

@@ -373,5 +373,27 @@
     "readIt": "I've read this",
     "failed": "Couldn't save. Try again.",
     "available": "I'm available for deliveries"
+  },
+  "admin": {
+    "title": "Donors and Organizations",
+    "donors": "Donors",
+    "orgs": "Organizations",
+    "filter": "Status",
+    "all": "All",
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "PENDING": "Pending",
+      "VERIFIED": "Verified"
+    },
+    "empty": "Nothing here.",
+    "failed": "Couldn't load or save. Try again.",
+    "change": "Change status",
+    "newStatus": "New status",
+    "reason": "Reason (needed to suspend)",
+    "cancel": "Cancel",
+    "save": "Save",
+    "suspendedBanner": "This role is suspended. You can finish running jobs but can't start new ones.",
+    "reasonLabel": "Reason"
   }
 }

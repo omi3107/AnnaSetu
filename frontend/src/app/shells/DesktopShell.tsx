@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
-import { RoleSwitcher } from '../../features/accounts-roles';
+import { RoleSwitcher, SuspendedBanner } from '../../features/accounts-roles';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { NavLinks } from './NavLinks';
 
@@ -20,6 +20,7 @@ export function DesktopShell() {
           <LanguageSwitch />
         </header>
         <main className="shell__content">
+          <SuspendedBanner />
           <Outlet />
         </main>
       </div>
