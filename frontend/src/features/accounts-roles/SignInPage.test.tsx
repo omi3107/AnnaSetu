@@ -9,6 +9,12 @@ beforeEach(async () => {
   await changeLanguage('en');
 });
 
+/** The fake auth stays signed out, so RequireAuth bounces back; `from` keeps where sign-in sent us. */
+function landedOn(router: { state: { location: { pathname: string; state: unknown } } }) {
+  const { pathname, state } = router.state.location;
+  return (state as { from?: string } | null)?.from ?? pathname;
+}
+
 function signedOut(cognito = fakeCognito(), me = makeMe()) {
   return fakeAuth({ status: 'signedOut', me: null, cognito, completeSignIn: vi.fn(async () => me) });
 }
@@ -45,7 +51,7 @@ it('new email → code → "choose" screen with no roles (criterion 1)', async (
   await user.type(screen.getByLabelText('6-digit code'), '123456');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(auth.completeSignIn).toHaveBeenCalled();
-  await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
+  await waitFor(() => expect(landedOn(router)).toBe('/welcome'));
 });
 
 it('a user with a role lands on home', async () => {
@@ -54,7 +60,7 @@ it('a user with a role lands on home', async () => {
   await enterEmail(user, 'rajesh@x.in');
   await user.type(await screen.findByLabelText('6-digit code'), '123456');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  await waitFor(() => expect(landedOn(router)).toBe('/'));
 });
 
 it('3 wrong codes → error and resend; no session (criterion 2)', async () => {
