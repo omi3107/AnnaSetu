@@ -748,6 +748,17 @@ Made while building site-ops 01. Extends D92.
 - **"Before Safe-until − 30 min"** is strict: a Meal Service starting exactly then is not a target.
 - **Meal Service validation:** rejects overlaps (also across midnight), empty windows (start = end) and duplicate ids. Back-to-back windows (15:00 end, 15:00 start) are fine.
 
+### D102 · Matching build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Made while building matching-offers. Extends D21, D87, D92.
+- **Match Rules** in `config/match_rules_v1.json` (weights, radius, buffers, split limits, reply window); every Share stores the version.
+- **Diet filter:** a Dish fits a Site when the Dish's Diet is in the Site's accepted Diets list (a VEG-only Site lists `JAIN` too if it takes Jain food).
+- **Needs reheating** = any Dish (or the Listing default) is Chilled; such food goes only to Sites that can reheat.
+- **Radius** is checked on the route distance pickup → Site.
+- **Arrival exactly at Safe-until** is excluded; exactly at Safe-until − 30 min is Caution.
+- **Caution ranking:** all Caution Sites rank after all non-Caution Sites, then by Match Score, then Site id (ties stay deterministic).
+- **Scaling:** a factor equal across all candidates scales to 1 for each. Scores rounded to 4 decimals.
+- **Outside meal times:** Need is taken for the next Meal Service after arrival.
+
 ---
 
 ## Open questions
