@@ -344,3 +344,11 @@ def test_label_denied_to_people_not_on_the_listing(env, api_event):
         path_params={"id": lid},
     )
     assert status == 403 and out["error"]["code"] == "NOT_YOURS"
+
+
+def test_confirm_reject_without_reason_is_400_and_draft_stays(env, api_event):
+    lid, _ = ready_listing(api_event)
+    status, out = confirm(api_event, lid, {"decision": "REJECT"})
+    assert status == 400 and out["error"]["code"] == "REASON_REQUIRED"
+    _, again = call(listings_handler, api_event, "GET", "/listings/{id}", path_params={"id": lid})
+    assert again["listing"]["state"] == "DRAFT"
