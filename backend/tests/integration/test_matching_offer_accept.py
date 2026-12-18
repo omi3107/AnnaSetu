@@ -4,27 +4,11 @@ from datetime import timedelta
 
 import pytest
 
-from annasetu.adapters.dynamo_codec import from_item, to_attr
+from annasetu.adapters.dynamo_codec import to_attr
 from annasetu.domain.audit import Actor
 from annasetu.domain.permissions import Membership
 from annasetu.services.errors import ServiceError
 from annasetu.services.matching import accept_share, list_offers, start_matching
-
-NOW = None  # set from the world
-
-
-@pytest.fixture
-def audit_log(ddb, audit_table):
-    def _read():
-        items = ddb.scan(TableName=audit_table)["Items"]
-        return [from_item(i) for i in items]
-
-    return _read
-
-
-@pytest.fixture
-def events(drain, domain_bus):
-    return lambda: [b["detail"] for b in drain(domain_bus["capture_url"])]
 
 
 def incharge(site_id):

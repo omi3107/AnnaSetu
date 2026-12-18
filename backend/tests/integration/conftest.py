@@ -397,3 +397,16 @@ def world(ddb, core_table, uow):
     w = MatchingWorld(ddb, core_table, uow)
     w.org()
     return w
+
+
+@pytest.fixture
+def audit_log(ddb, audit_table):
+    """Every Audit entry (scan: tests only)."""
+    from annasetu.adapters.dynamo_codec import from_item
+
+    return lambda: [from_item(i) for i in ddb.scan(TableName=audit_table)["Items"]]
+
+
+@pytest.fixture
+def events(drain, domain_bus):
+    return lambda: [b["detail"] for b in drain(domain_bus["capture_url"])]

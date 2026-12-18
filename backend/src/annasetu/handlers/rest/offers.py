@@ -1,6 +1,6 @@
 """Offers for the Site In-charge (api.md §5).
 
-`GET /sites/{siteId}/offers?state=`, `POST /shares/{id}/accept`.
+`GET /sites/{siteId}/offers?state=`, `POST /shares/{id}/accept|reject|cancel`.
 """
 
 from annasetu.adapters import wiring
@@ -69,6 +69,18 @@ def handler(event: Event) -> Response:
                 now=utc_now(),
             )
             out = {"share": result.share, "remainder": result.remainder}
+        case ("/shares/{id}/reject", "POST") | ("/shares/{id}/cancel", "POST"):
+            rejecting = route[0].endswith("reject")
+            use_case = matching.reject_share if rejecting else matching.cancel_share
+            out = use_case(
+                ports(),
+                path_param(event, "id"),
+                user_id=user_id,
+                membership=membership,
+                actor=actor,
+                reason=json_body(event).get("reason"),
+                now=utc_now(),
+            )
         case _:
             raise ServiceError(404, "NOT_FOUND", "No such route")
     return respond(200, out)
