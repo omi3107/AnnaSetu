@@ -274,7 +274,7 @@ NGOs don't publish volunteer lists in any official registry (assumption, not ver
 - AWS: Step Functions (one flow per job), EventBridge Scheduler, SNS, Polly, DynamoDB.
 
 ### D35 · Channels: in-app + email — Decided · Tier: Built
-SMS (needs DLT) and WhatsApp (needs Business API) later.
+SMS (needs DLT) and WhatsApp (needs Business API) later. Web Push added by D90.
 
 ### D36 · Cross-org re-match — Decided · Tier: Designed
 Allowed, but must pass the same constraints as matching: Spoilage Clock, radius limit (D23), filters (D21).
@@ -643,6 +643,13 @@ Details in `docs/specs/jobs-tracking.md`. Extends D20, D25, D27, D39, D74, D75, 
 - **Split Proof:** the first Volunteer at a Listing with an Indivisible Dish and 2+ Shares cannot mark Picked Up without the photo. A record step, not a safety block. Camera failure → "Can't take photo" + Reason, Org Admin notified.
 - **Site Outcome:** recorded after Delivery, not on the same screen. Reminders at Safe-until and 09:00 IST next day. Never given → "not recorded" in the funnel (D53), never counted as Served.
 - **Our defaults (low-risk, changeable):** Volunteer re-alert every 5 min (or 15% of time left if shorter) until the Share is fully claimed; Org Admin step stays Designed (D34) · Hand-over not confirmed → one reminder to the Site In-charge after 10 min (Built), rest of the ladder Designed · Delivery is the Site In-charge's Decision (Expired food needs "I accept" + Reason) · rejected-at-pickup Plates are not replanned (food stays with the Donor) · demo simulator moves seeded Volunteers along Amazon Location routes through the same positions API (D39).
+
+### D90 · Notification channels and rules — Decided · Tier: Built
+Details in `docs/specs/notifications.md`. Extends D34, D35, D61, D81.
+- **In-app** (inbox + WebSocket) gets every notification.
+- **Action-needed alerts** also go by **email** and **Web Push**: new Offer + reminder · Share needs Volunteers (first alert per Share) · Spoilage Clock 15 min and passed, to the current holder · Hand-over not confirmed · matching exhausted (Donor) · Unsafe/Expired food accepted (Platform Admin) · Split Proof camera failure (Org Admin). Status updates stay in-app.
+- **Web Push** (VAPID, `pywebpush` library, no AWS service): Android Chrome; iPhone only when the PWA is installed. User approved installing `pywebpush`. VAPID private key in AWS Secrets Manager.
+- **Preferences:** per user, email on/off and push on/off. Action-needed alerts always appear in-app. Language = the user's app language. Quiet hours, per-event settings: Designed.
 
 ---
 
