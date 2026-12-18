@@ -145,3 +145,12 @@ def terms():
     from annasetu.config.loader import load_config
 
     return load_config("terms")
+
+
+@functools.cache
+def places():
+    """Amazon Location when `PLACE_INDEX` is set (deployed); else the fake (local)."""
+    from annasetu.adapters.places import FakePlaces, LocationPlaces
+
+    index = os.environ.get("PLACE_INDEX")
+    return LocationPlaces(client("location"), index=index) if index else FakePlaces()
