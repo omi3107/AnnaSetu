@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Labels: tier:built, matching-offers
-Decisions: D9, D10, D11, D21, D22, D23, D24, D34, D61, D74, D75, D82, D84, D87
+Decisions: D9, D10, D11, D21, D22, D23, D24, D34, D61, D74, D75, D82, D84, D87, D88
 Related docs: `docs/flow.md` §3.3, §5 · `docs/architecture.md` §4.5 · `docs/api.md` §5–6 · `docs/data-model.md` · `docs/specs/food-safety.md`
 
 ## Problem Statement
@@ -11,7 +11,7 @@ A Donor has 300 Plates of good food and a ticking Spoilage Clock. Dozens of nigh
 
 ## Solution
 
-When a Listing is confirmed, matching filters Verified Sites (Diet, reheating, reachable before Safe-until), ranks them with a deterministic **Match Score**, and plans up to three **Shares** from each Site's **Need**. Each Share goes as an **Offer** to one Site, with Dishes, Plates, Verdict, Spoilage Clock, Expected Arrival and a **Match Reason** ("3.2 km, 80 waiting, 2 h to spare"). The Site In-charge accepts (all or fewer Plates) or rejects with a Reason within a **Reply Window** that shrinks as time runs low. Reject, timeout or partial accept send the remaining Plates back to matching. When no Site is left, the Donor chooses to keep trying or discard. On accept, Jobs are created for Volunteers (`jobs-tracking` spec takes over).
+When a Listing is confirmed, matching filters Verified Sites (Diet, reheating, reachable before Safe-until), ranks them with a deterministic **Match Score**, and plans up to three **Shares** from each Site's **Need**. Each Share goes as an **Offer** to one Site, with Dishes, Plates, Verdict, Spoilage Clock, Expected Arrival and a **Match Reason** ("3.2 km, 80 waiting, 2 h to spare"). The Site In-charge accepts (all or fewer Plates) or rejects with a Reason within a **Reply Window** that shrinks as time runs low. Reject, timeout or partial accept send the remaining Plates back to matching. When no Site is left, the Donor chooses to keep trying or discard. On accept, Volunteers are alerted to Claim the Plates (`jobs-tracking` spec takes over).
 
 No AI in ranking: the formula is in config and fully testable.
 
@@ -26,7 +26,7 @@ No AI in ranking: the formula is in config and fully testable.
 | No reachable Site → Donor keep trying / discard | Built |
 | Top-up Offer for small remainders | Built |
 | Headcount entry + 18:00 reminder | Built (screen in `site-ops` spec) |
-| Job creation on accept (count of Volunteers) | Built (assignment in `jobs-tracking`) |
+| Volunteer alerts on accept | Built (Claims in `jobs-tracking`, D88) |
 | Reliability in score | Stubbed (fixed, weight 0) |
 | Org Admin accepts on behalf (D78), cross-org re-match (D36), learned weights, geohash at scale | Designed |
 
@@ -98,7 +98,7 @@ No AI in ranking: the formula is in config and fully testable.
 - **Share workflow** (Step Functions Standard, one per Share): send Offer → wait for callback token or Reply Window timeout, with a reminder at half → accept: create Jobs, emit `ShareAccepted` · reject / timeout: emit event, call replan · partial accept: emit `ShareAccepted`, replan the rest.
 - **Replan handler**: reloads the Listing, computes Plates still unplaced, excludes Sites that rejected or timed out on this Listing, runs `candidates → score → plan_shares`, starts new workflows. Empty → `MATCHING_EXHAUSTED` to the Donor.
 - **Accept handler**: conditional write `state = OFFERED AND version = n`; in the same transaction writes the Audit entry; validates `plates ≤ offered`, Decision rules (`food-safety`).
-- **Job creation on accept**: Jobs = ceil(Plates ÷ capacity of the Org's typical vehicle: scooter 40, car 120 Plates, config); state Finding Volunteer.
+- **On accept**: no Jobs yet; the Share's Plates become unclaimed and `ShareAccepted` triggers Volunteer alerts. Volunteers Claim Plates (D88, `jobs-tracking` spec).
 - **Expected Arrival recompute** (used by `jobs-tracking`): on assignment and at most every 2 min from location updates; crossing Safe-until − 30 min emits a Caution `ClockAlert`-style notice once.
 
 ### Config (`match_rules` file, versioned)
@@ -163,7 +163,7 @@ Visual design follows the design document when it arrives; this is the content a
 12. **Given** a Site rejected a Listing's Share, **then** no later Share of that Listing goes to that Site.
 13. **Given** no candidate Site remains, **then** the Donor gets Keep trying / Discard; Discard needs a Reason and moves those Plates to discarded.
 14. **Given** the Donor withdraws, **then** all Offered Shares become Withdrawn, Sites see "Donor withdrew", and no Job is created.
-15. **Given** an accepted Share of 150 Plates and scooter capacity 40, **then** 4 Jobs are created in Finding Volunteer.
+15. **Given** an accepted Share of 150 Plates, **then** no Job exists yet, 150 Plates are unclaimed, and Available Volunteers of the Site's Organization are alerted (D88).
 16. **Given** the same inputs and config, **then** the plan and scores are identical every run.
 17. Every Offer, Decision, timeout and replan is in the Audit Log with Match Score factors and config version.
 
@@ -184,6 +184,6 @@ Visual design follows the design document when it arrives; this is the content a
 
 ## Further Notes
 
-- **Assumptions:** capacity per vehicle (scooter 40, car 120 Plates) and pickup estimate 15 min are our guesses, in config. Amazon Location scooter routing in Delhi still to verify.
+- **Assumptions:** pickup estimate 15 min is our guess, in config. Amazon Location scooter routing in Delhi still to verify.
 - **Risk:** estimated Need (capacity × 0.7) may over-send to a Site that is actually full; Site In-charge can accept fewer Plates.
 - **Suggested ticket slices:** `candidates` + filter · `score` + Match Reason · `plan_shares` (Need, Diet, ratio, Indivisible, limits) · Share lifecycle + `listing_state` · travel adapter · Share workflow + reminder + timeout · accept / reject / cancel handlers · replan + exhausted + Donor choice · withdraw / reduce Plates · Offer inbox UI · Donor progress UI.
