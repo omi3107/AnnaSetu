@@ -72,7 +72,7 @@ def validate_donor_signup(s: DonorSignUp, types: DonorTypes, current_terms: str)
         errors += _licence_errors(rule, s.fssai_number, s.licensed_caterer)
     if not (s.business_name or "").strip():
         errors.append(Field("businessName", "REQUIRED"))
-    errors += _address_errors(s.pickup_address)
+    errors += address_errors(s.pickup_address)
     if s.terms_version != current_terms:
         errors.append(Field("termsVersion", "TERMS_NOT_CURRENT"))
     return errors
@@ -100,7 +100,7 @@ def caterer_errors(caterer: Mapping[str, Any], prefix: str = "licensedCaterer") 
     return errors
 
 
-def _address_errors(address: Mapping[str, Any] | None) -> list[Field]:
+def address_errors(address: Mapping[str, Any] | None) -> list[Field]:
     if not address or not all(
         address.get(k) not in (None, "") for k in ("text", "lat", "lng", "area", "city")
     ):
