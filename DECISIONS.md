@@ -606,6 +606,14 @@ Details in `docs/specs/food-safety.md`. Fills the D7 gaps; numbers stay data in 
 - **Reassessment at pickup:** a Volunteer's Holding State re-runs the rules; Safe-until can only get earlier, never later. Applies to the whole Listing (same batch, conservative). Clock alerts reschedule; everyone on the Listing is notified. Reheating at the Site never extends it (Designed later).
 - **Verdict is a snapshot** at confirm and at each reassessment; time passing is shown by the Spoilage Clock and the Expired flag, not by changing the Verdict.
 
+### D86 · Speak-to-List rules — Decided · Tier: Built
+Details in `docs/specs/speak-to-list.md`. Extends D26, D28, D30, D32.
+- **Follow-up Questions:** up to 3 rounds, only for missing or vague key fields (Dishes, quantity, Cooked Time, Holding State). One short question per round (may cover 2 fields). After 3 rounds or "Skip", the form opens with gaps marked and worst case assumed (D85). Fields under 70% confidence are highlighted in the form, not asked.
+- **Plates:** 1 Plate ≈ 400 g; kg ÷ 0.4 and litres ÷ 0.4, rounded down (config). Vague units (handi, degh, tray) → Follow-up "about how many people can it feed?". Original quantity kept for estimated kg (D73). Donor can always edit Plates.
+- **Reply language:** matches how the Donor spoke (Hindi/Hinglish → Hindi text + Hindi Polly voice; English → English). Falls back to the app language. Text is always shown with the audio.
+- **Pickup window:** address prefilled from the Donor profile; window starts now, ends at +60 min or Safe-until if earlier. Editable; AI fills it if said.
+- **Our defaults (low-risk, changeable):** recording max 2 min · 1–5 photos · typing is the same pipeline without Transcribe · "Fill in myself" form always available if AI fails · drafts auto-save, expire after 24 h · caterer licence (D15, D70) is per Listing, prefilled from profile, format check only · Polly audio autoplays once, with replay and mute.
+
 ---
 
 ## Open questions
