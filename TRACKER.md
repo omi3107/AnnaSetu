@@ -8,14 +8,14 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 |---|---|---|
 | foundation | 5 | 5 |
 | food-safety | 5 | 6 |
-| speak-to-list | 2 | 7 |
+| speak-to-list | 6 | 7 |
 | accounts-roles | 6 | 7 |
 | matching-offers | 0 | 7 |
 | jobs-tracking | 0 | 10 |
 | notifications | 0 | 6 |
 | site-ops | 0 | 6 |
 | impact-dashboard | 0 | 7 |
-| **All Built** | **18** | **61** |
+| **All Built** | **22** | **61** |
 
 ## Progress so far
 
@@ -27,13 +27,14 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - 2026-12-18 on `main` (not pushed): accounts-roles 01–02 (permissions table, email-code sign-in with Cognito Essentials, `/me`, active role, D95), speak-to-list 01–02 (intake rules, draft API + uploads, "Fill in myself" review form, D96), food-safety 02/03/06 route parts (preview on `PATCH`, confirm with `422` problems, label route).
 - 2026-12-18: accounts-roles 03 Donor sign-up, terms gate, address search (D97), map pin (MapLibre).
 - 2026-12-18: accounts-roles 04–06 done (role switcher, invited-role setup, Volunteer settings + training, Platform Admin status lists, D98); 07 seed loader built (6 real DUSIB Sites); `maplibre-gl` added.
-- Tests on `main`: backend 576, infra 44, frontend 140 pass; ruff clean; `cdk synth` (now with `Auth` stack) and `npm run build` pass.
+- 2026-12-18: speak-to-list 03–06 done with fakes (typed + voice Turns, Bedrock extraction with fallback, Follow-ups with Polly, Transcribe worker, transcripts in Audit Log, D99).
+- Tests on `main`: backend 602, infra 45, frontend 147 pass; ruff clean; `cdk synth` and `npm run build` pass.
 - Nothing deployed to AWS yet (needs user OK).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 
 ## Next
 
-- Next in sequence: speak-to-list 03 → 06 (07 is a manual check). accounts-roles 07 waits only for a real sign-in check after deploy., then speak-to-list 03 → 06 (07 is a manual check).
+- Next: matching-offers (needs site-ops 01). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
 - One session per spec, batch size set by the user. Unblocked now: the pure domain tickets (food-safety 01, speak-to-list 01, accounts-roles 01, matching-offers 01–02 after site-ops 01, site-ops 01, notifications 01, jobs-tracking 01 after matching-offers 02, impact-dashboard 01).
 
 ## foundation
@@ -63,10 +64,10 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 |---|---|---|
 | 01: Intake rules | done | foundation 01 |
 | 02: Typed-form draft (Fill in myself) | done | 01; foundation 02, 03, 04; accounts-roles 02 |
-| 03: Typed Turn: AI fills the form | ready-for-agent | 02; foundation 05 |
-| 04: Follow-up Questions with voice | ready-for-agent | 03 |
-| 05: Voice capture and transcription | ready-for-agent | 03 |
-| 06: Audio expiry and transcript in Audit Log | ready-for-agent | 05; food-safety 03 |
+| 03: Typed Turn: AI fills the form | done | 02; foundation 05 |
+| 04: Follow-up Questions with voice | done | 03 |
+| 05: Voice capture and transcription | done | 03 |
+| 06: Audio expiry and transcript in Audit Log | done | 05; food-safety 03 |
 | 07: Hinglish extraction quality check | ready-for-human | 05 |
 
 ## accounts-roles
