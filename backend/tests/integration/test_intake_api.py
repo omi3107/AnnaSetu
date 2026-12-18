@@ -294,3 +294,22 @@ def test_audio_upload_rejects_other_types(ai, api_event):
         body={"kind": "AUDIO", "listingId": lid, "contentType": "video/mp4"},
     )
     assert status == 400
+
+
+def test_confirm_writes_transcripts_to_audit_log(ai, api_event, ddb, audit_table):
+    lid = draft(api_event)
+    say(api_event, ai, lid, CRITERION_1)
+    patch(api_event, lid, {"servedOrDisplayed": False})
+    status, out = call(
+        listings_handler,
+        api_event,
+        "POST",
+        "/listings/{id}/confirm",
+        body={"decision": "ACCEPT"},
+        path_params={"id": lid},
+    )
+    assert status == 200, out
+    items = ddb.scan(TableName=audit_table)["Items"]
+    recorded = [i for i in items if i["action"]["S"] == "TRANSCRIPT_RECORDED"]
+    assert len(recorded) == 1
+    assert CRITERION_1 in json.dumps(recorded[0])

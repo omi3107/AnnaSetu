@@ -593,6 +593,11 @@ def confirm(
         reason=body.get("reason"),
         now=now,
         rules=rules,
+        transcripts=[
+            {"at": t["at"], "transcript": t["transcript"]}
+            for t in (record.meta.get("intake") or {}).get("turns") or []
+            if t.get("transcript")
+        ],
         extra_changes=(
             [
                 Create(

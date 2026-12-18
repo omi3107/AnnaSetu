@@ -140,6 +140,7 @@ def confirm_listing(
     now: datetime,
     rules: SafetyRules,
     extra_changes: Sequence[Create] = (),
+    transcripts: Sequence[Mapping[str, Any]] = (),
 ) -> ConfirmResult:
     """Draft → Open with the Verdict snapshot, Decision and clock alerts (criteria 11, 12, 14).
 
@@ -221,7 +222,23 @@ def confirm_listing(
             ),
             *extra_changes,  # e.g. the Idempotency-Key record, in the same transaction
         ],
-        audit=[verdict_set, made.audit],
+        audit=[verdict_set, made.audit]
+        + (
+            [
+                AuditEntry.create(
+                    listing_id=listing_id,
+                    entity="LISTING",
+                    entity_id=listing_id,
+                    action="TRANSCRIPT_RECORDED",
+                    actor=actor,
+                    rules_version=None,
+                    snapshot={"turns": list(transcripts)},
+                    now=now,
+                )
+            ]
+            if transcripts
+            else []
+        ),
         events=[made.event, confirmed],
     )
     _schedule(scheduler, listing_id, alerts, a.safe_until)
