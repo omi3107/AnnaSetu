@@ -28,7 +28,8 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - 2026-12-18: accounts-roles 03 Donor sign-up, terms gate, address search (D97), map pin (MapLibre).
 - 2026-12-18: accounts-roles 04–06 done (role switcher, invited-role setup, Volunteer settings + training, Platform Admin status lists, D98); 07 seed loader built (6 real DUSIB Sites); `maplibre-gl` added.
 - 2026-12-18: speak-to-list 03–06 done with fakes (typed + voice Turns, Bedrock extraction with fallback, Follow-ups with Polly, Transcribe worker, transcripts in Audit Log, D99).
-- Tests on `main`: backend 602, infra 45, frontend 147 pass; ruff clean; `cdk synth` and `npm run build` pass.
+- 2026-12-18: D100 (5 AI-written Follow-up rounds, unsure fields asked once), capture-screen photos, sound meter, upload Cancel; code-review gaps fixed; README credits DUSIB; `main` pushed to GitHub.
+- Tests on `main`: backend 615, infra 45, frontend 150 pass; ruff clean; `cdk synth` and `npm run build` pass.
 - Nothing deployed to AWS yet (needs user OK).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 
