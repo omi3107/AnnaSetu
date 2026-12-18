@@ -36,3 +36,6 @@ coverage/
 cdk.out/
 .cdk.staging/
 cdk.context.json
+
+# Demo seed emails (real inboxes)
+data/seed/emails.local.json

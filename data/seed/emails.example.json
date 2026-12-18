@@ -1,0 +1,8 @@
+{
+  "_comment": "Copy to emails.local.json (git-ignored) and put real inboxes you control; one per demo user key. Plus-addressing works: you+donor1@gmail.com.",
+  "admin1": "you+admin1@example.com",
+  "donor1": "you+donor1@example.com",
+  "orgadmin1": "you+orgadmin1@example.com",
+  "site1": "you+site1@example.com",
+  "vol-A1-1": "you+vol-a1-1@example.com"
+}
