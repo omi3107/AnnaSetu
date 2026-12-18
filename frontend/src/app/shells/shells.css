@@ -1,0 +1,111 @@
+/* Both shells. Every value comes from a design token (src/design/tokens.ts). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.brand {
+  font-size: var(--as-font-size-lg);
+  font-weight: var(--as-font-weight-bold);
+  color: var(--as-color-primary);
+}
+
+.shell__content {
+  padding: var(--as-space-md);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--as-size-touch-target);
+  padding: 0 var(--as-space-md);
+  border-radius: var(--as-radius-full);
+  color: var(--as-color-on-surface-muted);
+  font-weight: var(--as-font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-link.active {
+  background: var(--as-color-primary-container);
+  color: var(--as-color-on-primary-container);
+}
+
+/* Mobile: Material 3 top app bar + navigation bar */
+.shell--mobile {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.top-app-bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-sm);
+  min-height: var(--as-size-top-bar);
+  padding: 0 var(--as-space-md);
+  padding-top: env(safe-area-inset-top);
+  background: var(--as-color-surface-container);
+}
+
+.shell--mobile .shell__content {
+  flex: 1;
+}
+
+.navigation-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: var(--as-space-xs);
+  align-items: center;
+  min-height: var(--as-size-bottom-bar);
+  padding: var(--as-space-sm);
+  padding-bottom: calc(var(--as-space-sm) + env(safe-area-inset-bottom));
+  overflow-x: auto;
+  background: var(--as-color-surface-container);
+}
+
+/* Desktop: Untitled UI sidebar + page header */
+.shell--desktop {
+  display: grid;
+  grid-template-columns: var(--as-size-sidebar) 1fr;
+  min-height: 100%;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-lg);
+  padding: var(--as-space-lg) var(--as-space-md);
+  border-right: 1px solid var(--as-color-outline);
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-xs);
+}
+
+.sidebar .nav-link {
+  border-radius: var(--as-radius-md);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--as-space-md) var(--as-space-xl);
+  border-bottom: 1px solid var(--as-color-outline);
+  color: var(--as-color-on-surface-muted);
+}
+
+.shell--desktop .shell__content {
+  padding: var(--as-space-xl);
+}
