@@ -740,6 +740,14 @@ Changes D86 and D99.
 - **Capture screen** also gets photo slots (1–5), a sound-level meter while recording, and Cancel during upload.
 - **Confirm once:** an unsure field is asked at most once; after that it stays flagged only. Extraction also reads per-Dish allergens and "pickup till 11" (window end, next such time in IST). A Skip during processing wins: late results fill fields but keep REVIEW.
 
+### D101 · Meal Service rules build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Made while building site-ops 01. Extends D92.
+- **Times are India time (IST)**; a window's end is exclusive (Dinner 19:00–01:00 ends at 01:00 sharp).
+- **"Next Meal Service day"** for the auto-resume of "Pause Offers" = the first Meal Service of the day after the current Meal Service day, where the current day is the date of the last Meal Service that has started (paused at 02:00 after Dinner of 18 Dec → resumes at Dinner of 19 Dec). A Site with no Meal Services resumes after 24 h.
+- **Estimated Need** rounds down (capacity 55 → 38). Headcount 0 is a real value, not missing.
+- **"Before Safe-until − 30 min"** is strict: a Meal Service starting exactly then is not a target.
+- **Meal Service validation:** rejects overlaps (also across midnight), empty windows (start = end) and duplicate ids. Back-to-back windows (15:00 end, 15:00 start) are fine.
+
 ---
 
 ## Open questions
