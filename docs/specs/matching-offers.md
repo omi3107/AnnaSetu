@@ -2,12 +2,12 @@
 
 Status: ready-for-agent
 Labels: tier:built, matching-offers
-Decisions: D9, D10, D11, D21, D22, D23, D24, D34, D61, D74, D75, D82, D84, D87, D88
+Decisions: D3, D9, D10, D11, D21, D22, D23, D24, D34, D61, D74, D75, D82, D84, D87, D88, D92
 Related docs: `docs/flow.md` §3.3, §5 · `docs/architecture.md` §4.5 · `docs/api.md` §5–6 · `docs/data-model.md` · `docs/specs/food-safety.md`
 
 ## Problem Statement
 
-A Donor has 300 Plates of good food and a ticking Spoilage Clock. Dozens of night shelters in Delhi need food tonight, but the Donor doesn't know which ones, how many people each has, or which can be reached in time. Calling around takes too long, so food goes to whoever answers first, or to nobody. Big donations overwhelm one shelter while another nearby goes hungry. Shelters also need to know what they're getting and why it came to them, so they can say yes or no quickly.
+A Donor has 300 Plates of good food and a ticking Spoilage Clock. Dozens of night shelters and community kitchens in Delhi need food for their next meal, but the Donor doesn't know which ones, how many people each has, or which can be reached in time. Calling around takes too long, so food goes to whoever answers first, or to nobody. Big donations overwhelm one shelter while another nearby goes hungry. Shelters also need to know what they're getting and why it came to them, so they can say yes or no quickly.
 
 ## Solution
 
@@ -25,7 +25,7 @@ No AI in ranking: the formula is in config and fully testable.
 | Listing state from Shares; Donor withdraw / reduce Plates | Built |
 | No reachable Site → Donor keep trying / discard | Built |
 | Top-up Offer for small remainders | Built |
-| Headcount entry + 18:00 reminder | Built (screen in `site-ops` spec) |
+| Headcount entry + reminder 2 h before each Meal Service | Built (screen in `site-ops` spec, D92) |
 | Volunteer alerts on accept | Built (Claims in `jobs-tracking`, D88) |
 | Reliability in score | Stubbed (fixed, weight 0) |
 | Org Admin accepts on behalf (D78), cross-org re-match (D36), learned weights, geohash at scale | Designed |
@@ -49,7 +49,7 @@ No AI in ranking: the formula is in config and fully testable.
 7. As a Site In-charge, I want a Match Reason on each Offer, so that I understand why it came to us.
 8. As a Site In-charge, I want an Offer marked Caution when the food may arrive late for serving, so that I decide knowingly.
 9. As the team, I want the score formula and weights in config, so that tuning is a data edit and every result is reproducible.
-10. As a Site In-charge who forgot tonight's Headcount, I want matching to estimate our Need from capacity, so that we still get Offers, and a reminder at 18:00 to enter it.
+10. As a Site In-charge who forgot the Headcount for a Meal Service, I want matching to estimate our Need from capacity, so that we still get Offers, and a reminder 2 h before it starts (D92).
 
 ### Splitting
 11. As a Donor with 300 Plates, I want the food split across up to three Sites by Need, so that no Site gets more than it can serve.
@@ -88,7 +88,7 @@ No AI in ranking: the formula is in config and fully testable.
 
 ### Modules
 - **Matching domain module** (pure, no AWS):
-  - `candidates(listing, assessment, sites, travel, now, rules)` → Sites passing the filter (Verified, active, Diet allows at least one Dish, reheating if needed, arrival before Safe-until, within the current radius), each with Need (or estimated Need), expected arrival, Caution flag and score factors.
+  - `candidates(listing, assessment, sites, travel, now, rules)` → Sites passing the filter (Verified, active, not paused, Diet allows at least one Dish, reheating if needed, arrival before Safe-until, within the current radius), each with the target Meal Service and its Need (or estimated Need), expected arrival, Caution flag (late for serving, or outside meal times, D92) and score factors.
   - `score(candidates, rules)` → Match Score per Site (factors scaled 0–1 across candidates, weights from config) + Match Reason codes.
   - `plan_shares(listing, ranked, plates_to_place, rules)` → up to 3 Shares: Site, Plates, Dishes with amounts (divisible by Plate ratio, Indivisible to every Share, Diet-restricted Dishes only to allowed Sites), Caution flag. Applies min 20 / never split under 40 / remainder → Top-up or Donor decides.
   - `reply_window(now, safe_until, rules)` → min(10 min, 15 % of time left), floor 3 min.
@@ -102,7 +102,7 @@ No AI in ranking: the formula is in config and fully testable.
 - **Expected Arrival recompute** (used by `jobs-tracking`): on assignment and at most every 2 min from location updates; crossing Safe-until − 30 min emits a Caution `ClockAlert`-style notice once.
 
 ### Config (`match_rules` file, versioned)
-Weights (35/25/20/10/10/0) · start radius 10 km · serve buffer 30 min · pickup estimate 15 min · min Share 20 · never split under 40 · max Shares 3 · reply window 10 min / 15 % / floor 3 min · estimated Need factor 0.7 · fairness window 7 days · capacity per vehicle · Headcount reminder 18:00 IST.
+Weights (35/25/20/10/10/0) · start radius 10 km · serve buffer 30 min · pickup estimate 15 min · min Share 20 · never split under 40 · max Shares 3 · reply window 10 min / 15 % / floor 3 min · estimated Need factor 0.7 · fairness window 7 days · capacity per vehicle · Headcount reminder 2 h before each Meal Service.
 
 ### API (as `docs/api.md` §5)
 - `GET /sites/{siteId}/offers?state=OFFERED`, `POST /shares/{id}/accept` (Decision + optional `plates`), `/reject`, `/cancel`.
@@ -137,7 +137,7 @@ Visual design follows the design document when it arrives; this is the content a
 ### Site In-charge: Offer inbox and detail
 | State | Shows |
 |---|---|
-| Empty | "No Offers now" + tonight's Headcount (or prompt to enter it) |
+| Empty | "No Offers now" + next Meal Service's Headcount (or prompt to enter it) |
 | New Offer | Card with Plates, Dishes, Verdict badge, Spoilage Clock, Reply Window countdown |
 | Detail | Photos, Dishes + amounts, Verdict + Reasons, Safe-until, Expected Arrival, Match Reason, Caution note |
 | Accepting | Plates stepper (≤ offered), Decision sheet |
@@ -153,7 +153,7 @@ Visual design follows the design document when it arrives; this is the content a
 2. **Given** a Listing of 35 Plates, **then** exactly one Share is planned.
 3. **Given** a veg-only Site and Dishes dal, rice, chicken, **then** that Site's Share has no chicken; chicken is planned only to Sites allowing non-veg.
 4. **Given** an Indivisible kheer and Shares of 150 and 50, **then** both Shares include kheer at 75 % / 25 %.
-5. **Given** a Site with no Headcount tonight and capacity 100, **then** its Need is 70 − Plates received today, and the Match Reason says estimated.
+5. **Given** a Site with no Headcount for the target Meal Service and capacity 100, **then** its Need is 70 − Plates received for it, and the Match Reason says estimated.
 6. **Given** arrival after Safe-until − 30 min but before Safe-until, **then** the Site stays a candidate, marked Caution, ranked below equal non-Caution Sites.
 7. **Given** arrival after Safe-until, **then** the Site is excluded.
 8. **Given** Safe-until 40 min away, **then** the Reply Window is 6 min; given 10 min away, it is 3 min.

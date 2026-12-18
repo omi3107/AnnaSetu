@@ -90,7 +90,7 @@ All roles receive notifications: **Donor**, **Site In-charge**, **Volunteer**, *
 | Hand-over not confirmed (+10 min) | — | ✓ | — | — | — | ✓ |
 | `JobDelivered` | ✓ | — | ✓ | ✓ | — | — |
 | Site Outcome reminders | — | ✓ | — | — | — | in-app only |
-| Headcount reminder 18:00 | — | ✓ | — | — | — | in-app only |
+| Headcount reminder 2 h before each Meal Service (D92) | — | ✓ | — | — | — | in-app only |
 
 "On the Listing" = the Donor, the Site In-charges of its Shares, the Volunteers with Jobs on it, and those Sites' Org Admins. A Site In-charge or Volunteer only hears about their own Share or Job unless the row says otherwise.
 
