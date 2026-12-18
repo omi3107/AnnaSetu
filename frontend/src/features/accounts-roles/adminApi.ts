@@ -3,6 +3,11 @@ import { api, type ApiClient } from '../../lib/api';
 
 export type AdminKind = 'donors' | 'orgs';
 export type AdminStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING' | 'VERIFIED';
+/** Statuses an admin can set (api.md §12): an Organization never goes back to Pending. */
+export const SETTABLE: Record<AdminKind, AdminStatus[]> = {
+  donors: ['ACTIVE', 'SUSPENDED'],
+  orgs: ['VERIFIED', 'SUSPENDED'],
+};
 export const STATUSES: Record<AdminKind, AdminStatus[]> = {
   donors: ['ACTIVE', 'SUSPENDED'],
   orgs: ['PENDING', 'VERIFIED', 'SUSPENDED'],

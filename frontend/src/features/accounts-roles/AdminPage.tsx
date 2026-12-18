@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AdminApiContext, STATUSES, type AdminKind, type AdminRow, type AdminStatus } from './adminApi';
+import { AdminApiContext, SETTABLE, STATUSES, type AdminKind, type AdminRow, type AdminStatus } from './adminApi';
 import './auth.css';
 
 /** Platform Admin: Donors and Organizations by status; mark Verified / Suspended with a Reason (D14). */
@@ -84,7 +84,7 @@ export function AdminPage() {
                 type="button"
                 onClick={() => {
                   setEditing(r);
-                  setStatus(r.status);
+                  setStatus(SETTABLE[kind].includes(r.status) ? r.status : SETTABLE[kind][0]!);
                   setReason('');
                 }}
               >
@@ -99,7 +99,7 @@ export function AdminPage() {
           <label>
             {t('admin.newStatus')}
             <select value={status} onChange={(e) => setStatus(e.target.value as AdminStatus)}>
-              {STATUSES[kind].map((s) => (
+              {SETTABLE[kind].map((s) => (
                 <option key={s} value={s}>
                   {t(`admin.status.${s}`)}
                 </option>
