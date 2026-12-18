@@ -25,7 +25,7 @@ A physical place run by an Organization where food is served, such as a night sh
 _Avoid_: Shelter, kitchen, centre, location
 
 **Sensitive Site**:
-A Site serving women, families or children, whose exact address is hidden until a Volunteer accepts a Job to it.
+A Site serving women, families or children, whose exact address is hidden until a Volunteer Claims Plates going to it.
 _Avoid_: Private site, hidden site
 
 **Org Admin**:
@@ -194,12 +194,16 @@ _Avoid_: ETA (in UI copy), arrival time
 An Offer of a small leftover amount (under the minimum Share) to a Site that already accepted a Share of the same Listing.
 _Avoid_: Extra, bonus share
 
+**Claim**:
+A Volunteer taking a number of Plates from an accepted Share to carry. Each Claim creates one Job.
+_Avoid_: Booking, pick (as a noun)
+
 **Offer**:
 A proposal of a Share to one Site, waiting for the Site In-charge's Decision within the Reply Window.
 _Avoid_: Request, match, proposal
 
 **Job**:
-One Volunteer carrying all or part of one accepted Share from the Donor's pickup point to the Site. A large Share has several Jobs.
+One Volunteer carrying the Plates they Claimed from one accepted Share, from the Donor's pickup point to the Site. A large Share has several Jobs.
 _Avoid_: Task, trip, order, delivery
 
 **Hand-over**:
