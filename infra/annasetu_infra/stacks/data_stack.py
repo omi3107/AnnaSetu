@@ -96,6 +96,16 @@ class DataStack(Stack):
             enforce_ssl=True,
             object_ownership=s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
             removal_policy=removal,
+            # The PWA PUTs photos/audio straight to presigned URLs (api.md /uploads).
+            # Same any-origin stance as the REST API; tighten to the Amplify domain later.
+            cors=[
+                s3.CorsRule(
+                    allowed_methods=[s3.HttpMethods.PUT],
+                    allowed_origins=["*"],
+                    allowed_headers=["Content-Type"],
+                    max_age=3000,
+                )
+            ],
             lifecycle_rules=[
                 s3.LifecycleRule(
                     id=f"expire-{prefix.rstrip('/')}-30d",
