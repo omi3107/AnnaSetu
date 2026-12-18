@@ -1,3 +1,9 @@
+import { createBrowserRouter, RouterProvider } from 'react-router';
+import '../i18n';
+import { routes } from './routes';
+
+const router = createBrowserRouter(routes);
+
 export function App() {
-  return <h1>AnnaSetu</h1>;
+  return <RouterProvider router={router} />;
 }
