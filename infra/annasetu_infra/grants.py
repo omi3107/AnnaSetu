@@ -47,3 +47,15 @@ def grant_event_consumer(fn: lambda_.Function, data: DataStack) -> None:
     """Idempotency claims (put/delete `EVT#` items) in core."""
     data.core.grant(fn, "dynamodb:PutItem", "dynamodb:DeleteItem")
     fn.add_environment("CORE_TABLE", data.core.table_name)
+
+
+def grant_media(
+    fn: lambda_.Function, data: DataStack, *, put: bool = False, read: bool = False
+) -> None:
+    """Media bucket access (`wiring.media_store()`): `put` to presign uploads, `read` for
+    size checks (HeadObject needs GetObject)."""
+    if put:
+        data.media.grant_put(fn)
+    if read:
+        data.media.grant_read(fn)
+    fn.add_environment("MEDIA_BUCKET", data.media.bucket_name)

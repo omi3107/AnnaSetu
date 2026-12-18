@@ -20,3 +20,39 @@ def test_health_is_get_without_auth(templates):
     t.has_resource_properties(
         "AWS::ApiGateway::Method", {"HttpMethod": "GET", "AuthorizationType": "NONE"}
     )
+
+
+def _fn_env(template, handler):
+    fns = template.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": handler}})
+    assert len(fns) == 1, handler
+    return next(iter(fns.values()))["Properties"]["Environment"]["Variables"]
+
+
+def test_listing_routes_use_cognito(templates):
+    t = templates["api"]
+    for part in ("listings", "{id}", "confirm", "label", "uploads"):
+        t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
+    t.resource_properties_count_is(
+        "AWS::ApiGateway::Method",
+        {"HttpMethod": "PATCH", "AuthorizationType": "COGNITO_USER_POOLS"},
+        2,  # /me and /listings/{id}
+    )
+
+
+def test_listings_lambda_can_confirm_and_read_media(templates):
+    env = _fn_env(templates["api"], "annasetu.handlers.rest.listings.handler")
+    for name in ("CORE_TABLE", "AUDIT_TABLE", "EVENT_BUS_NAME", "MEDIA_BUCKET"):
+        assert name in env
+    assert "CLOCK_SCHEDULE_GROUP" in env
+
+
+def test_uploads_lambda_gets_media_bucket(templates):
+    env = _fn_env(templates["api"], "annasetu.handlers.rest.uploads.handler")
+    assert {"CORE_TABLE", "MEDIA_BUCKET"} <= set(env)
+
+
+def test_media_bucket_allows_browser_put(templates):
+    templates["data"].has_resource_properties(
+        "AWS::S3::Bucket",
+        {"CorsConfiguration": {"CorsRules": [Match.object_like({"AllowedMethods": ["PUT"]})]}},
+    )

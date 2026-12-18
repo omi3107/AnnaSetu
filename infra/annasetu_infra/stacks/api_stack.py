@@ -10,7 +10,7 @@ from aws_cdk.aws_apigatewayv2_authorizers import WebSocketLambdaAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import WebSocketLambdaIntegration
 from constructs import Construct
 
-from annasetu_infra.grants import grant_state_changes
+from annasetu_infra.grants import grant_media, grant_state_changes
 from annasetu_infra.lambda_code import PythonHandler, backend_code, dependency_layer
 from annasetu_infra.settings import Settings
 from annasetu_infra.stacks.auth_stack import AuthStack
@@ -76,6 +76,24 @@ class ApiStack(Stack):
 
         self._websocket()
         self._clock_alerts()
+        self._listings()
+
+    def _listings(self) -> None:
+        """Draft create/edit/read, confirm, FSSAI Label (speak-to-list 02, food-safety)."""
+        listings = self.handler("Listings", "annasetu.handlers.rest.listings.handler")
+        grant_state_changes(listings, self.data, self.domain_events)
+        grant_media(listings, self.data, read=True)
+        self.grant_clock_scheduling(listings)
+        self.route("listings", ["POST"], listings)
+        self.route("listings/{id}", ["GET", "PATCH"], listings)
+        self.route("listings/{id}/confirm", ["POST"], listings)
+        self.route("listings/{id}/label", ["GET"], listings)
+
+        uploads = self.handler("Uploads", "annasetu.handlers.rest.uploads.handler")
+        self.data.core.grant_read_data(uploads)
+        uploads.add_environment("CORE_TABLE", self.data.core.table_name)
+        grant_media(uploads, self.data, put=True)
+        self.route("uploads", ["POST"], uploads)
 
     def _websocket(self) -> None:
         """`wss://…/v1?token=&role=`: pushes only; commands stay REST (D83)."""
