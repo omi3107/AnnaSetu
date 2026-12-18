@@ -26,13 +26,14 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - Tests on `feat/food-safety`: backend 224, infra 33, frontend 87 pass; ruff clean; `cdk synth` and `npm run build` pass.
 - 2026-12-18 on `main` (not pushed): accounts-roles 01–02 (permissions table, email-code sign-in with Cognito Essentials, `/me`, active role, D95), speak-to-list 01–02 (intake rules, draft API + uploads, "Fill in myself" review form, D96), food-safety 02/03/06 route parts (preview on `PATCH`, confirm with `422` problems, label route).
 - 2026-12-18: accounts-roles 03 Donor sign-up, terms gate, address search (D97), map pin (MapLibre).
-- Tests on `main`: backend 555, infra 42, frontend 130 pass; ruff clean; `cdk synth` (now with `Auth` stack) and `npm run build` pass.
+- 2026-12-18: accounts-roles 04–06 done (role switcher, invited-role setup, Volunteer settings + training, Platform Admin status lists, D98); 07 seed loader built (6 real DUSIB Sites); `maplibre-gl` added.
+- Tests on `main`: backend 576, infra 44, frontend 140 pass; ruff clean; `cdk synth` (now with `Auth` stack) and `npm run build` pass.
 - Nothing deployed to AWS yet (needs user OK).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 
 ## Next
 
-- Next in sequence: accounts-roles 04 → 07, then speak-to-list 03 → 06 (07 is a manual check).
+- Next in sequence: speak-to-list 03 → 06 (07 is a manual check). accounts-roles 07 waits only for a real sign-in check after deploy., then speak-to-list 03 → 06 (07 is a manual check).
 - One session per spec, batch size set by the user. Unblocked now: the pure domain tickets (food-safety 01, speak-to-list 01, accounts-roles 01, matching-offers 01–02 after site-ops 01, site-ops 01, notifications 01, jobs-tracking 01 after matching-offers 02, impact-dashboard 01).
 
 ## foundation
@@ -78,7 +79,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | 04: Role switcher and first-time role details | done | 02 |
 | 05: Volunteer setup and training stub | done | 04 |
 | 06: Suspension and Platform Admin lists | done | 03 |
-| 07: Demo seed loader | ready-for-agent | 02 |
+| 07: Demo seed loader | ready-for-agent (all but real sign-in check) | 02 |
 
 ## matching-offers
 
