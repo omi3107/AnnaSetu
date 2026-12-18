@@ -3,11 +3,14 @@
 from aws_cdk import CfnOutput, Stack
 from aws_cdk import aws_apigateway as apigw
 from aws_cdk import aws_apigatewayv2 as apigwv2
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_scheduler as scheduler
 from aws_cdk.aws_apigatewayv2_authorizers import WebSocketLambdaAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import WebSocketLambdaIntegration
 from constructs import Construct
 
+from annasetu_infra.grants import grant_state_changes
 from annasetu_infra.lambda_code import PythonHandler, backend_code, dependency_layer
 from annasetu_infra.settings import Settings
 from annasetu_infra.stacks.data_stack import DataStack
@@ -55,6 +58,7 @@ class ApiStack(Stack):
         CfnOutput(self, "RestUrl", value=self.rest.url)
 
         self._websocket()
+        self._clock_alerts()
 
     def _websocket(self) -> None:
         """`wss://…/v1?token=&role=`: pushes only; commands stay REST (D83)."""
@@ -125,6 +129,46 @@ class ApiStack(Stack):
             throttle=apigwv2.ThrottleSettings(rate_limit=50, burst_limit=100),
         )
         CfnOutput(self, "WebSocketUrl", value=self.websocket_stage.url)
+
+    def _clock_alerts(self) -> None:
+        """Spoilage Clock alerts: one-time schedules in a group invoke one Lambda (D85)."""
+        self.clock_group = scheduler.CfnScheduleGroup(
+            self, "ClockAlertGroup", name=f"annasetu-clock-{self.settings.stage}"
+        )
+        self.clock_alert_fn = self.handler(
+            "ClockAlert", "annasetu.handlers.scheduler.clock_alert.handler"
+        )
+        grant_state_changes(self.clock_alert_fn, self.data, self.domain_events)
+        self.clock_scheduler_role = iam.Role(
+            self,
+            "ClockSchedulerRole",
+            assumed_by=iam.ServicePrincipal(
+                "scheduler.amazonaws.com",
+                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
+            ),
+            description="EventBridge Scheduler invokes the clock-alert Lambda",
+        )
+        self.clock_alert_fn.grant_invoke(self.clock_scheduler_role)
+
+    def grant_clock_scheduling(self, fn: lambda_.Function) -> None:
+        """Let a Lambda create/delete clock schedules (`wiring.clock_scheduler()`):
+        Listing confirm, pickup Reassessment, withdraw/close."""
+        fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["scheduler:CreateSchedule", "scheduler:DeleteSchedule"],
+                resources=[
+                    self.format_arn(
+                        service="scheduler",
+                        resource="schedule",
+                        resource_name=f"{self.clock_group.name}/clock-*",
+                    )
+                ],
+            )
+        )
+        self.clock_scheduler_role.grant_pass_role(fn)
+        fn.add_environment("CLOCK_SCHEDULE_GROUP", self.clock_group.name)
+        fn.add_environment("CLOCK_ALERT_TARGET_ARN", self.clock_alert_fn.function_arn)
+        fn.add_environment("CLOCK_SCHEDULER_ROLE_ARN", self.clock_scheduler_role.role_arn)
 
     def grant_push(self, fn: lambda_.Function) -> None:
         """Let a Lambda push to subscribers (`annasetu.adapters.ws_push`)."""
