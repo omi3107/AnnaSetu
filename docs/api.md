@@ -72,6 +72,7 @@ Server checks the caller owns the Listing / Job, and content type + max size per
 | GET | `/listings?state=` | Own Listings | B |
 | GET | `/listings/{id}` | Listing + Dishes + Shares + Jobs (fields filtered by role) | B |
 | POST | `/listings/{id}/voice-turns` | `{ audioKey }` or `{ text }` → `202`; result arrives over WebSocket (`listing.extracted`, `listing.followUp`) | B |
+| POST | `/listings/{id}/voice-turns/skip` | Stop Follow-up Questions; go to review (D86) | B |
 | PATCH | `/listings/{id}` | Draft: edit any field (Dishes, Plates, Cooked Time, Holding State, Indivisible flags, photos). Returns a **preview Verdict**. After confirm: only lower `plates` (D75) | B |
 | POST | `/listings/{id}/confirm` | Decision body. Draft → Open; sets Verdict, Safe-until, FSSAI Label; starts matching + clock alerts. `422 ACCEPT_REQUIRED` if Unsafe without explicit accept | B |
 | POST | `/listings/{id}/withdraw` | `{ reason }`. Only if no Job is Picked Up; else withdraws the rest (D75) | B |
