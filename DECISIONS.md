@@ -711,6 +711,13 @@ Made while building speak-to-list 02. Extends D26, D27, D80, D86.
 - **Idempotency (`POST /listings`, `POST /listings/{id}/confirm`):** an `IDEM#<userId>` item written in the same transaction as the change; a repeat key within 24 h returns the first result (confirm rebuilds it from the stored Listing). A new key on an already-confirmed Listing gets `409 INVALID_TRANSITION`.
 - **Who sees the address:** `GET /listings/{id}` shows the full pickup address to the Donor and Platform Admin; others on the Listing see area/city until a Job reveals it (D27).
 
+### D97 · Donor sign-up build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+- **One call:** `POST /me/roles/donor` creates the Donor profile and an ACTIVE `DONOR` RoleMembership in one transaction, sets `lastActiveRole`, writes `DONOR_SIGNED_UP`. A second sign-up gets `409 ALREADY_DONOR` (one Donor per account for now; Donor staff stay Designed, D77).
+- **Caterer kept only when used:** a Licensed Caterer is stored when the Donor Type needs one, or a Religious Place gives no own number; otherwise dropped.
+- **Terms gate:** confirm returns `403 TERMS_UPDATE_REQUIRED` when the Donor's `termsVersion` is not the current one; the review form shows the new terms and "I agree" (`POST /me/terms`), then the Donor confirms again.
+- **Address search:** `GET /places/search?q=` and `GET /places/reverse?lat=&lng=` proxy Amazon Location (Esri, India only, `Storage` use since addresses are kept). Without `PLACE_INDEX` (local, tests) a fixed fake list of Delhi places answers, so no Location charges while building. `city` is lower-cased.
+- **No map pin yet:** search and "Use my location" set the address; the draggable MapLibre pin needs the `maplibre-gl` package (not installed; asks the user first). The place index lives in the Api stack, not a separate `GeoStack`.
+
 ---
 
 ## Open questions
