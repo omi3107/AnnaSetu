@@ -1,0 +1,40 @@
+{
+  "app": {
+    "name": "AnnaSetu",
+    "tagline": "Surplus food, safely to people who need it"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "speakToList": "List food",
+    "offers": "Offers",
+    "jobs": "Jobs",
+    "site": "Site",
+    "impact": "Impact",
+    "notifications": "Alerts",
+    "account": "Account"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "hi": "हिन्दी"
+  },
+  "home": {
+    "title": "Welcome to AnnaSetu",
+    "body": "List leftover food, offer it to Sites, and deliver it before it spoils."
+  },
+  "pages": {
+    "speakToList": { "title": "List food" },
+    "offers": { "title": "Offers" },
+    "jobs": { "title": "Jobs" },
+    "site": { "title": "My Site" },
+    "impact": { "title": "Impact" },
+    "notifications": { "title": "Alerts" },
+    "account": { "title": "Account and roles" },
+    "placeholder": "This screen is coming soon."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Go home"
+  }
+}
