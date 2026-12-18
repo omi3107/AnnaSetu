@@ -28,6 +28,7 @@ from annasetu.domain.matching import (
     PLACED_SHARE_STATES,
     REJECTED,
     TIMED_OUT,
+    WITHDRAWN,
     FoodToMatch,
     HeadcountRecord,
     MatchDish,
@@ -1063,3 +1064,274 @@ def decide_remainder(
         "discardedPlates": discarded,
         "state": new_state,
     }
+
+
+# --- Donor: progress, withdraw, reduce Plates (D27, D75) -----------------------------
+
+WITHDRAWABLE_STATES = ("OPEN", "PARTLY_MATCHED", "MATCHED")
+
+
+def shares_view(store: MatchingStore, listing_id: str) -> list[dict[str, Any]]:
+    """The Donor's view of each Share: Site area only (D27), state, Plates, Caution."""
+    out = []
+    areas: dict[str, str | None] = {}
+    for s in sorted(store.shares(listing_id), key=lambda x: x.get("offeredAt", "")):
+        if s["siteId"] not in areas:
+            areas[s["siteId"]] = (store.entity(s["siteId"]) or {}).get("area")
+        out.append(
+            {
+                "shareId": s["shareId"],
+                "siteArea": areas[s["siteId"]],
+                "state": s["state"],
+                "platesOffered": s["platesOffered"],
+                "platesAccepted": s.get("platesAccepted"),
+                "platesUnclaimed": s.get("platesUnclaimed"),
+                "caution": bool(s.get("caution")),
+                "isTopUp": bool(s.get("isTopUp")),
+                "replyBy": s.get("replyBy"),
+                "reason": s.get("reason"),
+                "offeredAt": s.get("offeredAt"),
+            }
+        )
+    return out
+
+
+def _load_owned(ports, listing_id, user_id, membership) -> ListingRecord:
+    record = ports.listings.load(listing_id)
+    if record is None:
+        raise ServiceError(404, "NOT_FOUND", "Listing not found")
+    _require_owner(user_id, membership, record)
+    return record
+
+
+def _claimed(share: Mapping[str, Any]) -> bool:
+    return int(share.get("platesUnclaimed") or 0) < int(share.get("platesAccepted") or 0)
+
+
+def _share_end(
+    share, record, to_state, actor, now, reason
+) -> tuple[Update, AuditEntry, DomainEvent]:
+    at = iso_utc(now)
+    update = Update(
+        key=share_key(record.listing_id, share["shareId"]),
+        expected_version=int(share["version"]),
+        expect={"state": share["state"]},
+        set={
+            "state": share_transition(share["state"], to_state),
+            "decidedBy": actor.user_id,
+            "decidedAt": at,
+            "reason": reason,
+            "gsi2sk": f"SHARE#{to_state}#{at}",
+        },
+        remove=["gsi4pk", "gsi4sk"] if share["state"] == ACCEPTED else [],
+    )
+    audit = AuditEntry.create(
+        listing_id=record.listing_id,
+        entity="SHARE",
+        entity_id=share["shareId"],
+        action=f"SHARE_{to_state}",
+        actor=actor,
+        rules_version=share.get("matchRulesVersion"),
+        from_state=share["state"],
+        to_state=to_state,
+        reason=reason,
+        snapshot={"siteId": share["siteId"], "byDonor": True},
+        now=now,
+    )
+    event = DomainEvent.create(
+        type="ShareWithdrawn" if to_state == WITHDRAWN else "ShareCancelled",
+        listing_id=record.listing_id,
+        entity_id=share["shareId"],
+        actor=actor,
+        data={
+            "siteId": share["siteId"],
+            "orgId": share["orgId"],
+            "byDonor": True,
+            "reason": reason,
+        },
+        now=now,
+    )
+    return update, audit, event
+
+
+def withdraw_listing(
+    ports: MatchingPorts,
+    listing_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    reason: str | None,
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /listings/{id}/withdraw` (criterion 14): Offers pulled, no Job created."""
+    record = _load_owned(ports, listing_id, user_id, membership)
+    if record.meta.get("state") not in WITHDRAWABLE_STATES:
+        raise ServiceError(409, "INVALID_TRANSITION", "This Listing can no longer be withdrawn")
+    shares = ports.store.shares(listing_id)
+    if any(s["state"] == ACCEPTED and _claimed(s) for s in shares):
+        raise ServiceError(409, "INVALID_TRANSITION", "Volunteers already claimed Plates")
+    text = (reason or "").strip() or None
+    changes, audit, events, offered = [], [], [], []
+    for s in shares:
+        if s["state"] in (OFFERED, ACCEPTED):
+            to_state = WITHDRAWN if s["state"] == OFFERED else CANCELLED
+            update, entry, event = _share_end(s, record, to_state, actor, now, text)
+            changes.append(update)
+            audit.append(entry)
+            events.append(event)
+            if s["state"] == OFFERED:
+                offered.append(s["shareId"])
+    listing_set: dict[str, Any] = {
+        "state": "WITHDRAWN",
+        "withdrawnAt": iso_utc(now),
+        "withdrawReason": text,
+    }
+    if record.meta.get("gsi1pk"):
+        listing_set["gsi1sk"] = f"LST#WITHDRAWN#{record.meta.get('createdAt', '')}"
+    changes.insert(
+        0, Update(key=listing_key(listing_id), expected_version=record.version, set=listing_set)
+    )
+    audit.append(
+        AuditEntry.create(
+            listing_id=listing_id,
+            entity="LISTING",
+            entity_id=listing_id,
+            action="LISTING_WITHDRAWN",
+            actor=actor,
+            rules_version=record.meta.get("rulesVersion"),
+            from_state=record.meta.get("state"),
+            to_state="WITHDRAWN",
+            reason=text,
+            now=now,
+        )
+    )
+    events.append(
+        DomainEvent.create(
+            type="ListingWithdrawn",
+            listing_id=listing_id,
+            entity_id=listing_id,
+            actor=actor,
+            data={"reason": text, "shareIds": [s["shareId"] for s in shares]},
+            now=now,
+        )
+    )
+    ports.uow.commit(changes=changes, audit=audit, events=events)
+    for share_id in offered:
+        _cancel_timers(ports.offers, share_id)
+    cancel_clock(ports, listing_id)
+    return {"listingId": listing_id, "state": "WITHDRAWN"}
+
+
+def reduce_plates(
+    ports: MatchingPorts,
+    listing_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    plates: Any,
+    now: datetime,
+) -> dict[str, Any]:
+    """`PATCH /listings/{id} { plates }`, lower only (D75): unplaced Plates go first, then
+    Offered Shares shrink, newest first (withdrawn at 0). Accepted Shares never shrink."""
+    record = _load_owned(ports, listing_id, user_id, membership)
+    if record.meta.get("state") not in WITHDRAWABLE_STATES:
+        raise ServiceError(409, "INVALID_TRANSITION", "Plates can no longer change")
+    old = int(record.meta["plates"])
+    if isinstance(plates, bool) or not isinstance(plates, int) or not 1 <= plates < old:
+        raise ServiceError(
+            400,
+            "VALIDATION_FAILED",
+            f"plates can only go down: 1–{old - 1}",
+            {"fields": [{"field": "plates", "code": "LOWER_ONLY"}]},
+        )
+    shares = ports.store.shares(listing_id)
+    excess = old - plates - unplaced(record, shares)
+    changes: list[Update | Create] = []
+    audit, events, withdrawn = [], [], []
+    for s in sorted(
+        (s for s in shares if s["state"] == OFFERED), key=lambda x: x["offeredAt"], reverse=True
+    ):
+        if excess <= 0:
+            break
+        cut = min(excess, int(s["platesOffered"]))
+        excess -= cut
+        if cut == int(s["platesOffered"]):
+            update, entry, event = _share_end(s, record, WITHDRAWN, actor, now, "PLATES_REDUCED")
+            withdrawn.append(s["shareId"])
+        else:
+            new = int(s["platesOffered"]) - cut
+            update = Update(
+                key=share_key(listing_id, s["shareId"]),
+                expected_version=int(s["version"]),
+                expect={"state": OFFERED},
+                set={
+                    "platesOffered": new,
+                    "dishes": [
+                        {**d, "ratio": round(float(d["ratio"]) * new / int(s["platesOffered"]), 4)}
+                        for d in s.get("dishes") or ()
+                    ],
+                },
+            )
+            entry = AuditEntry.create(
+                listing_id=listing_id,
+                entity="SHARE",
+                entity_id=s["shareId"],
+                action="SHARE_REDUCED",
+                actor=actor,
+                rules_version=s.get("matchRulesVersion"),
+                snapshot={"siteId": s["siteId"], "from": int(s["platesOffered"]), "to": new},
+                now=now,
+            )
+            event = DomainEvent.create(
+                type="ShareReduced",
+                listing_id=listing_id,
+                entity_id=s["shareId"],
+                actor=actor,
+                data={"siteId": s["siteId"], "orgId": s["orgId"], "plates": new},
+                now=now,
+            )
+        changes.append(update)
+        audit.append(entry)
+        events.append(event)
+    if excess > 0:
+        raise ServiceError(
+            409, "INVALID_TRANSITION", "Accepted Plates can't be removed; ask the Site to cancel"
+        )
+    # Only accepted Shares count as placed, and they never shrink here.
+    new_state = listing_state(plates, shares, [], int(record.meta.get("discardedPlates") or 0))
+    changes.insert(
+        0,
+        Update(
+            key=listing_key(listing_id),
+            expected_version=record.version,
+            set={"plates": plates, "state": new_state},
+        ),
+    )
+    audit.append(
+        AuditEntry.create(
+            listing_id=listing_id,
+            entity="LISTING",
+            entity_id=listing_id,
+            action="PLATES_REDUCED",
+            actor=actor,
+            rules_version=record.meta.get("rulesVersion"),
+            snapshot={"from": old, "to": plates},
+            now=now,
+        )
+    )
+    events.append(
+        DomainEvent.create(
+            type="ListingPlatesReduced",
+            listing_id=listing_id,
+            entity_id=listing_id,
+            actor=actor,
+            data={"from": old, "to": plates, "listingState": new_state},
+            now=now,
+        )
+    )
+    ports.uow.commit(changes=changes, audit=audit, events=events)
+    for share_id in withdrawn:
+        _cancel_timers(ports.offers, share_id)
+    return {"listingId": listing_id, "plates": plates, "state": new_state}
