@@ -689,6 +689,13 @@ Made while building food-safety 01–06. Extends D10, D61, D83, D85.
 - **Reassessment** always stores the new snapshot and writes Audit (`SAFE_UNTIL_SHORTENED` or `REASSESSED`) and one `ListingReassessed` event; alerts are rescheduled only when Safe-until moved earlier. The FSSAI Label's "Updated after pickup" shows once Safe-until was shortened.
 - **FSSAI Label** Listing ref = last 6 characters of the Listing id; source (Donor name + area) is added when the label is read.
 
+### D95 · Accounts and roles build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Made while building accounts-roles 01–02. Extends D15, D70, D76, D91.
+- **Deny codes:** a role that never does an action → `403 WRONG_ROLE` (new code); the right role but not its resource → `403 NOT_YOURS`; header names a role not held (or REMOVED) → `403 ROLE_NOT_HELD`.
+- **Suspension** blocks only new actions (create/confirm Listing, answer an Offer, accept a Job, update Headcount) with `403 SUSPENDED`; an Organization not yet Verified gives `403 ORG_NOT_VERIFIED`. Viewing, withdrawing and finishing a running Job stay allowed.
+- **Licence rules per Donor Type** (`donor_types.json`): `OWN` (Caterer, Venue, Party Organizer, Restaurant/Hotel), `CATERER` (Function Organizer, D15), `OWN_OR_CATERER` (Religious Place, D70). Field errors come back in `400 VALIDATION_FAILED` `details.fields`; a bad number is `FSSAI_FORMAT_INVALID`.
+- **Volunteer training** counts as onboarding: an ACTIVE Volunteer without training is sent to the training screen before the first Claim.
+
 ---
 
 ## Open questions

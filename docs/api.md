@@ -28,7 +28,7 @@ Tiers: **B** = Built · **S** = Stubbed · **D** = Designed (D58).
 |---|---|---|
 | 400 | Bad input | `VALIDATION_FAILED`, `REASON_REQUIRED`, `FSSAI_FORMAT_INVALID` |
 | 401 | No/expired token | `UNAUTHENTICATED` |
-| 403 | Role or ownership | `ROLE_NOT_HELD`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91) |
+| 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95) |
 | 404 | Not found or not visible to caller | `NOT_FOUND` |
 | 409 | State changed meanwhile | `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT` |
 | 422 | Allowed only with explicit Decision or missing record step | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) · `SPLIT_PROOF_REQUIRED` (D89) |
