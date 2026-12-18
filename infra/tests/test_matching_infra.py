@@ -18,7 +18,7 @@ def test_listing_confirmed_starts_matching(templates):
 
 def test_offer_routes_use_cognito(templates):
     t = templates["api"]
-    for part in ("sites", "{siteId}", "offers", "shares", "accept", "reject", "cancel"):
+    for part in ("sites", "{siteId}", "offers", "shares", "accept", "reject", "cancel", "remainder"):
         t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
 
 
@@ -54,3 +54,8 @@ def test_route_matrix_permission_is_scoped(templates):
             }
         },
     )
+
+
+def test_offers_lambda_can_cancel_clock_alerts(templates):
+    env = _fn_env(templates["api"], "annasetu.handlers.rest.offers.handler")
+    assert "CLOCK_SCHEDULE_GROUP" in env

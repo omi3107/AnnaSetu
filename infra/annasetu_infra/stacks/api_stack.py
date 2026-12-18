@@ -220,6 +220,8 @@ class ApiStack(Stack):
         self.route("sites/{siteId}/offers", ["GET"], offers)
         for action in ("accept", "reject", "cancel"):
             self.route(f"shares/{{id}}/{action}", ["POST"], offers)
+        self.grant_clock_scheduling(offers)  # Closed / Withdrawn cancel clock alerts
+        self.route("listings/{id}/remainder", ["POST"], offers)
 
     def grant_offer_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Offer timers (`wiring.offer_scheduler()`)."""
