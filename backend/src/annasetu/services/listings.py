@@ -24,7 +24,7 @@ from annasetu.domain.intake import (
     default_pickup_window,
     validate_for_confirm,
 )
-from annasetu.domain.onboarding import DonorTypes, Field, address_errors
+from annasetu.domain.onboarding import DonorTypes, Field, address_errors, terms_acceptance_needed
 from annasetu.domain.permissions import Membership, Resource
 from annasetu.domain.roles import ActiveRole, format_active_role
 from annasetu.domain.safety import SafetyRules
@@ -554,9 +554,14 @@ def confirm(
     intake: IntakeRules,
     types: DonorTypes,
     rules: SafetyRules,
+    current_terms: str,
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
-    """Blocks on `validate_for_confirm` problems (422), then food safety confirm (Draft → Open)."""
+    """Draft → Open via food safety confirm.
+
+    Blocks on new terms not yet accepted (403, criterion 11) and on
+    `validate_for_confirm` problems (422).
+    """
     record, donor, active = _own_draft(
         accounts,
         store,
@@ -571,6 +576,8 @@ def confirm(
         earlier = store.get(idem_key)
         if earlier:  # a retry of a confirm that went through: same answer again
             return _confirmed_view(_load(store, listing_id, now))
+    if terms_acceptance_needed(donor.get("termsVersion"), current=current_terms):
+        raise ServiceError(403, "TERMS_UPDATE_REQUIRED", "Accept the new terms first")
     if record.meta.get("state") == "DRAFT":
         found = problems(record, donor, intake, types)
         if found:

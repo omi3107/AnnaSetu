@@ -60,6 +60,7 @@ def env(rest_env, media_bucket, ddb, core_table, put_membership, monkeypatch):
                 "businessName": {"S": "Sharma Caterers"},
                 "status": {"S": "ACTIVE"},
                 "pickupAddress": ADDRESS_ITEM,
+                "termsVersion": {"S": "terms_v1"},
                 **extra,
             },
         )
@@ -373,3 +374,15 @@ def test_repeat_confirm_with_a_new_key_is_409(env, api_event):
     confirm(api_event, lid, headers={"Idempotency-Key": "c-1"})
     status, out = confirm(api_event, lid, headers={"Idempotency-Key": "c-2"})
     assert status == 409 and out["error"]["code"] == "INVALID_TRANSITION"
+
+
+def test_confirm_needs_current_terms(env, api_event, ddb, core_table):
+    lid, _ = ready_listing(api_event)
+    ddb.update_item(
+        TableName=core_table,
+        Key={"pk": {"S": "DONOR#d1"}, "sk": {"S": "PROFILE"}},
+        UpdateExpression="SET termsVersion = :v",
+        ExpressionAttributeValues={":v": {"S": "terms_v0"}},
+    )
+    status, body = confirm(api_event, lid)
+    assert status == 403 and body["error"]["code"] == "TERMS_UPDATE_REQUIRED"
