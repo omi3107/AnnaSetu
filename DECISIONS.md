@@ -636,6 +636,14 @@ Revises D74 point 5 and the D75 Job "Finding Volunteer" state.
 - Drop-out → Job Cancelled, its Plates return to unclaimed, alerts restart.
 - Vehicle capacity in config is only the profile default.
 
+### D89 · Jobs and Live Tracking rules — Decided · Tier: Built
+Details in `docs/specs/jobs-tracking.md`. Extends D20, D25, D27, D39, D74, D75, D88.
+- **Pickup Checklist:** Yes/No for looks OK · smells OK · containers clean and covered · veg / non-veg kept apart · FSSAI Label on containers. Plus Holding State (Reassessment, D85) and actual Plates. Any "No" adds a Reason and shows Caution; the Volunteer still decides "I accept" / "I reject" (D6). Never blocks.
+- **Live Tracking:** starts when the Volunteer taps "Start trip" (not at Claim); sends about every 10 s while the app is open, screen kept awake; stops at Hand-over, drop-out or discard. Donor sees it on the pickup leg, Site In-charge on the delivery leg (D27).
+- **Split Proof:** the first Volunteer at a Listing with an Indivisible Dish and 2+ Shares cannot mark Picked Up without the photo. A record step, not a safety block. Camera failure → "Can't take photo" + Reason, Org Admin notified.
+- **Site Outcome:** recorded after Delivery, not on the same screen. Reminders at Safe-until and 09:00 IST next day. Never given → "not recorded" in the funnel (D53), never counted as Served.
+- **Our defaults (low-risk, changeable):** Volunteer re-alert every 5 min (or 15% of time left if shorter) until the Share is fully claimed; Org Admin step stays Designed (D34) · Hand-over not confirmed → one reminder to the Site In-charge after 10 min (Built), rest of the ladder Designed · Delivery is the Site In-charge's Decision (Expired food needs "I accept" + Reason) · rejected-at-pickup Plates are not replanned (food stays with the Donor) · demo simulator moves seeded Volunteers along Amazon Location routes through the same positions API (D39).
+
 ---
 
 ## Open questions
