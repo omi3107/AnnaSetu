@@ -5,7 +5,7 @@ import { JobsPage } from '../features/jobs-tracking';
 import { OfferInboxPage } from '../features/matching-offers';
 import { NotificationsPage } from '../features/notifications';
 import { SitePage } from '../features/site-ops';
-import { SpeakToListPage } from '../features/speak-to-list';
+import { DraftReviewPage, SpeakToListPage } from '../features/speak-to-list';
 import { HomePage } from './HomePage';
 import { NotFoundPage } from './NotFoundPage';
 import { AppShell } from './shells/AppShell';
@@ -23,6 +23,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: 'welcome', element: <WelcomePage /> },
           { path: 'list', element: <SpeakToListPage /> },
+          { path: 'list/:listingId', element: <DraftReviewPage /> },
           { path: 'offers', element: <OfferInboxPage /> },
           { path: 'jobs', element: <JobsPage /> },
           { path: 'site', element: <SitePage /> },
