@@ -13,6 +13,7 @@ from constructs import Construct
 from annasetu_infra.grants import grant_state_changes
 from annasetu_infra.lambda_code import PythonHandler, backend_code, dependency_layer
 from annasetu_infra.settings import Settings
+from annasetu_infra.stacks.auth_stack import AuthStack
 from annasetu_infra.stacks.data_stack import DataStack
 from annasetu_infra.stacks.events_stack import EventsStack
 
@@ -28,12 +29,14 @@ class ApiStack(Stack):
         settings: Settings,
         data: DataStack,
         domain_events: EventsStack,
+        auth: AuthStack,
         **kwargs,
     ):
         super().__init__(scope, construct_id, **kwargs)
         self.settings = settings
         self.data = data
         self.domain_events = domain_events
+        self.auth = auth
         self.code = backend_code()
         self.layer = dependency_layer(self, "BackendDeps")
 
@@ -49,11 +52,25 @@ class ApiStack(Stack):
                 tracing_enabled=True,
             ),
             endpoint_types=[apigw.EndpointType.REGIONAL],
+            # Bearer tokens, no cookies: any origin is safe; tighten to Amplify domain later.
+            default_cors_preflight_options=apigw.CorsOptions(
+                allow_origins=apigw.Cors.ALL_ORIGINS,
+                allow_methods=apigw.Cors.ALL_METHODS,
+                allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Active-Role"],
+            ),
+        )
+        self.authorizer = apigw.CognitoUserPoolsAuthorizer(
+            self, "RestAuthorizer", cognito_user_pools=[auth.user_pool]
         )
 
         # GET /health: no auth, no data access; proves the stack is wired.
         health = self.handler("Health", "annasetu.handlers.rest.health.handler")
         self.rest.root.add_resource("health").add_method("GET", apigw.LambdaIntegration(health))
+
+        # GET/PATCH /me: profile + RoleMemberships; creates the User on first sign-in.
+        me = self.handler("Me", "annasetu.handlers.rest.me.handler")
+        grant_state_changes(me, data, domain_events)
+        self.route("me", ["GET", "PATCH"], me)
 
         CfnOutput(self, "RestUrl", value=self.rest.url)
 
@@ -65,13 +82,12 @@ class ApiStack(Stack):
         data = self.data
         conns_env = {"CONNECTIONS_TABLE": data.connections.table_name}
 
-        # Until AuthStack exists the pool comes from context; empty = deny all.
         authorizer_fn = self.handler(
             "WsAuthorizer",
             "annasetu.handlers.websocket.authorizer.handler",
             CORE_TABLE=data.core.table_name,
-            USER_POOL_ID=self.node.try_get_context("userPoolId") or "",
-            USER_POOL_CLIENT_ID=self.node.try_get_context("userPoolClientId") or "",
+            USER_POOL_ID=self.auth.user_pool.user_pool_id,
+            USER_POOL_CLIENT_ID=self.auth.client.user_pool_client_id,
         )
         data.core.grant(authorizer_fn, "dynamodb:GetItem")  # RoleMembership lookup
 
@@ -176,6 +192,22 @@ class ApiStack(Stack):
         self.data.connections.grant(fn, "dynamodb:Query", "dynamodb:BatchWriteItem")
         fn.add_environment("CONNECTIONS_TABLE", self.data.connections.table_name)
         fn.add_environment("WS_ENDPOINT", self.websocket_stage.callback_url)
+
+    def route(self, path: str, methods: list[str], fn: lambda_.Function) -> apigw.Resource:
+        """Signed-in routes: the Cognito authorizer checks the ID token first.
+        `path` like `listings/{listingId}/confirm`; parents are created as needed."""
+        resource = self.rest.root
+        for part in path.split("/"):
+            resource = resource.get_resource(part) or resource.add_resource(part)
+        integration = apigw.LambdaIntegration(fn)
+        for method in methods:
+            resource.add_method(
+                method,
+                integration,
+                authorizer=self.authorizer,
+                authorization_type=apigw.AuthorizationType.COGNITO,
+            )
+        return resource
 
     def handler(self, construct_id: str, handler: str, **env: str) -> PythonHandler:
         """A new Lambda with its own role and no permissions beyond logs/X-Ray."""

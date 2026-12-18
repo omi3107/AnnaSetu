@@ -87,24 +87,6 @@ def test_each_ws_handler_gets_only_what_it_needs(templates):
     }
 
 
-def test_authorizer_denies_all_without_user_pool_context(templates):
-    _, env = _fn_actions(templates["api"], "annasetu.handlers.websocket.authorizer.handler")
-    assert env["USER_POOL_ID"] == "" and env["USER_POOL_CLIENT_ID"] == ""
-
-
-def test_user_pool_from_context():
-    app = cdk.App(
-        context={
-            "aws:cdk:bundling-stacks": [],
-            "userPoolId": "ap-south-1_X",
-            "userPoolClientId": "c",
-        }
-    )
-    t = Template.from_stack(build(app)["api"])
-    _, env = _fn_actions(t, "annasetu.handlers.websocket.authorizer.handler")
-    assert env["USER_POOL_ID"] == "ap-south-1_X" and env["USER_POOL_CLIENT_ID"] == "c"
-
-
 def test_grant_push_allows_manage_connections_and_sets_endpoint():
     app = cdk.App(context={"aws:cdk:bundling-stacks": []})
     api = build(app)["api"]
