@@ -669,6 +669,13 @@ Details in `docs/specs/site-ops.md`. Revises D82 (night Headcount) and D87 (18:0
 - **Site edits:** Site In-charge: Headcount, "Pause Offers" (auto-resumes at the next Meal Service day), storage Plates. Org Admin: also Meal Services, Diets, reheating, Sensitive flag, address. Every change in the Audit Log.
 - **Minimal Org Admin (Built):** one overview of own Sites (Headcount, Need, paused, pending Offers per Meal Service), Volunteers (Available / on Job), active Jobs map (D27), escalations and Decisions feed, own Impact. Can enter Headcount and pause Offers for any own Site. Member and Site creation stay Designed (seeded, D62).
 
+### D93 · Impact dashboard rules — Decided · Tier: Built
+Details in `docs/specs/impact-dashboard.md`. Extends D46, D50–D53, D73.
+- **Live city map:** 3D MapLibre (tilted, extruded) with **hotspots** of Meals Served near each area, kept tight (small radius per area), never exact addresses (D27). No Volunteer positions in public.
+- **Volunteer live position** stays as D27: only the Donor (pickup leg), the Site In-charge (delivery leg) and the Volunteer's Org Admin (and Platform Admin for support).
+- **Journey of a meal:** a recent confirmed Delivery replayed as an animation on the map, from the pickup area to the Site area, with a timeline below (Cooked Time → listed → accepted → picked up → delivered → served). Only the Donor's food photo is public; Hand-over and Split Proof photos never are. Donor shown as Donor Type + area, Site as area. The route is drawn between area centres, not real addresses. Platform Admin can hide a journey.
+- **Seed Meal Service times** stay as D92 seed values (user's call after a web check; see site-ops spec notes).
+
 ---
 
 ## Open questions
