@@ -466,7 +466,7 @@ Extends D24 (its constraints still apply: minimum useful Share, max 3 Shares, Di
 2. **Partial accept.** A Site In-charge may accept fewer Plates than offered; the rest becomes a new Share and goes back to matching (Spoilage Clock rechecked).
 3. **Dishes.** Each divisible Dish is split across Shares by Plate ratio, so every Site gets a full meal. The Donor marks a Dish indivisible when listing (default: divisible).
 4. **Indivisible Dish goes to every Site.** Divided by Plate ratio (e.g. Shares of 150 + 50 → 75% / 25%). The **first Volunteer to arrive** divides it, takes their part, leaves the rest with the Donor in a covered, labelled container, and uploads a photo as **Split Proof** (Audit Log). Later Volunteers confirm their part in the Pickup Checklist. Everyone on the Listing is notified.
-5. **Volunteers per Share.** Number of Volunteers = Share size ÷ one Volunteer's carrying capacity (by vehicle), rounded up. Each Volunteer has their own Job; same Site, same Offer. Delivery confirmed per Job.
+5. **Volunteers per Share.** ~~Number of Volunteers = Share size ÷ one Volunteer's carrying capacity (by vehicle), rounded up.~~ Revised by D88: Volunteers Claim parts of the Share until it is covered. Each Volunteer has their own Job; same Site, same Offer. Delivery confirmed per Job.
 6. No multi-drop: one Volunteer never carries food to two Sites.
 
 ### D75 · Lifecycle: Listing, Share and Job states — Decided · Tier: Built
@@ -496,8 +496,8 @@ Revises the D5 state list (`LISTED → MATCHED → PICKED_UP → DELIVERED`, `EX
 **Job** (one Volunteer carrying part or all of one Share)
 | State | Means | Next |
 |---|---|---|
-| Finding Volunteer | Alerting available Volunteers (D34 ladder) | Assigned, Cancelled |
-| Assigned | Volunteer accepted; Sensitive Site address now shown | Picked Up, Rejected at Pickup, Finding Volunteer (Volunteer drops out / late reassign), Cancelled |
+| ~~Finding Volunteer~~ | Revised by D88: waiting for Volunteers is tracked on the Share (unclaimed Plates); a Job is created at Claim, already Assigned | — |
+| Assigned | Volunteer Claimed Plates; Sensitive Site address now shown | Picked Up, Rejected at Pickup, Cancelled (drop-out: Plates return to the Share, D88) |
 | Picked Up | Pickup Checklist done + Volunteer "I accept"; Live Tracking on | Handed Over, Discarded |
 | Handed Over | Volunteer marked hand-over with photo; waiting for Site confirmation | Delivered, Discarded |
 | Delivered | Site In-charge confirmed. Counts in Impact (D46, D73) | — |
@@ -520,7 +520,7 @@ After Delivered, the Site In-charge records the **Site outcome**: Served or Disc
 | Donor edits after confirming | Only reduce Plates (Shares shrink, all notified) or withdraw. More food = new Listing |
 | Donor withdraws after some pickups | Not allowed for picked-up Jobs; only the rest is withdrawn |
 | No Volunteer accepts | D34 ladder → Org Admin → (Designed) cross-org re-match; else Share Cancelled and replanned |
-| Volunteer drops out or is late | Job back to Finding Volunteer (D37 reassign is Designed; Built = manual drop-out) |
+| Volunteer drops out or is late | Job Cancelled, its Plates return to the Share's unclaimed Plates (D88; D37 reassign is Designed; Built = manual drop-out) |
 | Fewer Plates at pickup than listed | Volunteer records actual Plates; Site notified; Share size updated |
 | Volunteer rejects at pickup | Other Jobs on the same Listing get a "check carefully" alert; Donor notified |
 | Site rejects on arrival | Job Discarded with Reason. (Designed: re-route to another Site if Spoilage Clock allows) |
@@ -625,6 +625,16 @@ Details in `docs/specs/matching-offers.md`. Revises D21 step 3; extends D22–D2
 - **Expected arrival:** before a Volunteer is assigned = now + pickup estimate (15 min, config) + route pickup→Site. After assignment = now + route from the Volunteer's live location to pickup + route pickup→Site, recomputed on assignment and on location updates (throttled).
 - **Too far:** arrival after Safe-until − 30 min (serve buffer) → kept, marked Caution, ranked lower. Arrival after Safe-until → excluded. Radius starts at 10 km, grows only while arrival stays before Safe-until. After assignment, if the live expected arrival crosses Safe-until − 30 min, everyone on the Listing gets a Caution alert.
 - **No reachable Site:** Donor chooses "Keep trying" (another round, radius up to the clock limit, Caution Sites in, Sites that rejected out) or "Discard remaining Plates" with Reason. Asked again each time a round ends empty (D10, D23).
+
+### D88 · Volunteers Claim Plates; Jobs created at Claim — Decided · Tier: Built
+Revises D74 point 5 and the D75 Job "Finding Volunteer" state.
+- On Share accept, no Jobs are created. The Share's Plates are **unclaimed**; Available Volunteers of the Site's Organization are alerted.
+- A Volunteer **Claims** a number of Plates, prefilled from their profile's usual carrying amount, editable. A Job is created for exactly that amount, state Assigned.
+- **Min 10 Plates per Claim** (config), unless fewer than 10 are left, then the Claim takes all that is left. Max = Plates still unclaimed.
+- Alerts continue (D34 ladder) until the Share is fully claimed.
+- One conditional write on the Share's unclaimed Plates stops over-claiming by two Volunteers at once.
+- Drop-out → Job Cancelled, its Plates return to unclaimed, alerts restart.
+- Vehicle capacity in config is only the profile default.
 
 ---
 
