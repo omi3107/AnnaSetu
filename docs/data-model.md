@@ -132,14 +132,16 @@ erDiagram
 | state | `DRAFT` \| `OPEN` \| `PARTLY_MATCHED` \| `MATCHED` \| `CLOSED` \| `WITHDRAWN` | D75 |
 | plates | int | Total |
 | originalQuantity | {value, unit}? | e.g. 40 kg, "2 handi"; for estimated kg (D73) |
-| cookedAt | time? | Missing → worst case (D5) |
-| holdingState | `HOT` \| `ROOM_TEMP` \| `CHILLED` \| null | D71 |
+| cookedAt | time? | Missing → assumed 2 h before listing (D85) |
+| cookedAtUnknown | bool | Donor said "not sure" (D85) |
+| holdingState | `HOT` \| `ROOM_TEMP` \| `CHILLED` \| null | Listing default (D71, D85); null → Room temperature |
 | servedOrDisplayed | bool? | Surplus Regs 2(1)(d); allowed per D17 |
 | pickupAddress, pickupWindow | object | Copied from Donor, editable |
 | photoKeys | [string] | ≥1 (D26) |
 | verdict | `SAFE` \| `CAUTION` \| `UNSAFE` | Set by Safety Rules only |
 | reasons | [{code, params}] | Rendered via i18n |
-| safeUntil | time | |
+| safeUntil | time | Can only get earlier after Reassessment (D85) |
+| assessedAt | time | Last confirm or Reassessment |
 | rulesVersion | string | |
 | fssaiLabel | object | D7 Reg 6(3) fields |
 | expired | bool | Flag, not a state (D75) |
@@ -153,7 +155,8 @@ erDiagram
 |---|---|---|
 | dishId, listingId | | |
 | name | string | As said/confirmed by Donor |
-| foodCategories | [string] | Config list: GRAVY, DAIRY, RICE, SWEETS, CUT_FRUIT, MEAT, … |
+| foodCategories | [string] | Safety Rules list (D85); AI suggests, Donor confirms |
+| holdingState | `HOT` \| `ROOM_TEMP` \| `CHILLED` \| null | null = Listing default (D85) |
 | diet | `VEG` \| `NON_VEG` \| `JAIN` | |
 | allergens | [string] | Extra, not legally required (D7) |
 | indivisible | bool | Default false (D74) |
