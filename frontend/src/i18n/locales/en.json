@@ -466,5 +466,41 @@
       "rejected": "Rejected. The food goes to another Site.",
       "gone": "This Offer is no longer open: already offered elsewhere or withdrawn by the Donor."
     }
+  },
+  "progress": {
+    "title": "Matching",
+    "findingSites": "Finding Sites…",
+    "placed": "{{placed}} of {{total}} Plates placed",
+    "share": "{{area}} · {{plates}} Plates",
+    "state": {
+      "OFFERED": "Offered",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Said no",
+      "TIMED_OUT": "No reply",
+      "WITHDRAWN": "Withdrawn",
+      "CANCELLED": "Cancelled",
+      "COMPLETED": "Completed"
+    },
+    "caution": "Caution: may arrive late",
+    "replanning": "A Site said no: finding another…",
+    "exhausted": "No Site can take {{count}} Plates now",
+    "exhausted_one": "No Site can take {{count}} Plate now",
+    "exhausted_other": "No Site can take {{count}} Plates now",
+    "keepTrying": "Keep trying",
+    "discard": "Discard remaining Plates",
+    "discardReason": "Why discard?",
+    "discardConfirm": "Discard {{count}} Plates",
+    "discardConfirm_one": "Discard {{count}} Plate",
+    "discardConfirm_other": "Discard {{count}} Plates",
+    "back": "Back",
+    "failed": "Couldn't send. Try again.",
+    "loadFailed": "Couldn't load matching progress.",
+    "withdraw": "Withdraw Listing",
+    "withdrawConfirm": "Withdraw: all open Offers are pulled and Sites told.",
+    "withdrawn": "Listing withdrawn. Open Offers were pulled.",
+    "reduce": "Lower Plates",
+    "reduceTo": "New number of Plates",
+    "reduceSave": "Save",
+    "reduceRange": "Choose 1 to {{max}} Plates."
   }
 }

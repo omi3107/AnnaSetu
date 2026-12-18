@@ -466,5 +466,41 @@
       "rejected": "अस्वीकार किया। खाना दूसरी साइट को जाएगा।",
       "gone": "यह ऑफ़र अब खुला नहीं है: कहीं और दिया गया या दाता ने वापस ले लिया।"
     }
+  },
+  "progress": {
+    "title": "मिलान",
+    "findingSites": "साइट ढूँढ रहे हैं…",
+    "placed": "{{total}} में से {{placed}} प्लेट तय",
+    "share": "{{area}} · {{plates}} प्लेट",
+    "state": {
+      "OFFERED": "ऑफ़र भेजा",
+      "ACCEPTED": "स्वीकार",
+      "REJECTED": "मना किया",
+      "TIMED_OUT": "जवाब नहीं",
+      "WITHDRAWN": "वापस लिया",
+      "CANCELLED": "रद्द",
+      "COMPLETED": "पूरा"
+    },
+    "caution": "सावधान: देर से पहुँच सकता है",
+    "replanning": "एक साइट ने मना किया: दूसरी ढूँढ रहे हैं…",
+    "exhausted": "अभी कोई साइट {{count}} प्लेट नहीं ले सकती",
+    "exhausted_one": "अभी कोई साइट {{count}} प्लेट नहीं ले सकती",
+    "exhausted_other": "अभी कोई साइट {{count}} प्लेट नहीं ले सकती",
+    "keepTrying": "कोशिश जारी रखें",
+    "discard": "बची प्लेट फेंकें",
+    "discardReason": "क्यों फेंकना है?",
+    "discardConfirm": "{{count}} प्लेट फेंकें",
+    "discardConfirm_one": "{{count}} प्लेट फेंकें",
+    "discardConfirm_other": "{{count}} प्लेट फेंकें",
+    "back": "वापस",
+    "failed": "भेजा नहीं जा सका। फिर कोशिश करें।",
+    "loadFailed": "मिलान की स्थिति लोड नहीं हुई।",
+    "withdraw": "लिस्टिंग वापस लें",
+    "withdrawConfirm": "वापस लें: सभी खुले ऑफ़र हटेंगे और साइटों को बताया जाएगा।",
+    "withdrawn": "लिस्टिंग वापस ली गई। खुले ऑफ़र हटा दिए गए।",
+    "reduce": "प्लेट कम करें",
+    "reduceTo": "प्लेट की नई संख्या",
+    "reduceSave": "सहेजें",
+    "reduceRange": "1 से {{max}} प्लेट चुनें।"
   }
 }
