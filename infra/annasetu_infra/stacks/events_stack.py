@@ -82,11 +82,13 @@ class EventsStack(Stack):
             ),
         )
         rule.add_target(
-            targets.LambdaFunction(
-                consumer,
-                dead_letter_queue=self.dead_letters,
-                retry_attempts=8,
-                max_event_age=Duration.hours(2),
-            )
+            targets.LambdaFunction(consumer, retry_attempts=8, max_event_age=Duration.hours(2))
+        )
+        # Set the DLQ on the raw resource: the L2 option would add a per-rule policy
+        # to the queue in this stack, a cross-stack cycle. The bus-wide queue
+        # policy above already allows it.
+        cfn_rule = rule.node.default_child
+        cfn_rule.add_property_override(
+            "Targets.0.DeadLetterConfig.Arn", self.dead_letters.queue_arn
         )
         return rule
