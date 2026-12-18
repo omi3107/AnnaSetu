@@ -161,7 +161,9 @@ def merge_turn(
     rules: IntakeRules,
     *,
     skip: bool = False,
+    confirmed: frozenset[str] = frozenset(),
 ) -> TurnResult:
+    """`confirmed`: unsure fields already asked once; they stay flagged, not re-asked."""
     fields = dict(draft)
     for name, got in extraction.items():
         current = fields.get(name)
@@ -180,7 +182,7 @@ def merge_turn(
         and f.confidence < rules.confidence_threshold
         and n not in gaps
     )
-    unsure = tuple(n for n in flagged if n in rules.key_fields)
+    unsure = tuple(n for n in flagged if n in rules.key_fields and n not in confirmed)
     wanted = gaps + unsure
     if skip or not wanted or round_no >= rules.max_rounds:
         return TurnResult(fields, round_no, REVIEW, gaps, flagged, vague)

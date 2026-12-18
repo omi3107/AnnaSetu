@@ -22,6 +22,7 @@ from annasetu.domain.extraction import (
     cooked_at,
     needs_fallback,
     parse_extraction,
+    pickup_until,
     question_request,
     question_text,
 )
@@ -190,7 +191,7 @@ def _extract(
 ):
     diets = listings.DIETS
     system = ai["systemPrompt"].replace("{categories}", ", ".join(sorted(rules.categories)))
-    parsed: Parsed | None = None
+    best: Parsed | None = None
     for attempt, model_id in enumerate((ai["mainModel"], ai["fallbackModel"]), start=1):
         began = time.monotonic()
         try:
@@ -213,9 +214,11 @@ def _extract(
                 "latencyMs": int((time.monotonic() - began) * 1000),
             },
         )
+        if parsed is not None:
+            best = parsed  # a later failed call never discards an earlier good answer
         if not needs_fallback(parsed, intake):
             break
-    return parsed
+    return best
 
 
 def _draft_fields(record: ListingRecord) -> dict[str, FieldValue]:
@@ -279,6 +282,7 @@ def process_turn(
     turns = [dict(t) for t in intake.get("turns") or []]
     if turn >= len(turns) or turns[turn].get("processed"):
         return
+    skipped = intake.get("status") == "REVIEW"  # Donor tapped Skip while this Turn ran
     turns[turn]["transcript"] = transcript if transcript is not None else turns[turn].get("text")
     turns[turn]["processed"] = True
     intake.update(turns=turns, updatedAt=iso_utc(now))
@@ -292,6 +296,9 @@ def process_turn(
         intake_rules,
     )
     if parsed is None:
+        if skipped:
+            store.save_draft(record, set_fields={"intake": intake})
+            return
         intake.update(status="ERROR", error={"stage": "EXTRACTING"})
         store.save_draft(record, set_fields={"intake": intake})
         notify("listing.voiceError", listing_id, {"stage": "EXTRACTING", "retry": "FILL_IN_MYSELF"})
@@ -301,8 +308,18 @@ def process_turn(
     if "cookedAt" in extracted:
         e = extracted["cookedAt"]
         extracted["cookedAt"] = Extracted(iso_utc(cooked_at(e.value, now)), e.confidence)
+    if "pickupUntil" in extracted:
+        e = extracted.pop("pickupUntil")
+        window = {"start": iso_utc(now), "end": iso_utc(pickup_until(e.value, now))}
+        extracted["pickupWindow"] = Extracted(window, e.confidence)
+    confirmed = frozenset(intake.get("confirmed") or [])
     result = merge_turn(
-        _draft_fields(record), int(intake.get("round") or 0), extracted, intake_rules
+        _draft_fields(record),
+        int(intake.get("round") or 0),
+        extracted,
+        intake_rules,
+        skip=skipped,
+        confirmed=confirmed,
     )
 
     sets, removes, dishes = _project(record, result.fields, listing_id)
@@ -338,7 +355,11 @@ def process_turn(
             question.update(audioKey=key, audioUrl=media.presign_get(key))
         except Exception:
             log.exception("Polly failed; question shown as text only")
-        intake.update(status="ASKING", question=question)
+        intake.update(
+            status="ASKING",
+            question=question,
+            confirmed=sorted(confirmed | set(result.next_step.unsure)),
+        )
         turns.append({"at": iso_utc(now), "question": text})
         intake["turns"] = turns
     store.save_draft(record, set_fields={**sets, "intake": intake}, remove=removes, dishes=dishes)
@@ -392,7 +413,7 @@ def _project(record: ListingRecord, fields: Mapping[str, FieldValue], listing_id
     sources = dict(record.meta.get("fieldSources") or {})
     dishes = None
     for name, f in fields.items():
-        if f.source != AI:
+        if f.source != AI or sources.get(name) == DONOR:
             continue
         if name == "dishes":
             dishes = [listings._clean_dish(d, listing_id, set()) for d in f.value]

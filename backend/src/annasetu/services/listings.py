@@ -594,9 +594,9 @@ def confirm(
         now=now,
         rules=rules,
         transcripts=[
-            {"at": t["at"], "transcript": t["transcript"]}
+            {k: t[k] for k in ("at", "question", "transcript") if t.get(k)}
             for t in (record.meta.get("intake") or {}).get("turns") or []
-            if t.get("transcript")
+            if t.get("transcript") or t.get("question")
         ],
         extra_changes=(
             [

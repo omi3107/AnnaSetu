@@ -107,6 +107,13 @@ def fixture_extraction(text: str) -> dict[str, Any]:
         if word in words:
             fields["holdingState"] = {"value": state, "confidence": 0.88}
             break
+    if m := re.search(r"(?:pickup|le jao)\D{0,12}?(\d{1,2})(?::(\d{2}))?", words):
+        hour = int(m.group(1))
+        hour = hour + 12 if hour < 12 and "subah" not in words else hour
+        fields["pickupUntil"] = {
+            "value": f"{hour % 24:02d}:{m.group(2) or '00'}",
+            "confidence": 0.85,
+        }
     language = "hi" if any(w in words for w in _HINGLISH) else "en"
     return {"language": language, "fields": fields}
 

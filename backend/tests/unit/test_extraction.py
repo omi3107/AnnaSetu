@@ -114,3 +114,22 @@ def test_clean_question():
     assert clean_question("") is None
     assert clean_question("x" * 201) is None
     assert clean_question(None) is None
+
+
+def test_pickup_until_is_next_such_time_in_india():
+    from annasetu.domain.extraction import pickup_until
+
+    now = datetime(2026, 12, 19, 16, 0, tzinfo=UTC)  # 21:30 IST
+    assert pickup_until("23:00", now).astimezone(UTC) == datetime(2026, 12, 19, 17, 30, tzinfo=UTC)
+    assert pickup_until("09:00", now).astimezone(UTC) == datetime(2026, 12, 20, 3, 30, tzinfo=UTC)
+
+
+def test_dish_allergens_and_pickup_until_parse():
+    raw = json.loads(json.dumps(GOOD))
+    raw["fields"]["dishes"]["value"][0]["allergens"] = ["nuts"]
+    raw["fields"]["pickupUntil"] = {"value": "23:00", "confidence": 0.8}
+    parsed = parse_extraction(raw, **KW)
+    assert parsed.fields["dishes"].value[0]["allergens"] == ["nuts"]
+    assert parsed.fields["pickupUntil"].value == "23:00"
+    raw["fields"]["dishes"]["value"][0]["allergens"] = [3]
+    assert parse_extraction(raw, **KW) is None

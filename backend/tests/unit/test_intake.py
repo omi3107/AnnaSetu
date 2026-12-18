@@ -256,3 +256,10 @@ def test_religious_place_without_own_number_needs_caterer():
         ("catererLicence", "LICENSED_CATERER_REQUIRED")
     }
     assert problems(draft(caterer_licence=CATERER), "OWN_OR_CATERER") == set()
+
+
+def test_confirmed_unsure_field_is_not_asked_again():
+    turn = FULL | {"cookedAt": ai("2026-12-19T14:30:00Z", 0.5)}
+    result = merge_turn({}, 1, turn, RULES, confirmed=frozenset({"cookedAt"}))
+    assert result.next_step == REVIEW
+    assert result.flagged == ("cookedAt",)

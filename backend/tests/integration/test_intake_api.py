@@ -334,3 +334,50 @@ def test_confirm_writes_transcripts_to_audit_log(ai, api_event, ddb, audit_table
     recorded = [i for i in items if i["action"]["S"] == "TRANSCRIPT_RECORDED"]
     assert len(recorded) == 1
     assert CRITERION_1 in json.dumps(recorded[0])
+
+
+def test_failed_fallback_keeps_the_first_good_answer(ai, api_event):
+    from annasetu.adapters.intake_ai import fixture_extraction
+
+    out = fixture_extraction(CRITERION_1)
+    out["fields"]["cookedAt"]["confidence"] = 0.5
+    ai.fakes["model"].replies = [json.dumps(out), "broken"]
+    lid = draft(api_event)
+    listing = say(api_event, ai, lid, CRITERION_1)
+    assert listing["intake"]["status"] == "ASKING"  # not ERROR
+    assert listing["plates"] == 100
+
+
+def test_unsure_field_is_asked_once_then_only_flagged(ai, api_event):
+    from annasetu.adapters.intake_ai import fixture_extraction
+
+    out = fixture_extraction(CRITERION_1)
+    out["fields"]["cookedAt"]["confidence"] = 0.5
+    ai.fakes["model"].replies = [json.dumps(out)] * 4
+    lid = draft(api_event)
+    assert say(api_event, ai, lid, CRITERION_1)["intake"]["status"] == "ASKING"
+    listing = say(api_event, ai, lid, "haan")
+    assert listing["intake"]["status"] == "REVIEW"
+    assert listing["intake"]["flagged"] == ["cookedAt"]
+
+
+def test_skip_while_processing_wins_over_the_worker(ai, api_event):
+    lid = draft(api_event)
+    turn(api_event, lid, {"text": "dal"})
+    call(
+        listings_handler,
+        api_event,
+        "POST",
+        "/listings/{id}/voice-turns/skip",
+        path_params={"id": lid},
+    )
+    run_worker(ai)
+    listing = get(api_event, lid)
+    assert listing["intake"]["status"] == "REVIEW"
+    assert listing["dishes"][0]["name"] == "Dal"  # fields still filled
+
+
+def test_pickup_till_sets_the_window_end(ai, api_event):
+    lid = draft(api_event)
+    listing = say(api_event, ai, lid, CRITERION_1 + ", pickup till 11")
+    assert listing["pickupWindow"]["end"][11:16] == "17:30"  # 23:00 IST

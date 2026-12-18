@@ -38,13 +38,25 @@ def _dishes(v: Any, categories: Collection[str], diets: Collection[str]) -> list
         if not isinstance(d, Mapping):
             return None
         name, cats, diet = d.get("name"), d.get("foodCategories") or [], d.get("diet")
+        allergens = d.get("allergens") or []
+        if not isinstance(allergens, list) or not all(
+            isinstance(a, str) and 0 < len(a) <= 40 for a in allergens
+        ):
+            return None
         if not isinstance(name, str) or not name.strip() or len(name) > NAME_MAX:
             return None
         if not isinstance(cats, list) or any(c not in categories for c in cats):
             return None
         if diet is not None and diet not in diets:
             return None
-        out.append({"name": name.strip(), "foodCategories": list(cats), "diet": diet})
+        out.append(
+            {
+                "name": name.strip(),
+                "foodCategories": list(cats),
+                "diet": diet,
+                "allergens": allergens,
+            }
+        )
     return out
 
 
@@ -94,6 +106,7 @@ def parse_extraction(
         "quantity": _quantity,
         "cookedAt": _clock,
         "holdingState": lambda v: v if v in holding_states else None,
+        "pickupUntil": _clock,
     }
     fields: dict[str, Extracted] = {}
     for name, item in given.items():
@@ -127,6 +140,14 @@ def cooked_at(clock: str, now: datetime) -> datetime:
     if at > local + timedelta(minutes=5):
         at -= timedelta(days=1)
     return at
+
+
+def pickup_until(clock: str, now: datetime) -> datetime:
+    """ "pickup till 11" → the next such time in India after now (story 16)."""
+    local = now.astimezone(IST)
+    hh, mm = (int(p) for p in clock.split(":"))
+    at = local.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    return at if at > local else at + timedelta(days=1)
 
 
 def question_text(ask: Ask, language: str, templates: Mapping[str, Mapping[str, str]]) -> str:
