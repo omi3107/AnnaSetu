@@ -167,7 +167,7 @@ The number of people a Site expects to feed today.
 _Avoid_: Capacity, occupancy
 
 **Need**:
-A Site's Headcount minus Plates already delivered there today.
+A Site's Headcount minus Plates already delivered there today. Without tonight's Headcount, an estimated Need from the Site's capacity is used.
 _Avoid_: Demand, gap
 
 **Match Score**:
@@ -182,8 +182,20 @@ _Avoid_: Explanation, justification
 The part of a Listing (Dishes and Plates) offered to one Site. One Share per Offer; a Listing that is not split has one Share.
 _Avoid_: Split, leg, portion, allocation
 
+**Reply Window**:
+How long a Site In-charge has to decide on an Offer. It shrinks as Safe-until gets close.
+_Avoid_: Timeout, deadline
+
+**Expected Arrival**:
+When the food should reach the Site: from the pickup estimate before a Volunteer is assigned, and from the Volunteer's live location after.
+_Avoid_: ETA (in UI copy), arrival time
+
+**Top-up Offer**:
+An Offer of a small leftover amount (under the minimum Share) to a Site that already accepted a Share of the same Listing.
+_Avoid_: Extra, bonus share
+
 **Offer**:
-A proposal of a Share to a Site, waiting for the Site In-charge's Decision within a reply window. The first Site to accept wins.
+A proposal of a Share to one Site, waiting for the Site In-charge's Decision within the Reply Window.
 _Avoid_: Request, match, proposal
 
 **Job**:
