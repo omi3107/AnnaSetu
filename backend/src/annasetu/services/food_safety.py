@@ -8,14 +8,14 @@ commit; a scheduling failure is logged and never undoes the saved change.
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
 from annasetu.adapters.clock_scheduler import ClockScheduler
 from annasetu.adapters.listing_store import ListingRecord, ListingStore, listing_key
-from annasetu.adapters.unit_of_work import ConflictError, UnitOfWork, Update
+from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
 from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
 from annasetu.domain.clock import CLOCK_PASSED, KINDS, plan_clock_alerts, schedule_name
 from annasetu.domain.decision import VerdictSnapshot, record_decision
@@ -139,6 +139,7 @@ def confirm_listing(
     reason: str | None,
     now: datetime,
     rules: SafetyRules,
+    extra_changes: Sequence[Create] = (),
 ) -> ConfirmResult:
     """Draft → Open with the Verdict snapshot, Decision and clock alerts (criteria 11, 12, 14).
 
@@ -217,7 +218,8 @@ def confirm_listing(
                 expect={"state": "DRAFT"},
                 set=changes,
                 remove=["ttl"],  # a confirmed Listing never expires (draft TTL, D86)
-            )
+            ),
+            *extra_changes,  # e.g. the Idempotency-Key record, in the same transaction
         ],
         audit=[verdict_set, made.audit],
         events=[made.event, confirmed],

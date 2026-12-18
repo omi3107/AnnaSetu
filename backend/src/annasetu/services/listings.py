@@ -554,6 +554,7 @@ def confirm(
     intake: IntakeRules,
     types: DonorTypes,
     rules: SafetyRules,
+    idempotency_key: str | None = None,
 ) -> dict[str, Any]:
     """Blocks on `validate_for_confirm` problems (422), then food safety confirm (Draft → Open)."""
     record, donor, active = _own_draft(
@@ -565,6 +566,11 @@ def confirm(
         action="LISTING_CONFIRM",
         now=now,
     )
+    idem_key = {"pk": f"IDEM#{user_id}", "sk": f"CONFIRM#{listing_id}#{idempotency_key}"}
+    if idempotency_key:
+        earlier = store.get(idem_key)
+        if earlier:  # a retry of a confirm that went through: same answer again
+            return _confirmed_view(_load(store, listing_id, now))
     if record.meta.get("state") == "DRAFT":
         found = problems(record, donor, intake, types)
         if found:
@@ -580,5 +586,36 @@ def confirm(
         reason=body.get("reason"),
         now=now,
         rules=rules,
+        extra_changes=(
+            [
+                Create(
+                    key=idem_key,
+                    item={"listingId": listing_id, "ttl": _epoch(now + timedelta(hours=24))},
+                )
+            ]
+            if idempotency_key
+            else []
+        ),
     )
     return result.listing
+
+
+_CONFIRM_FIELDS = (
+    "listingId",
+    "state",
+    "verdict",
+    "reasons",
+    "safeUntil",
+    "setBy",
+    "expired",
+    "assessedAt",
+    "rulesVersion",
+    "assessment",
+    "fssaiLabel",
+    "version",
+)
+
+
+def _confirmed_view(record: ListingRecord) -> dict[str, Any]:
+    """The confirm response, rebuilt from the stored Listing (Idempotency-Key replay)."""
+    return {k: record.meta[k] for k in _CONFIRM_FIELDS if k in record.meta}

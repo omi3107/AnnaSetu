@@ -79,6 +79,7 @@ def handler(event: Event) -> Response:
                 body=json_body(event),
                 now=now,
                 **rules,
+                idempotency_key=header(event, "Idempotency-Key"),
             )
         case ("/listings/{id}/label", "GET"):
             out = listings.get_label(

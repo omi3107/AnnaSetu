@@ -352,3 +352,24 @@ def test_confirm_reject_without_reason_is_400_and_draft_stays(env, api_event):
     assert status == 400 and out["error"]["code"] == "REASON_REQUIRED"
     _, again = call(listings_handler, api_event, "GET", "/listings/{id}", path_params={"id": lid})
     assert again["listing"]["state"] == "DRAFT"
+
+
+def test_repeat_confirm_with_same_key_returns_first_result(env, api_event, ddb, audit_table):
+    lid, _ = ready_listing(api_event)
+    key = {"Idempotency-Key": "c-1"}
+    status, first = confirm(api_event, lid, headers=key)
+    assert status == 200
+    entries = ddb.scan(TableName=audit_table)["Count"]
+    status, again = confirm(api_event, lid, headers=key)
+    assert status == 200
+    assert again["state"] == "OPEN" and again["verdict"] == first["verdict"]
+    assert again["safeUntil"] == first["safeUntil"]
+    assert ddb.scan(TableName=audit_table)["Count"] == entries  # nothing recorded twice
+    assert env.calls == [lid]
+
+
+def test_repeat_confirm_with_a_new_key_is_409(env, api_event):
+    lid, _ = ready_listing(api_event)
+    confirm(api_event, lid, headers={"Idempotency-Key": "c-1"})
+    status, out = confirm(api_event, lid, headers={"Idempotency-Key": "c-2"})
+    assert status == 409 and out["error"]["code"] == "INVALID_TRANSITION"
