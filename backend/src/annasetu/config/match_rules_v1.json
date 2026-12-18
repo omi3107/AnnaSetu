@@ -1,0 +1,16 @@
+{
+  "version": "match_rules_v1",
+  "source": "D87, D22, D23, D74, D75, D92. Weights and limits are our defaults; reliability stays 0 while fixed (D9).",
+  "weights": {"need": 0.35, "margin": 0.25, "travel": 0.20, "volunteers": 0.10, "fairness": 0.10, "reliability": 0.0},
+  "startRadiusKm": 10,
+  "serveBufferMinutes": 30,
+  "pickupEstimateMinutes": 15,
+  "estimatedNeedFactor": 0.7,
+  "fairnessDays": 7,
+  "minSharePlates": 20,
+  "neverSplitUnderPlates": 40,
+  "maxSharesPerRound": 3,
+  "replyWindow": {"maxMinutes": 10, "fractionOfTimeLeft": 0.15, "floorMinutes": 3},
+  "travelCacheMinutes": 10,
+  "headcountReminderHoursBefore": 2
+}
