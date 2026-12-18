@@ -304,6 +304,7 @@ All tables: on-demand capacity, encryption at rest, point-in-time recovery on (`
 | VoiceTurn | `LST#<listingId>` | `VOICE#<turnNo>` |
 | Share | `LST#<listingId>` | `SHARE#<shareId>` |
 | Job | `LST#<listingId>` | `JOB#<jobId>` |
+| ProcessedEvent (consumer idempotency, TTL 7 days) | `EVT#<eventId>` | `CONSUMER#<consumer>` |
 
 Everything about one Listing (Dishes, Shares, Jobs, voice) is one item collection: one query loads a whole Listing screen and its notification recipients.
 
