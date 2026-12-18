@@ -270,3 +270,157 @@ def score(cands: Sequence[Candidate], rules: MatchRules) -> list[ScoredCandidate
             )
         )
     return sorted(scored, key=lambda s: (s.caution, -s.score, s.candidate.site.site_id))
+
+
+# --- Share planning (D24, D74, D87) -------------------------------------------------
+
+TOP_UP, DONOR_DECIDES = "TOP_UP", "DONOR_DECIDES"
+
+
+@dataclass(frozen=True)
+class ShareDish:
+    dish_id: str
+    ratio: float  # part of the whole Dish this Share holds
+    indivisible: bool = False
+
+
+@dataclass(frozen=True)
+class PlannedShare:
+    site_id: str
+    org_id: str
+    plates: int
+    dishes: tuple[ShareDish, ...]
+    caution: bool
+    score: float
+    factors: Mapping[str, float]
+    match_reason: Mapping[str, Any]
+    reasons: tuple[Reason, ...]
+    meal_service_id: str | None
+    meal_service_date: date | None
+    expected_arrival: datetime
+    is_top_up: bool = False
+
+
+@dataclass(frozen=True)
+class SharePlan:
+    shares: tuple[PlannedShare, ...]
+    remainder: int
+    remainder_action: str | None  # TOP_UP (< min Share) or DONOR_DECIDES
+
+
+def plan_shares(
+    food: FoodToMatch,
+    ranked: Sequence[ScoredCandidate],
+    plates_to_place: int,
+    rules: MatchRules,
+    *,
+    dish_fractions: Mapping[str, float] | None = None,
+    is_top_up: bool = False,
+) -> SharePlan:
+    """Up to `max_shares` Shares from each Site's Need, best-ranked Site first.
+
+    No Share above its Site's Need or under the min Share (or the whole amount
+    when it is smaller); amounts under `never_split_under` go to one Site.
+    `dish_fractions` = part of each Dish still unplaced (default: all of it).
+    """
+    max_shares = 1 if plates_to_place < rules.never_split_under else rules.max_shares
+    smallest = min(rules.min_share_plates, plates_to_place)
+    picked: list[tuple[ScoredCandidate, int]] = []
+    remaining = plates_to_place
+    for s in ranked:
+        if len(picked) == max_shares or remaining == 0:
+            break
+        size = min(remaining, s.candidate.need.need)
+        if size <= 0 or size < smallest:
+            continue
+        picked.append((s, size))
+        remaining -= size
+
+    fractions = dish_fractions or {}
+    dishes: dict[str, list[ShareDish]] = {s.candidate.site.site_id: [] for s, _ in picked}
+    for dish in food.dishes:
+        takers = [(s, n) for s, n in picked if dish.dish_id in s.candidate.allowed_dish_ids]
+        pool = sum(n for _, n in takers) + remaining
+        available = fractions.get(dish.dish_id, 1.0)
+        for s, n in takers:
+            ratio = round(available * n / pool, 4)
+            dishes[s.candidate.site.site_id].append(
+                ShareDish(dish.dish_id, ratio, dish.indivisible)
+            )
+
+    shares = tuple(
+        PlannedShare(
+            site_id=s.candidate.site.site_id,
+            org_id=s.candidate.site.org_id,
+            plates=n,
+            dishes=tuple(dishes[s.candidate.site.site_id]),
+            caution=s.caution,
+            score=s.score,
+            factors=s.factors,
+            match_reason=s.match_reason,
+            reasons=s.reasons,
+            meal_service_id=s.candidate.slot.meal_service.meal_service_id
+            if s.candidate.slot
+            else None,
+            meal_service_date=s.candidate.slot.date if s.candidate.slot else None,
+            expected_arrival=s.candidate.expected_arrival,
+            is_top_up=is_top_up,
+        )
+        for s, n in picked
+    )
+    action = None
+    if remaining:
+        action = TOP_UP if remaining < rules.min_share_plates else DONOR_DECIDES
+    return SharePlan(shares, remaining, action)
+
+
+def reply_window(now: datetime, safe_until: datetime, rules: MatchRules) -> timedelta:
+    """min(max, fraction of time left to Safe-until), never under the floor (D23, D87)."""
+    left = max(safe_until - now, timedelta(0))
+    window = min(rules.reply_max, left * rules.reply_fraction)
+    return timedelta(seconds=int(max(window, rules.reply_floor).total_seconds()))
+
+
+# --- Lifecycle (D75, D88) -------------------------------------------------------------
+
+OFFERED, ACCEPTED, REJECTED = "OFFERED", "ACCEPTED", "REJECTED"
+TIMED_OUT, WITHDRAWN, CANCELLED, COMPLETED = "TIMED_OUT", "WITHDRAWN", "CANCELLED", "COMPLETED"
+SHARE_TRANSITIONS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        OFFERED: frozenset({ACCEPTED, REJECTED, TIMED_OUT, WITHDRAWN}),
+        ACCEPTED: frozenset({COMPLETED, CANCELLED}),
+    }
+)
+ACTIVE_SHARE_STATES = frozenset({OFFERED, ACCEPTED})
+PLACED_SHARE_STATES = frozenset({ACCEPTED, COMPLETED})
+ENDED_JOB_STATES = frozenset({"DELIVERED", "REJECTED_AT_PICKUP", "DISCARDED", "CANCELLED"})
+
+
+class InvalidTransition(ValueError):
+    code = "INVALID_TRANSITION"
+
+
+def share_transition(state: str, new: str) -> str:
+    if new not in SHARE_TRANSITIONS.get(state, frozenset()):
+        raise InvalidTransition(f"Share cannot go from {state} to {new}")
+    return new
+
+
+def listing_state(
+    plates: int,
+    shares: Sequence[Mapping[str, Any]],
+    job_states: Sequence[str],
+    discarded_plates: int,
+    *,
+    withdrawn: bool = False,
+) -> str:
+    """Listing state from its Shares and Jobs (D75). Withdrawn is the Donor's act."""
+    if withdrawn:
+        return "WITHDRAWN"
+    placed = sum(s.get("platesAccepted") or 0 for s in shares if s["state"] in PLACED_SHARE_STATES)
+    if placed + discarded_plates >= plates:
+        ended = all(s["state"] not in ACTIVE_SHARE_STATES for s in shares) and all(
+            j in ENDED_JOB_STATES for j in job_states
+        )
+        return "CLOSED" if ended else "MATCHED"
+    return "PARTLY_MATCHED" if placed else "OPEN"
