@@ -63,6 +63,7 @@ class MatchingPorts:
     travel: Any  # adapters.travel.LocationTravel | FakeTravel
     offers: OfferScheduler
     rules: MatchRules
+    clock: Any = None  # adapters.clock_scheduler.ClockScheduler: cancelled on Closed/Withdrawn
 
 
 def _dt(value: Any) -> datetime | None:
@@ -660,6 +661,8 @@ def replan(
     now: datetime,
     parent_share_id: str | None = None,
     radius_km: float | None = None,
+    extra_audit: Sequence[AuditEntry] = (),
+    extra_events: Sequence[DomainEvent] = (),
 ) -> str:
     """Plan the Plates still unplaced (criteria 9, 11, 12). Safe to call any time.
 
@@ -683,6 +686,8 @@ def replan(
             "parent_share_id": parent_share_id,
             "dish_fractions": dish_fractions(shares),
             "radius_km": radius_km,
+            "extra_audit": extra_audit,
+            "extra_events": extra_events,
         }
         try:
             if left < ports.rules.min_share_plates:
@@ -960,3 +965,101 @@ def handle_offer_timer(ports: MatchingPorts, payload: Mapping[str, Any], *, now:
         replan(ports, record.listing_id, now=now, parent_share_id=share_id)
         return "TIMED_OUT"
     return "SKIPPED_CONFLICT"
+
+
+# --- No Site left: the Donor chooses (D10, D23, D87) ----------------------------------
+
+KEEP_TRYING, DISCARD = "KEEP_TRYING", "DISCARD"
+
+
+def _require_owner(user_id: str, membership: Membership, record: ListingRecord) -> None:
+    authorize(
+        user_id, membership, "LISTING_WITHDRAW", Resource(donor_id=record.meta.get("donorId"))
+    )
+
+
+def cancel_clock(ports: MatchingPorts, listing_id: str) -> None:
+    """Closed / Withdrawn: Spoilage Clock alerts are no longer needed (food-safety 04)."""
+    if ports.clock is None:
+        return
+    try:
+        ports.clock.cancel(listing_id)
+    except Exception:
+        log.exception("Clock alerts not cancelled", extra={"listingId": listing_id})
+
+
+def decide_remainder(
+    ports: MatchingPorts,
+    listing_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    action: str,
+    reason: str | None,
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /listings/{id}/remainder` (criterion 13): Keep trying or Discard the rest."""
+    record = ports.listings.load(listing_id)
+    if record is None:
+        raise ServiceError(404, "NOT_FOUND", "Listing not found")
+    _require_owner(user_id, membership, record)
+    if action not in (KEEP_TRYING, DISCARD):
+        raise ServiceError(400, "VALIDATION_FAILED", "action must be KEEP_TRYING or DISCARD")
+    matching = record.meta.get("matching") or {}
+    shares = ports.store.shares(listing_id)
+    left = unplaced(record, shares)
+    waiting = matching.get("status") == "EXHAUSTED" or matching.get("remainderAction") == (
+        "DONOR_DECIDES"
+    )
+    if record.meta.get("state") not in MATCHABLE_STATES or not waiting or left == 0:
+        raise ServiceError(409, "INVALID_TRANSITION", "No Plates are waiting for your choice")
+    text = (reason or "").strip()
+    choice = AuditEntry.create(
+        listing_id=listing_id,
+        entity="LISTING",
+        entity_id=listing_id,
+        action="KEEP_TRYING" if action == KEEP_TRYING else "PLATES_DISCARDED",
+        actor=actor,
+        rules_version=ports.rules.version,
+        reason=text or None,
+        snapshot={"plates": left, "matchRulesVersion": ports.rules.version},
+        now=now,
+    )
+    if action == KEEP_TRYING:
+        # Wider radius up to the clock limit; Caution Sites stay in; Sites that said no stay out.
+        outcome = replan(ports, listing_id, now=now, radius_km=float("inf"), extra_audit=[choice])
+        return {"listingId": listing_id, "action": action, "outcome": outcome}
+    if not text:
+        raise ServiceError(400, "REASON_REQUIRED", "Discard needs a Reason")
+    discarded = int(record.meta.get("discardedPlates") or 0) + left
+    new_state = listing_state_after(ports.store, record, {}, discarded=discarded)
+    fields: dict[str, Any] = {
+        "discardedPlates": discarded,
+        "state": new_state,
+        "matching": {**matching, "status": "DONE", "unplacedPlates": 0, "remainderAction": None},
+    }
+    if new_state == "CLOSED":
+        fields["closedAt"] = iso_utc(now)
+    ports.uow.commit(
+        changes=[Update(key=listing_key(listing_id), expected_version=record.version, set=fields)],
+        audit=[choice],
+        events=[
+            DomainEvent.create(
+                type="RemainderDiscarded",
+                listing_id=listing_id,
+                entity_id=listing_id,
+                actor=actor,
+                data={"plates": left, "reason": text, "listingState": new_state},
+                now=now,
+            )
+        ],
+    )
+    if new_state == "CLOSED":
+        cancel_clock(ports, listing_id)
+    return {
+        "listingId": listing_id,
+        "action": action,
+        "discardedPlates": discarded,
+        "state": new_state,
+    }
