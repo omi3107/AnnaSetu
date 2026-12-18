@@ -12,5 +12,6 @@
   "maxSharesPerRound": 3,
   "replyWindow": {"maxMinutes": 10, "fractionOfTimeLeft": 0.15, "floorMinutes": 3},
   "travelCacheMinutes": 10,
+  "travelFallback": {"roadFactor": 1.4, "speedKmh": {"CAR": 20, "SCOOTER": 20}},
   "headcountReminderHoursBefore": 2
 }
