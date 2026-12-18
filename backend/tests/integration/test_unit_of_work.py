@@ -104,7 +104,8 @@ def test_change_and_audit_saved_together_then_event_published(
 
     share = get_share(ddb, core_table)
     assert share["state"] == "ACCEPTED" and share["version"] == 2
-    entry = audit_rows(ddb, audit_table)[-1]
+    # Same-millisecond entries sort by random ULID bits: select by action, not position.
+    (entry,) = [r for r in audit_rows(ddb, audit_table) if r["action"] == "SHARE_ACCEPTED"]
     assert entry["action"] == "SHARE_ACCEPTED"
     assert entry["actorUserId"] == "u-site" and entry["actorRole"] == "SITE_INCHARGE"
     assert entry["rulesVersion"] == "match_weights_v1"
