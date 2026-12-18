@@ -75,3 +75,35 @@ def test_partial_accept_over_offered_is_400(api_event, put_membership, planned, 
         api_event, put_membership, "POST", "/shares/{id}/accept", path, {"plates": 999}
     )
     assert (status, body["error"]["code"]) == (400, "VALIDATION_FAILED")
+
+
+def donor_call(api_event, put_membership, handler, method, resource, path_params, body=None):
+    put_membership("u-donor", "DONOR", "d1")
+    event = api_event(
+        method,
+        resource=resource,
+        path_params=path_params,
+        body=body,
+        sub="u-donor",
+        headers={"X-Active-Role": "DONOR:d1"},
+    )
+    res = handler(event, None)
+    return res["statusCode"], json.loads(res["body"] or "null")
+
+
+def test_donor_reduces_plates_then_withdraws(api_event, put_membership, planned, world):
+    from annasetu.handlers.rest import listings
+
+    path = {"id": world.LISTING}
+    status, body = donor_call(
+        api_event, put_membership, listings.handler, "PATCH", "/listings/{id}", path, {"plates": 40}
+    )
+    assert (status, body["plates"]) == (200, 40)
+    status, body = donor_call(
+        api_event, put_membership, listings.handler, "GET", "/listings/{id}", path
+    )
+    assert status == 200 and body["shares"][0]["platesOffered"] == 40
+    status, body = donor_call(
+        api_event, put_membership, offers.handler, "POST", "/listings/{id}/withdraw", path, {}
+    )
+    assert (status, body["state"]) == (200, "WITHDRAWN")
