@@ -651,6 +651,14 @@ Details in `docs/specs/notifications.md`. Extends D34, D35, D61, D81.
 - **Web Push** (VAPID, `pywebpush` library, no AWS service): Android Chrome; iPhone only when the PWA is installed. User approved installing `pywebpush`. VAPID private key in AWS Secrets Manager.
 - **Preferences:** per user, email on/off and push on/off. Action-needed alerts always appear in-app. Language = the user's app language. Quiet hours, per-event settings: Designed.
 
+### D91 · Accounts and role switching rules — Decided · Tier: Built
+Details in `docs/specs/accounts-roles.md`. Extends D18, D20, D76.
+- **Sign-in:** email one-time code (Cognito passwordless, 6 digits). Session kept 30 days on the device. No passwords. Phone OTP needs DLT: Designed.
+- **Donor gate:** a Donor can list right after sign-up once the FSSAI number (own or Licensed Caterer's) passes the 14-digit format check (Stubbed, D15, D70). Platform Admin can suspend a Donor later.
+- **Default role:** the last used role on that device; first time = the role they joined with.
+- **Role switch:** if the role's onboarding is done → switch at once. If it's the first time in that role → the app asks that role's details first (its D76 path), then switches. The switcher lists held and invited roles, plus "Become a Donor" / "Register an Organization" (self sign-up roles). Site In-charge and Volunteer stay invite-only.
+- **Our defaults (low-risk, changeable):** pickup address via Amazon Location Places search + map pin · T&C versioned; a new version must be accepted before the next listing · hygiene training (Stubbed) = one screen of key rules + "I've read this", before a Volunteer's first Claim · Platform Admin screen (Stubbed, D14) = list Organizations and Donors, mark Verified / Suspended with Reason · account deletion and data export (DPDP Act): Designed.
+
 ---
 
 ## Open questions
