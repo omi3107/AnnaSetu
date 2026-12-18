@@ -15,4 +15,4 @@ Blocked by: 03
 - [x] Integration tests with a fake Transcribe; component tests with a fake MediaRecorder
 
 ## Comments
-- Done with fake Transcribe and a fake MediaRecorder. Not built: sound-level meter (spec story 6) and upload Cancel; photos stay on the review form, not the capture screen. Real Hinglish transcription is ticket 07.
+- Done with fake Transcribe and a fake MediaRecorder. Sound-level meter, upload Cancel and capture-screen photo slots added later the same day (D100). Real Hinglish transcription is ticket 07.

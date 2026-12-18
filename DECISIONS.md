@@ -608,7 +608,7 @@ Details in `docs/specs/food-safety.md`. Fills the D7 gaps; numbers stay data in 
 
 ### D86 · Speak-to-List rules — Decided · Tier: Built
 Details in `docs/specs/speak-to-list.md`. Extends D26, D28, D30, D32.
-- **Follow-up Questions** (rounds and unsure fields changed by D100): up to 3 rounds, only for missing or vague key fields (Dishes, quantity, Cooked Time, Holding State). One short question per round (may cover 2 fields). After 3 rounds or "Skip", the form opens with gaps marked and worst case assumed (D85). Fields under 70% confidence are highlighted in the form, not asked.
+- **Follow-up Questions** (now up to 5 rounds and unsure key fields asked once: see D100; original text follows): up to 3 rounds, only for missing or vague key fields (Dishes, quantity, Cooked Time, Holding State). One short question per round (may cover 2 fields). After 3 rounds or "Skip", the form opens with gaps marked and worst case assumed (D85). Fields under 70% confidence are highlighted in the form, not asked.
 - **Plates:** 1 Plate ≈ 400 g; kg ÷ 0.4 and litres ÷ 0.4, rounded down (config). Vague units (handi, degh, tray) → Follow-up "about how many people can it feed?". Original quantity kept for estimated kg (D73). Donor can always edit Plates.
 - **Reply language:** matches how the Donor spoke (Hindi/Hinglish → Hindi text + Hindi Polly voice; English → English). Falls back to the app language. Text is always shown with the audio.
 - **Pickup window:** address prefilled from the Donor profile; window starts now, ends at +60 min or Safe-until if earlier. Editable; AI fills it if said.
@@ -738,6 +738,7 @@ Changes D86 and D99.
 - **Ask what is needed or unsure:** first missing or vague key fields, then key fields the AI heard with confidence under 70% (asked to confirm or correct what was heard). Unsure fields stay highlighted "Please check" on the form. Non-key fields are only highlighted.
 - **AI writes the question** from the whole conversation (Bedrock main model, text only, `questionPrompt` in `config/intake_ai.json`), in Hindi (Devanagari, for Polly) or English, covering at most 2 fields. Bad or empty output, or a model error, falls back to the config wording. Each call is logged with the model id.
 - **Capture screen** also gets photo slots (1–5), a sound-level meter while recording, and Cancel during upload.
+- **Confirm once:** an unsure field is asked at most once; after that it stays flagged only. Extraction also reads per-Dish allergens and "pickup till 11" (window end, next such time in IST). A Skip during processing wins: late results fill fields but keep REVIEW.
 
 ---
 
