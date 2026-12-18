@@ -3,6 +3,8 @@
 from aws_cdk import CfnOutput, Stack
 from aws_cdk import aws_apigateway as apigw
 from aws_cdk import aws_apigatewayv2 as apigwv2
+from aws_cdk import aws_events as events
+from aws_cdk import aws_events_targets as targets
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_location as location
@@ -78,11 +80,13 @@ class ApiStack(Stack):
         self._websocket()
         self._clock_alerts()
         self._listings()
+        self._intake()
         self._donors()
 
     def _listings(self) -> None:
         """Draft create/edit/read, confirm, FSSAI Label (speak-to-list 02, food-safety)."""
         listings = self.handler("Listings", "annasetu.handlers.rest.listings.handler")
+        self.listings_fn = listings
         grant_state_changes(listings, self.data, self.domain_events)
         grant_media(listings, self.data, read=True)
         self.grant_clock_scheduling(listings)
@@ -96,6 +100,48 @@ class ApiStack(Stack):
         uploads.add_environment("CORE_TABLE", self.data.core.table_name)
         grant_media(uploads, self.data, put=True)
         self.route("uploads", ["POST"], uploads)
+
+    def _intake(self) -> None:
+        """Speak-to-List Turns (speak-to-list 03-05): routes on the Listings Lambda, a worker
+        for extraction, Follow-ups and Transcribe results. Real AI only with INTAKE_AI=aws."""
+        listings = self.listings_fn
+        self.route("listings/{id}/voice-turns", ["POST"], listings)
+        self.route("listings/{id}/voice-turns/skip", ["POST"], listings)
+        listings.add_environment("INTAKE_AI", "aws")
+        grant_media(listings, self.data, put=True)  # Transcribe reads audio, writes transcript
+        listings.add_to_role_policy(
+            iam.PolicyStatement(actions=["transcribe:StartTranscriptionJob"], resources=["*"])
+        )
+
+        worker = self.handler(
+            "IntakeWorker", "annasetu.handlers.events.intake_worker.handler", INTAKE_AI="aws"
+        )
+        grant_state_changes(worker, self.data, self.domain_events)
+        grant_media(worker, self.data, put=True, read=True)
+        self.grant_push(worker)
+        worker.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["bedrock:InvokeModel", "bedrock:Converse"],
+                resources=[
+                    f"arn:aws:bedrock:*:{self.account}:inference-profile/in.anthropic.*",
+                    "arn:aws:bedrock:*::foundation-model/anthropic.*",
+                ],
+            )
+        )
+        worker.add_to_role_policy(
+            iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
+        )
+        self.domain_events.subscribe("IntakeTurnRule", worker, ["IntakeTurnSubmitted"])
+        events.Rule(
+            self,
+            "TranscribeDoneRule",
+            event_pattern=events.EventPattern(
+                source=["aws.transcribe"],
+                detail_type=["Transcribe Job State Change"],
+                detail={"TranscriptionJobStatus": ["COMPLETED", "FAILED"]},
+            ),
+            targets=[targets.LambdaFunction(worker, retry_attempts=4)],
+        )
 
     def _donors(self) -> None:
         """Donor sign-up, terms, address search (accounts-roles 03)."""

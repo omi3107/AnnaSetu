@@ -104,3 +104,20 @@ def test_admin_routes(templates):
     t = templates["api"]
     for part in ("admin", "donors", "orgs", "status"):
         t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
+
+
+def test_intake_routes_worker_and_rules(templates):
+    t = templates["api"]
+    for part in ("voice-turns", "skip"):
+        t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
+    env = _fn_env(t, "annasetu.handlers.events.intake_worker.handler")
+    assert env["INTAKE_AI"] == "aws"
+    assert "WS_ENDPOINT" in env
+    t.has_resource_properties(
+        "AWS::Events::Rule",
+        {"EventPattern": Match.object_like({"source": ["aws.transcribe"]})},
+    )
+    t.has_resource_properties(
+        "AWS::Events::Rule",
+        {"EventPattern": Match.object_like({"detail-type": ["IntakeTurnSubmitted"]})},
+    )
