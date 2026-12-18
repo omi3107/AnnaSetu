@@ -8,9 +8,11 @@ import functools
 import json
 import logging
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any
 
 from annasetu.adapters.unit_of_work import ConflictError
+from annasetu.domain.decision import DecisionError
 from annasetu.services.errors import ServiceError
 
 log = logging.getLogger(__name__)
@@ -25,11 +27,18 @@ Event = dict[str, Any]
 Response = dict[str, Any]
 
 
+def _json_default(value: Any) -> Any:
+    """DynamoDB numbers come back as Decimal: send whole numbers as int."""
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    return str(value)
+
+
 def respond(status: int, body: Any = None) -> Response:
     return {
         "statusCode": status,
         "headers": {"Content-Type": "application/json", "Cache-Control": "no-store", **CORS},
-        "body": "" if body is None else json.dumps(body, default=str),
+        "body": "" if body is None else json.dumps(body, default=_json_default),
     }
 
 
@@ -77,6 +86,8 @@ def api_handler(fn: Callable[[Event], Response]) -> Callable[[Event, Any], Respo
             return fn(event)
         except ServiceError as e:
             return error(e.status, e.code, str(e), e.details)
+        except DecisionError as e:
+            return error(422 if e.code == "ACCEPT_REQUIRED" else 400, e.code, str(e))
         except ConflictError:
             return error(409, "VERSION_CONFLICT", "Changed meanwhile; reload and try again")
         except Exception:
