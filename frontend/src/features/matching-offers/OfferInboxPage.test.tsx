@@ -145,3 +145,14 @@ it('an Offer that disappears while open shows it is no longer open', async () =>
   });
   expect(await screen.findByText(/no longer open/)).toBeInTheDocument();
 });
+
+it('rejects with a Reason and the food moves on', async () => {
+  const api = fakeApi();
+  renderPage(api);
+  await userEvent.click(await screen.findByRole('button', { name: 'View Offer' }));
+  await userEvent.click(screen.getByRole('button', { name: 'I reject' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Too little time left' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Reject with this Reason' }));
+  expect(api.reject).toHaveBeenCalledWith('s1', 'TOO_LITTLE_TIME');
+  expect(await screen.findByText('Rejected. The food goes to another Site.')).toBeInTheDocument();
+});
