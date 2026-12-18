@@ -54,3 +54,12 @@ class AccountStore:
             ConsistentRead=True,
         ).get("Item")
         return from_item(item) if item else None
+
+    def get(self, key: dict[str, str]) -> dict[str, Any] | None:
+        """Any core item by key (RoleMembership, VolunteerProfile, …)."""
+        item = self._db.get_item(
+            TableName=self._table,
+            Key={k: {"S": v} for k, v in key.items()},
+            ConsistentRead=True,
+        ).get("Item")
+        return from_item(item) if item else None

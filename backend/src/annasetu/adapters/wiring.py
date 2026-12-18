@@ -154,3 +154,11 @@ def places():
 
     index = os.environ.get("PLACE_INDEX")
     return LocationPlaces(client("location"), index=index) if index else FakePlaces()
+
+
+@functools.cache
+def vehicles():
+    """Usual Plates per vehicle (`config/vehicles.json`, D88)."""
+    from annasetu.config.loader import load_config
+
+    return dict(load_config("vehicles").data["capacityPlates"])
