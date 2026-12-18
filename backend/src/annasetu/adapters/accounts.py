@@ -63,3 +63,15 @@ class AccountStore:
             ConsistentRead=True,
         ).get("Item")
         return from_item(item) if item else None
+
+    def profiles(self, kind: str) -> list[dict[str, Any]]:
+        """All `DONOR#…` or `ORG#…` PROFILE items. A scan: fine for the demo's tens of
+        rows (Platform Admin only); production would add a status index (D98)."""
+        out: list[dict[str, Any]] = []
+        for page in self._db.get_paginator("scan").paginate(
+            TableName=self._table,
+            FilterExpression="begins_with(pk, :p) AND sk = :s",
+            ExpressionAttributeValues={":p": {"S": f"{kind}#"}, ":s": {"S": PROFILE}},
+        ):
+            out += [from_item(i) for i in page["Items"]]
+        return out
