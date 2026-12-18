@@ -24,13 +24,27 @@
     "body": "List leftover food, offer it to Sites, and deliver it before it spoils."
   },
   "pages": {
-    "speakToList": { "title": "List food" },
-    "offers": { "title": "Offers" },
-    "jobs": { "title": "Jobs" },
-    "site": { "title": "My Site" },
-    "impact": { "title": "Impact" },
-    "notifications": { "title": "Alerts" },
-    "account": { "title": "Account and roles" },
+    "speakToList": {
+      "title": "List food"
+    },
+    "offers": {
+      "title": "Offers"
+    },
+    "jobs": {
+      "title": "Jobs"
+    },
+    "site": {
+      "title": "My Site"
+    },
+    "impact": {
+      "title": "Impact"
+    },
+    "notifications": {
+      "title": "Alerts"
+    },
+    "account": {
+      "title": "Account and roles"
+    },
     "placeholder": "This screen is coming soon."
   },
   "notFound": {
@@ -115,6 +129,66 @@
         "NON_VEG": "Non-veg",
         "JAIN": "Jain"
       }
+    }
+  },
+  "roles": {
+    "DONOR": "Donor",
+    "SITE_INCHARGE": "Site In-charge",
+    "VOLUNTEER": "Volunteer",
+    "ORG_ADMIN": "Org Admin",
+    "PLATFORM_ADMIN": "Platform Admin"
+  },
+  "auth": {
+    "loading": "Loading your account…",
+    "loadFailed": "Couldn't load your account.",
+    "signInTitle": "Sign in",
+    "email": "Email",
+    "sendCode": "Send code",
+    "sending": "Sending code…",
+    "codeTitle": "Enter the code",
+    "codeSent": "We sent a 6-digit code to {{email}}.",
+    "code": "6-digit code",
+    "signIn": "Sign in",
+    "checking": "Checking…",
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {{seconds}} s",
+    "changeEmail": "Change email",
+    "publicDashboard": "See the public impact dashboard",
+    "signOut": "Sign out",
+    "comingSoon": "Coming soon",
+    "problem": {
+      "emailInvalid": "Enter a valid email address.",
+      "codeWrong": "That code is wrong. Check the email and try again.",
+      "codeExpired": "That code has expired. Send a new code.",
+      "tooManyCodeTries": "Too many wrong codes. Send a new code to try again.",
+      "tooManyTries": "Too many tries. Wait a few minutes, then try again.",
+      "network": "No connection. Check your internet and try again.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "welcome": {
+      "title": "Welcome! How will you use AnnaSetu?",
+      "body": "Your account is ready. Choose a role to start.",
+      "becomeDonor": "Become a Donor",
+      "registerOrg": "Register an Organization",
+      "invited": "I was invited",
+      "noInvites": "No invitations yet. Ask your Org Admin to invite this email."
+    },
+    "profile": {
+      "name": "Name",
+      "phone": "Phone",
+      "language": "App language",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveFailed": "Couldn't save. Check the fields.",
+      "nameInvalid": "Enter your name (up to 80 letters).",
+      "phoneInvalid": "Enter a phone number with 10 to 15 digits.",
+      "roles": "Your roles",
+      "noRoles": "No roles yet."
+    },
+    "status": {
+      "INVITED": "finish setup",
+      "ACTIVE": "active",
+      "SUSPENDED": "suspended"
     }
   }
 }
