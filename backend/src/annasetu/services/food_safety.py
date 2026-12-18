@@ -216,6 +216,7 @@ def confirm_listing(
                 expected_version=record.version,
                 expect={"state": "DRAFT"},
                 set=changes,
+                remove=["ttl"],  # a confirmed Listing never expires (draft TTL, D86)
             )
         ],
         audit=[verdict_set, made.audit],
