@@ -146,6 +146,10 @@ erDiagram
 | fssaiLabel | object | D7 Reg 6(3) fields |
 | expired | bool | Flag, not a state (D75) |
 | aiExtraction | {model, fallbackUsed, confidence per field} | D63 |
+| intake | {status: CAPTURING \| PROCESSING \| ASKING \| REVIEW, round, detectedLanguage, turns[]} | D86 |
+| fieldSources | {field: AI \| DONOR} | Hand edits never overwritten (D86) |
+| catererLicence | string? | Per Listing, prefilled from profile (D15, D70) |
+| ttl | epoch? | Drafts expire after 24 h (D86) |
 | scheduleIds | [string] | 3 clock-alert schedules (D80) |
 | confirmedAt, closedAt | time? | |
 | version | int | |
