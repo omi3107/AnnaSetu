@@ -109,13 +109,13 @@ A **Spoilage Clock** counts down to Safe-until on every screen that shows the fo
 - Food Categories: high-risk = gravy, dal, rice, milk-based sweet, dairy, meat/fish/egg, chutney/raita, cut fruit/salad, other · low-risk = roti/bread, dry snack, dry sweet, packaged.
 - Order of checks: Discard List or Expired → Unsafe; else any Caution trigger → Caution; else Safe.
 - Caution triggers: high-risk Dish at room temperature · any worst-case assumption · on display · category other/unknown · < 60 min left.
-- Worst-case defaults: Cooked Time unknown → listing time − 2 h · Holding State unknown → Room temperature · category unknown → other.
+- Worst-case defaults: Cooked Time unknown → listing time (draft `createdAt`, D94) − 2 h · Holding State unknown → Room temperature · category unknown → other.
 - Reasons are codes with params, e.g. `HIGH_RISK_ROOM_TEMP {dish}`, `COOKED_TIME_ASSUMED {hours: 2}`, `ON_DISPLAY`, `DISCARD_LIST {dish}`, `EXPIRED`, `LOW_TIME_LEFT {minutes}`, `SET_BY {dish}`. UI text comes from i18n.
 
 ### API (extends `docs/api.md` §4)
 - `PATCH /listings/{id}` (draft) returns a **preview** Assessment; nothing is logged.
 - `POST /listings/{id}/confirm` with the Decision body: stores the Assessment, writes Audit `VERDICT_SET` + the Decision, schedules clock alerts, emits `ListingConfirmed`. `422 ACCEPT_REQUIRED` if Unsafe or Expired without `decision: ACCEPT` + Reason.
-- Cooked Time in the future → `400 VALIDATION`.
+- Cooked Time in the future → `400 VALIDATION_FAILED`.
 - The pickup endpoint (`jobs-tracking` spec) calls `reassess`; if Safe-until moves earlier: Audit `SAFE_UNTIL_SHORTENED`, reschedule alerts, notify everyone on the Listing, regenerate the label.
 - `GET /listings/{id}/label` returns label fields in the caller's language.
 - Decision Reasons: preset codes per step (e.g. `TOO_LITTLE_TIME`, `CANNOT_REHEAT`, `LOOKS_SPOILED`, `DIET_MISMATCH`) plus `OTHER` with free text (max 200 chars).
@@ -191,7 +191,7 @@ Visual design follows the design document when it arrives; this is the content a
 14. **Given** a confirmed Listing, **then** 3 clock alerts are scheduled; each fires once to the current holder and everyone on the Listing; none fires after the Listing is Closed or Withdrawn.
 15. **Given** Reassessment to Room temperature with a high-risk Dish, **then** Safe-until moves earlier, alerts are rescheduled, everyone is notified, and the label shows the new date.
 16. **Given** Reassessment that would give a later Safe-until, **then** Safe-until is unchanged.
-17. **Given** any reject Decision without a Reason, **then** `400 VALIDATION`.
+17. **Given** any reject Decision without a Reason, **then** `400 REASON_REQUIRED` (api.md error codes, D94).
 18. Every Verdict and Decision stores the Rules Version; changing the rules file changes new Assessments only.
 19. All Reasons and labels render in Hindi and English.
 
