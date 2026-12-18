@@ -569,7 +569,7 @@ Details in `docs/data-model.md`.
 - Tables: `core` (single table, Streams), `audit` (append-only, put-only IAM), `stats`. Connections + notifications live in `core`.
 - One item collection per Listing (`LST#<id>`: Listing, Dishes, Voice turns, Shares, Jobs) → one query loads a Listing.
 - ULID ids; UTC storage, IST display; `version` on every mutable item for conditional writes; `rulesVersion` on every Verdict and Decision.
-- Night Headcount stored per Site per IST date; Need = Headcount − Plates received.
+- ~~Night Headcount stored per Site per IST date~~ → revised by D92: Headcount per Meal Service per day; Need = Headcount − Plates received for that Meal Service.
 - Tracker device id = `JOB#<jobId>`: live positions are tied to the Job, not the person.
 - Matching loads all Verified Sites in the city; geohash keys only at larger scale (Designed).
 - Reasons and Match Reasons stored as codes + params, rendered in Hindi/English by i18n.
@@ -618,7 +618,7 @@ Details in `docs/specs/speak-to-list.md`. Extends D26, D28, D30, D32.
 Details in `docs/specs/matching-offers.md`. Revises D21 step 3; extends D22–D24, D74.
 - **One Site per Share** (D74 wins over D21's "top 3 at once"). Reject or timeout → those Plates replanned to the next best Site.
 - **Match Score weights** (config): Need 35% · time margin 25% · travel time 20% · Volunteers available 10% · fairness (fewer Plates received in last 7 days) 10% · reliability 0% while fixed (D9). Each factor scaled 0–1 across the candidate Sites.
-- **No Headcount tonight:** Need = DUSIB capacity × 0.7 − Plates received today, Match Reason says "estimated need"; Site In-charge reminded at 18:00 IST to enter Headcount.
+- **No Headcount for the target Meal Service** (D92): Need = capacity × 0.7 − Plates received for it, Match Reason says "estimated need"; Site In-charge reminded 2 h before each Meal Service starts.
 - **Diet:** a Share holds only the Dishes the Site's Diet allows; Plates count meals. If no Dish fits, the Site is filtered out.
 - **Split size:** min 20 Plates per Share, max 3 Shares per planning round; Listings under 40 Plates are never split. Remainder < 20 → top-up offer (D75).
 - **Reply window:** min(10 min, 15% of time left to Safe-until), floor 3 min; reminder at half the window; timeout → Timed Out → replanned.
@@ -658,6 +658,16 @@ Details in `docs/specs/accounts-roles.md`. Extends D18, D20, D76.
 - **Default role:** the last used role on that device; first time = the role they joined with.
 - **Role switch:** if the role's onboarding is done → switch at once. If it's the first time in that role → the app asks that role's details first (its D76 path), then switches. The switcher lists held and invited roles, plus "Become a Donor" / "Register an Organization" (self sign-up roles). Site In-charge and Volunteer stay invite-only.
 - **Our defaults (low-risk, changeable):** pickup address via Amazon Location Places search + map pin · T&C versioned; a new version must be accepted before the next listing · hygiene training (Stubbed) = one screen of key rules + "I've read this", before a Volunteer's first Claim · Platform Admin screen (Stubbed, D14) = list Organizations and Donors, mark Verified / Suspended with Reason · account deletion and data export (DPDP Act): Designed.
+
+### D92 · Need per Meal Service; Site operations — Decided · Tier: Built
+Details in `docs/specs/site-ops.md`. Revises D82 (night Headcount) and D87 (18:00 reminder); keeps D3 (works all day).
+- **Meal Services:** each Site lists the meals it serves, each with a time window (e.g. Lunch 12:00–15:00, Dinner 19:00–01:00; a window may cross midnight). Seed defaults (assumption): night shelters Dinner 19:00–01:00; community kitchens Lunch 12:00–15:00 + Dinner 19:00–22:00.
+- **Headcount per Meal Service per day.** Need = that Meal Service's Headcount − Plates received for it. A Meal Service belongs to the date it starts (Dinner 19:00–01:00 on 18 Dec includes 00:30 on 19 Dec).
+- **Which Meal Service food counts for:** the one in progress when the Delivery is confirmed, else the next one to start.
+- **Matching target:** the Meal Service in progress at Expected Arrival, else the next that starts before Safe-until − 30 min. None reachable → Site kept, marked Caution "arrives outside meal times", ranked lower (notify, never block).
+- **Missing Headcount:** capacity × 0.7 (estimated, D87); reminder 2 h before each Meal Service starts.
+- **Site edits:** Site In-charge: Headcount, "Pause Offers" (auto-resumes at the next Meal Service day), storage Plates. Org Admin: also Meal Services, Diets, reheating, Sensitive flag, address. Every change in the Audit Log.
+- **Minimal Org Admin (Built):** one overview of own Sites (Headcount, Need, paused, pending Offers per Meal Service), Volunteers (Available / on Job), active Jobs map (D27), escalations and Decisions feed, own Impact. Can enter Headcount and pause Offers for any own Site. Member and Site creation stay Designed (seeded, D62).
 
 ---
 
