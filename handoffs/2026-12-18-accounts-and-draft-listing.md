@@ -2,7 +2,7 @@
 
 ## Status
 - Done on `main` (not pushed): accounts-roles 01–02, speak-to-list 01–02, food-safety 02/03/06 route parts. Food-safety 04 (cancel alerts on withdraw/close) still open.
-- Tests: backend 531, infra 40, frontend 123 pass; ruff clean; `cdk synth` and `npm run build` pass.
+- Tests: backend 533, infra 40, frontend 123 pass; ruff clean; `cdk synth` and `npm run build` pass.
 - Decisions: D95 (accounts/roles build details), D96 (draft Listing build details).
 
 ## What exists now
@@ -21,6 +21,4 @@
 3. food-safety 04: cancel clock alerts on withdraw/close (with the Listing lifecycle ticket).
 
 ## Known gaps
-- Repeat `Idempotency-Key` on confirm gives `409 INVALID_TRANSITION`, not the first result (no shared POST idempotency yet).
 - Pickup address shown read-only on the review form (map picker with accounts-roles 03).
-- `frontend/tsconfig.tsbuildinfo` is an untracked build artifact from a local `tsc -b`; safe to ignore or delete.

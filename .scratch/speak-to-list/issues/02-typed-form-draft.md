@@ -18,5 +18,5 @@ Blocked by: 01; foundation 02, 03, 04; accounts-roles 02
 ## Comments
 
 2026-12-18: Done on `main`. `services/listings.py` + REST `listings` / `uploads` Lambdas (26 route tests, moto DynamoDB + S3); `/list` "Fill in myself" → `/list/:listingId` review form with autosave, preview Verdict, problems, Decision sheet, confirmed and expired screens (8 component tests + 2 client tests). Decisions in D96 (draft edits not audited, `404 DRAFT_EXPIRED`, 5 MB photo check, address shown to Donor/Admin only).
-- Not built here: "Low confidence" highlighting (needs AI extraction, later tickets); editing the pickup address itself (shown read-only, map picker later); repeat `Idempotency-Key` on confirm returns `409 INVALID_TRANSITION` rather than the first result.
+- Not built here: "Low confidence" highlighting (needs AI extraction, later tickets); editing the pickup address itself (shown read-only, map picker later).
 - Not verified: real S3 presigned PUT + CORS from a browser (needs a deploy).

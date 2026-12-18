@@ -25,7 +25,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - food-safety on `feat/food-safety` (not merged): 01, 05, 06 done; 02–04 partly done, route wiring waits for speak-to-list 02 + accounts-roles 02 (see ticket comments). Adds `services/` layer (ADR 0003) and D94.
 - Tests on `feat/food-safety`: backend 224, infra 33, frontend 87 pass; ruff clean; `cdk synth` and `npm run build` pass.
 - 2026-12-18 on `main` (not pushed): accounts-roles 01–02 (permissions table, email-code sign-in with Cognito Essentials, `/me`, active role, D95), speak-to-list 01–02 (intake rules, draft API + uploads, "Fill in myself" review form, D96), food-safety 02/03/06 route parts (preview on `PATCH`, confirm with `422` problems, label route).
-- Tests on `main`: backend 531, infra 40, frontend 123 pass; ruff clean; `cdk synth` (now with `Auth` stack) and `npm run build` pass.
+- Tests on `main`: backend 533, infra 40, frontend 123 pass; ruff clean; `cdk synth` (now with `Auth` stack) and `npm run build` pass.
 - Nothing deployed to AWS yet (needs user OK).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 

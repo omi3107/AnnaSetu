@@ -708,7 +708,7 @@ Made while building speak-to-list 02. Extends D26, D27, D80, D86.
 - **Expired draft** → `404 DRAFT_EXPIRED` (new code), checked on read because DynamoDB TTL deletion can lag. Confirm removes `ttl` so an Open Listing never expires.
 - **Confirm problems** → `422 VALIDATION_FAILED` with `details.fields` (same shape as 400), before any Decision is recorded.
 - **Photos:** `POST /uploads` kind `PHOTO` only for now (JPEG/WebP/PNG), key `photos/<listingId>/<ulid>.<ext>`, presigned PUT 5 min. `PATCH` checks each key belongs to the Listing, exists and is ≤ 5 MB. The device compresses to ~1600 px JPEG first. The media bucket allows browser `PUT` from any origin (like the API, D95); tighten with it.
-- **`POST /listings` idempotency:** an `IDEM#<userId>` item written in the same transaction; a repeat key within 24 h returns the first draft.
+- **Idempotency (`POST /listings`, `POST /listings/{id}/confirm`):** an `IDEM#<userId>` item written in the same transaction as the change; a repeat key within 24 h returns the first result (confirm rebuilds it from the stored Listing). A new key on an already-confirmed Listing gets `409 INVALID_TRANSITION`.
 - **Who sees the address:** `GET /listings/{id}` shows the full pickup address to the Donor and Platform Admin; others on the Listing see area/city until a Job reveals it (D27).
 
 ---
