@@ -1,7 +1,10 @@
 """Offers for the Site In-charge (api.md §5).
 
-`GET /sites/{siteId}/offers?state=`, `POST /shares/{id}/accept|reject|cancel`.
+`GET /sites/{siteId}/offers?state=`, `POST /shares/{id}/accept|reject|cancel`,
+`POST /listings/{id}/remainder`.
 """
+
+import os
 
 from annasetu.adapters import wiring
 from annasetu.domain.audit import Actor
@@ -31,6 +34,7 @@ def ports() -> matching.MatchingPorts:
         travel=wiring.travel(),
         offers=wiring.offer_scheduler(),
         rules=wiring.match_rules(),
+        clock=wiring.clock_scheduler() if os.environ.get("CLOCK_SCHEDULE_GROUP") else None,
     )
 
 
@@ -79,6 +83,18 @@ def handler(event: Event) -> Response:
                 membership=membership,
                 actor=actor,
                 reason=json_body(event).get("reason"),
+                now=utc_now(),
+            )
+        case ("/listings/{id}/remainder", "POST"):
+            body = json_body(event)
+            out = matching.decide_remainder(
+                ports(),
+                path_param(event, "id"),
+                user_id=user_id,
+                membership=membership,
+                actor=actor,
+                action=body.get("action"),
+                reason=body.get("reason"),
                 now=utc_now(),
             )
         case _:
