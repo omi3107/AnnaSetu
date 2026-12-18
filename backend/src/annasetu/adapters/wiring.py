@@ -244,3 +244,24 @@ def travel():
         return FakeTravel(fallback)
     ttl = timedelta(minutes=int(data["travelCacheMinutes"]))
     return LocationTravel(client("geo-routes"), fallback, cache_ttl=ttl)
+
+
+def matching_store():
+    from annasetu.adapters.matching_store import MatchingStore
+
+    return MatchingStore(client("dynamodb"), core_table=env("CORE_TABLE"))
+
+
+def offer_scheduler():
+    """Offer timers (ADR 0004); names set by infra `ApiStack.grant_offer_scheduling`."""
+    from annasetu.adapters.offer_scheduler import EventBridgeOfferScheduler, NoOfferScheduler
+
+    group = os.environ.get("OFFER_SCHEDULE_GROUP")
+    if not group:
+        return NoOfferScheduler()
+    return EventBridgeOfferScheduler(
+        client("scheduler"),
+        group=group,
+        target_arn=env("OFFER_TIMER_TARGET_ARN"),
+        role_arn=env("OFFER_SCHEDULER_ROLE_ARN"),
+    )
