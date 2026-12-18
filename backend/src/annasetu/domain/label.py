@@ -32,9 +32,7 @@ def build_fssai_label(
 ) -> dict[str, Any]:
     return {
         "listingRef": listing_id[-REF_CHARS:],
-        "foods": [
-            {"name": d.name, "diet": d.diet, "allergens": list(d.allergens)} for d in dishes
-        ],
+        "foods": [{"name": d.name, "diet": d.diet, "allergens": list(d.allergens)} for d in dishes],
         "preparedAt": iso_utc(assessment.cooked_at),
         "preparedAtAssumed": assessment.cooked_at_assumed,
         "lastConsumptionAt": iso_utc(assessment.safe_until),
