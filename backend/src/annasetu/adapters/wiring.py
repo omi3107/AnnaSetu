@@ -58,6 +58,12 @@ def listing_access():
     return ListingAccessReader(client("dynamodb"), table=env("CORE_TABLE"))
 
 
+def account_store():
+    from annasetu.adapters.accounts import AccountStore
+
+    return AccountStore(client("dynamodb"), core_table=env("CORE_TABLE"))
+
+
 def role_memberships():
     from annasetu.adapters.role_memberships import RoleMemberships
 
