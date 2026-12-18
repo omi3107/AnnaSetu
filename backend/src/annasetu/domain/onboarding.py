@@ -82,20 +82,21 @@ def _licence_errors(rule: str, own: str | None, caterer: Mapping[str, Any] | Non
     if rule == "CATERER":
         if not caterer:
             return [Field("licensedCaterer", "LICENSED_CATERER_REQUIRED")]
-        return _caterer_errors(caterer)
+        return caterer_errors(caterer)
     if own:
         return [] if fssai_format_ok(own) else [Field("fssaiNumber", "FSSAI_FORMAT_INVALID")]
     if rule == "OWN_OR_CATERER" and caterer:
-        return _caterer_errors(caterer)
+        return caterer_errors(caterer)
     return [Field("fssaiNumber", "FSSAI_REQUIRED")]
 
 
-def _caterer_errors(caterer: Mapping[str, Any]) -> list[Field]:
+def caterer_errors(caterer: Mapping[str, Any], prefix: str = "licensedCaterer") -> list[Field]:
+    """Licensed Caterer `{name, fssaiNumber}`: name given, number format ok (D15, D70)."""
     errors = []
     if not str(caterer.get("name") or "").strip():
-        errors.append(Field("licensedCaterer.name", "REQUIRED"))
+        errors.append(Field(f"{prefix}.name", "REQUIRED"))
     if not fssai_format_ok(caterer.get("fssaiNumber")):
-        errors.append(Field("licensedCaterer.fssaiNumber", "FSSAI_FORMAT_INVALID"))
+        errors.append(Field(f"{prefix}.fssaiNumber", "FSSAI_FORMAT_INVALID"))
     return errors
 
 
