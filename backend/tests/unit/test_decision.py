@@ -32,19 +32,19 @@ def record(decision, reason=None, snapshot=None, now=NOW):
 def test_reject_without_reason_is_a_validation_error():
     with pytest.raises(DecisionError) as e:
         record("REJECT", "  ")
-    assert e.value.code == "VALIDATION"
+    assert e.value.code == "REASON_REQUIRED"
 
 
 def test_unknown_decision_is_a_validation_error():
     with pytest.raises(DecisionError) as e:
         record("MAYBE", "x")
-    assert e.value.code == "VALIDATION"
+    assert e.value.code == "VALIDATION_FAILED"
 
 
 def test_reason_longer_than_200_chars_is_a_validation_error():
     with pytest.raises(DecisionError) as e:
         record("REJECT", "x" * 201)
-    assert e.value.code == "VALIDATION"
+    assert e.value.code == "VALIDATION_FAILED"
 
 
 @pytest.mark.parametrize(

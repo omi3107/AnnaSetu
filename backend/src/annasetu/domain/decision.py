@@ -25,7 +25,7 @@ STEPS = ("LISTING_CONFIRM", "OFFER", "PICKUP", "DELIVERY")
 
 
 class DecisionError(ValueError):
-    """`code` VALIDATION → 400, ACCEPT_REQUIRED → 422 (api.md §1)."""
+    """`code` VALIDATION_FAILED / REASON_REQUIRED → 400, ACCEPT_REQUIRED → 422 (api.md §1)."""
 
     def __init__(self, code: str, message: str):
         super().__init__(message)
@@ -71,11 +71,11 @@ def record_decision(
         raise ValueError(f"Unknown Decision step {step!r}")
     text = (reason or "").strip()
     if decision is not None and decision not in DECISIONS:
-        raise DecisionError("VALIDATION", f"decision must be one of {DECISIONS}")
+        raise DecisionError("VALIDATION_FAILED", f"decision must be one of {DECISIONS}")
     if len(text) > MAX_REASON_CHARS:
-        raise DecisionError("VALIDATION", f"Reason is at most {MAX_REASON_CHARS} characters")
+        raise DecisionError("VALIDATION_FAILED", f"Reason is at most {MAX_REASON_CHARS} characters")
     if decision == REJECT and not text:
-        raise DecisionError("VALIDATION", "A reject needs a Reason")
+        raise DecisionError("REASON_REQUIRED", "A reject needs a Reason")
     risky = snapshot.needs_explicit_accept(now)
     if decision != REJECT and risky and (decision != ACCEPT or not text):
         raise DecisionError(

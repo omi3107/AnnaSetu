@@ -246,7 +246,7 @@ def test_criterion_17_reject_without_reason_is_validation(seed, uow, store, sche
     seed()
     with pytest.raises(DecisionError) as e:
         confirm(uow, store, scheduler, "REJECT", "")
-    assert e.value.code == "VALIDATION"
+    assert e.value.code == "REASON_REQUIRED"
 
 
 def test_confirm_twice_is_invalid_transition(seed, uow, store, scheduler):
