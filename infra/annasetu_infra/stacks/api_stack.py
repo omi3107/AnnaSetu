@@ -5,6 +5,7 @@ from aws_cdk import aws_apigateway as apigw
 from aws_cdk import aws_apigatewayv2 as apigwv2
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_location as location
 from aws_cdk import aws_scheduler as scheduler
 from aws_cdk.aws_apigatewayv2_authorizers import WebSocketLambdaAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import WebSocketLambdaIntegration
@@ -77,6 +78,7 @@ class ApiStack(Stack):
         self._websocket()
         self._clock_alerts()
         self._listings()
+        self._donors()
 
     def _listings(self) -> None:
         """Draft create/edit/read, confirm, FSSAI Label (speak-to-list 02, food-safety)."""
@@ -94,6 +96,36 @@ class ApiStack(Stack):
         uploads.add_environment("CORE_TABLE", self.data.core.table_name)
         grant_media(uploads, self.data, put=True)
         self.route("uploads", ["POST"], uploads)
+
+    def _donors(self) -> None:
+        """Donor sign-up, terms, address search (accounts-roles 03)."""
+        donors = self.handler("Donors", "annasetu.handlers.rest.donors.handler")
+        grant_state_changes(donors, self.data, self.domain_events)
+        self.route("me/roles/donor", ["POST"], donors)
+        self.route("me/terms", ["POST"], donors)
+        self.route("terms/current", ["GET"], donors)
+
+        # India address search. "Storage": pickup addresses are kept (Location terms).
+        index = location.CfnPlaceIndex(
+            self,
+            "PlaceIndex",
+            index_name=f"annasetu-{self.settings.stage}-places",
+            data_source="Esri",
+            data_source_configuration=location.CfnPlaceIndex.DataSourceConfigurationProperty(
+                intended_use="Storage"
+            ),
+        )
+        places = self.handler(
+            "Places", "annasetu.handlers.rest.places.handler", PLACE_INDEX=index.index_name
+        )
+        places.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["geo:SearchPlaceIndexForText", "geo:SearchPlaceIndexForPosition"],
+                resources=[index.attr_arn],
+            )
+        )
+        self.route("places/search", ["GET"], places)
+        self.route("places/reverse", ["GET"], places)
 
     def _websocket(self) -> None:
         """`wss://…/v1?token=&role=`: pushes only; commands stay REST (D83)."""

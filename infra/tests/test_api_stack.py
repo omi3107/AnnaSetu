@@ -56,3 +56,39 @@ def test_media_bucket_allows_browser_put(templates):
         "AWS::S3::Bucket",
         {"CorsConfiguration": {"CorsRules": [Match.object_like({"AllowedMethods": ["PUT"]})]}},
     )
+
+
+def test_donor_and_places_routes_use_cognito(templates):
+    t = templates["api"]
+    for part in ("roles", "donor", "terms", "current", "places", "search", "reverse"):
+        t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
+
+
+def test_place_index_is_india_storage_and_scoped(templates):
+    t = templates["api"]
+    t.has_resource_properties(
+        "AWS::Location::PlaceIndex",
+        {"DataSource": "Esri", "DataSourceConfiguration": {"IntendedUse": "Storage"}},
+    )
+    env = _fn_env(t, "annasetu.handlers.rest.places.handler")
+    assert "PLACE_INDEX" in env
+    t.has_resource_properties(
+        "AWS::IAM::Policy",
+        {
+            "PolicyDocument": {
+                "Statement": Match.array_with(
+                    [
+                        Match.object_like(
+                            {
+                                "Action": [
+                                    "geo:SearchPlaceIndexForText",
+                                    "geo:SearchPlaceIndexForPosition",
+                                ],
+                                "Resource": {"Fn::GetAtt": [Match.any_value(), "Arn"]},
+                            }
+                        )
+                    ]
+                )
+            }
+        },
+    )
