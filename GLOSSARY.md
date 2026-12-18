@@ -100,6 +100,18 @@ _Avoid_: Tag, sticker
 
 ## Food safety
 
+**High-risk Food Category**:
+A Food Category that spoils fast at room temperature, such as gravy, dal, rice or dairy. It gets a shorter limit in the Safety Rules.
+_Avoid_: Perishable, dangerous food
+
+**Discard List**:
+The Dishes FSSAI says must never be donated, such as cut fruit or scrambled egg. Food with such a Dish gets an Unsafe Verdict.
+_Avoid_: Banned list, blacklist
+
+**Reassessment**:
+Running the Safety Rules again when a Volunteer judges the Holding State at pickup. It can only make Safe-until earlier.
+_Avoid_: Recheck, re-verdict
+
 **Safety Rules**:
 The versioned set of time and temperature rules, based on FSSAI regulations, used to judge food. Each judgement records its Rules Version.
 _Avoid_: Policy, logic
