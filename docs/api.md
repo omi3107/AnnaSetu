@@ -200,7 +200,9 @@ Public responses are cached ~60 s.
 | `listing.voiceError` | Donor | Transcription / extraction failed, retry hint |
 | `listing.stateChanged` | everyone on Listing | `{ listingId, state }` |
 | `offer.new` | Site In-charge | Offer summary + `replyBy` |
+| `offer.reminder` | Site In-charge | Half the Reply Window gone (D87) |
 | `offer.closed` | Site In-charge | Timed out / withdrawn |
+| `matching.exhausted` | Donor | No Site left: Keep trying / Discard (D87) |
 | `share.stateChanged` | everyone on Listing | `{ shareId, state, platesAccepted }` |
 | `job.available` | Available Volunteers of the Org | Job summary |
 | `job.stateChanged` | everyone on Listing | `{ jobId, state }` |
