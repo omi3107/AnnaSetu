@@ -98,3 +98,9 @@ def test_onboard_and_volunteer_routes(templates):
     t = templates["api"]
     for part in ("{role}", "{scopeId}", "onboard", "volunteers", "training-complete"):
         t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
+
+
+def test_admin_routes(templates):
+    t = templates["api"]
+    for part in ("admin", "donors", "orgs", "status"):
+        t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})

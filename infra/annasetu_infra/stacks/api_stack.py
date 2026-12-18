@@ -112,6 +112,14 @@ class ApiStack(Stack):
         self.route("volunteers/me", ["GET", "PATCH"], roles)
         self.route("volunteers/me/training-complete", ["POST"], roles)
 
+        # Platform Admin lists + status (accounts-roles 06). Scans PROFILE items (D98).
+        admin = self.handler("Admin", "annasetu.handlers.rest.admin.handler")
+        grant_state_changes(admin, self.data, self.domain_events)
+        self.data.core.grant(admin, "dynamodb:Scan")
+        for kind in ("donors", "orgs"):
+            self.route(f"admin/{kind}", ["GET"], admin)
+            self.route(f"admin/{kind}/{{id}}/status", ["POST"], admin)
+
         # India address search. "Storage": pickup addresses are kept (Location terms).
         index = location.CfnPlaceIndex(
             self,
