@@ -35,7 +35,31 @@ def _self_actor(user_id: str) -> Actor:
     return Actor(user_id=user_id, role="SELF")
 
 
-def _view(user: Mapping[str, Any], memberships: list[Membership]) -> dict[str, Any]:
+def _role_suspension(store: AccountStore | None, m: Membership) -> dict[str, Any]:
+    if store is None or m.status in ("INVITED", "REMOVED"):
+        return {}
+    found = _suspension(store, m)
+    return {"suspended": True, **found} if found else {}
+
+
+def _suspension(store: AccountStore, m: Membership) -> dict[str, Any]:
+    """`{suspended, statusReason}` when the role's Donor or Organization is SUSPENDED (D91)."""
+    if m.status == "SUSPENDED":
+        return {"statusReason": None}
+    if m.role == "DONOR" and m.scope_id:
+        item = store.donor(m.scope_id) or {}
+        flag = item.get("status")
+    elif m.role in ("ORG_ADMIN", "VOLUNTEER") and m.scope_id:
+        item = store.get({"pk": f"ORG#{m.scope_id}", "sk": "PROFILE"}) or {}
+        flag = item.get("verificationStatus")
+    else:
+        return {}
+    return {"statusReason": item.get("statusReason")} if flag == "SUSPENDED" else {}
+
+
+def _view(
+    user: Mapping[str, Any], memberships: list[Membership], store: AccountStore | None = None
+) -> dict[str, Any]:
     return {
         "userId": user["userId"],
         "email": user.get("email"),
@@ -50,6 +74,7 @@ def _view(user: Mapping[str, Any], memberships: list[Membership]) -> dict[str, A
                 "scopeId": m.scope_id,
                 "status": m.status,
                 "onboardedAt": m.onboarded_at,
+                **(_role_suspension(store, m)),
             }
             for m in memberships
             if m.status != "REMOVED"
@@ -64,7 +89,7 @@ def get_me(
     user = store.user(user_id)
     if user is None:
         user = _create_user(store, uow, user_id=user_id, email=email, now=now)
-    return _view(user, store.memberships(user_id))
+    return _view(user, store.memberships(user_id), store)
 
 
 def _create_user(
@@ -142,7 +167,7 @@ def update_me(
         except ConflictError:
             raise ServiceError(409, "VERSION_CONFLICT", "Profile changed meanwhile") from None
         user = store.user(user_id) or user
-    return _view(user, memberships)
+    return _view(user, memberships, store)
 
 
 def _validate_patch(patch: Mapping[str, Any], memberships: list[Membership]) -> dict[str, Any]:
