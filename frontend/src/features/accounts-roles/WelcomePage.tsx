@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { useAuth } from './AuthContext';
 import './auth.css';
 
@@ -13,11 +14,7 @@ export function WelcomePage() {
       <p>{t('auth.welcome.body')}</p>
       <ul className="auth-list">
         <li>
-          {/* Donor sign-up screens come with accounts-roles 03. */}
-          <button type="button" disabled>
-            {t('auth.welcome.becomeDonor')}
-          </button>{' '}
-          <span className="auth-muted">{t('auth.comingSoon')}</span>
+          <Link to="/welcome/donor">{t('auth.welcome.becomeDonor')}</Link>
         </li>
         <li>
           <button type="button" disabled>

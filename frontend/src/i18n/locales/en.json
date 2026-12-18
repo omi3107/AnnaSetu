@@ -309,5 +309,42 @@
       "JAIN": "Jain"
     },
     "confirm": "Confirm listing"
+  },
+  "donorSignUp": {
+    "title": "Become a Donor",
+    "typeQuestion": "What kind of Donor are you?",
+    "types": {
+      "CATERER": "Caterer",
+      "VENUE": "Banquet hall or venue",
+      "FUNCTION_ORGANIZER": "Function organizer",
+      "RELIGIOUS_PLACE": "Religious place",
+      "PARTY_ORGANIZER": "Party organizer",
+      "RESTAURANT_HOTEL": "Restaurant or hotel"
+    },
+    "businessName": "Business name",
+    "fssaiNumber": "FSSAI licence number",
+    "useCaterer": "I use a Licensed Caterer",
+    "catererRequired": "Function organizers donate through their Licensed Caterer's licence.",
+    "licenceInvalid": "14 digits, starts with 1 or 2",
+    "searchAddress": "Search your pickup address",
+    "search": "Search",
+    "useMyLocation": "Use my location",
+    "locationDenied": "Location is off. Search for your address instead.",
+    "noResults": "No places found. Try another search.",
+    "chosen": "Pickup address",
+    "agree": "I agree",
+    "finish": "Finish sign-up",
+    "sending": "Sending…",
+    "back": "Back",
+    "next": "Next",
+    "done": "You're a Donor. You can list food now.",
+    "listFood": "List food",
+    "error": {
+      "load": "Couldn't load the terms. Try again.",
+      "search": "Address search failed. Try again.",
+      "submit": "Sign-up failed. Your details are kept; try again.",
+      "already": "You are already a Donor."
+    },
+    "newTerms": "The terms have changed. Accept them to confirm this listing."
   }
 }
