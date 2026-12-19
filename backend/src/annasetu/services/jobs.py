@@ -28,6 +28,10 @@ from annasetu.domain.jobs import (
     ACTIVE_JOB_STATES,
     ASSIGNED,
     CANCELLED,
+    DELIVERED,
+    DISCARDED,
+    ENDED_JOB_STATES,
+    HANDED_OVER,
     PICKED_UP,
     REJECTED_AT_PICKUP,
     ChecklistError,
@@ -610,6 +614,8 @@ def handle_job_timer(ports: JobsPorts, payload: Mapping[str, Any], *, now: datet
     kind = payload.get("kind")
     if kind == ALERT:
         return alert_round(ports, str(payload["shareId"]), now=now)
+    if kind == HANDOVER_REMINDER:
+        return handover_reminder(ports, str(payload["jobId"]), now=now)
     log.warning("Unknown job timer", extra={"kind": kind})
     return "IGNORED"
 
@@ -1366,3 +1372,290 @@ def split_proof(
     except ConflictError as e:
         raise ServiceError(409, "VERSION_CONFLICT", "The Job changed meanwhile; try again") from e
     return {"jobId": job_id, **fields}
+
+
+# --- Hand-over, Delivery Decision, discard (D46, D75, D89) -----------------------------
+
+HANDOVER_REMINDER = "HANDOVER_REMINDER"
+
+
+def handover_timer_name(job_id: str) -> str:
+    return f"handover-{job_id}"
+
+
+def _move_job(
+    ports: JobsPorts,
+    job: Mapping[str, Any],
+    new: str,
+    *,
+    actor: Actor,
+    now: datetime,
+    action: str,
+    event_type: str,
+    fields: Mapping[str, Any],
+    data: Mapping[str, Any],
+    reason: str | None = None,
+    extra_audit: Sequence[AuditEntry] = (),
+    extra_events: Sequence[DomainEvent] = (),
+) -> dict[str, Any]:
+    """One Job transition: state + index, Audit entry and event in one commit (criterion 18).
+    Ending the Job closes its Share and Listing when everything ended."""
+    try:
+        job_transition(job["state"], new)
+    except InvalidTransition as e:
+        raise _invalid(e) from e
+    at = iso_utc(now)
+    sets = {"state": new, **_job_index(job, new, at), **fields}
+    if new in ENDED_JOB_STATES:
+        sets["endedAt"] = at
+        if reason:
+            sets["endReason"] = reason
+    try:
+        ports.uow.commit(
+            changes=[
+                Update(
+                    key=job_key(job["listingId"], job["jobId"]),
+                    expected_version=int(job["version"]),
+                    expect={"state": job["state"]},
+                    set=sets,
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=job["listingId"],
+                    entity="JOB",
+                    entity_id=job["jobId"],
+                    action=action,
+                    actor=actor,
+                    rules_version=ports.rules.version,
+                    from_state=job["state"],
+                    to_state=new,
+                    reason=reason,
+                    snapshot=dict(data) or None,
+                    now=now,
+                ),
+                *extra_audit,
+            ],
+            events=[
+                _job_event(job, event_type, actor, now, volunteerId=job["volunteerId"], **data),
+                *extra_events,
+            ],
+        )
+    except ConflictError as e:
+        raise ServiceError(409, "VERSION_CONFLICT", "The Job changed meanwhile; try again") from e
+    if new in ENDED_JOB_STATES:
+        _cancel_timer(ports.timers, handover_timer_name(job["jobId"]))
+        close_if_done(ports, job["listingId"], now=now)
+    return {**job, **sets, "version": int(job["version"]) + 1}
+
+
+def _reason(body: Mapping[str, Any], *, required: bool) -> str | None:
+    text = str(body.get("reason") or "").strip()
+    if required and not text:
+        raise ServiceError(400, "REASON_REQUIRED", "Give a Reason")
+    if len(text) > 200:
+        raise _validation("reason", "TOO_LONG", "Reason is at most 200 characters")
+    return text or None
+
+
+def _delivered_plates(job: Mapping[str, Any]) -> int:
+    return int(job.get("platesActual") or job["plates"])
+
+
+def handover(
+    ports: JobsPorts,
+    job_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /jobs/{id}/handover {photoKey | cannotPhotograph}` (criterion 14): Handed Over,
+    Live Tracking stops, the Site In-charge is reminded once after 10 min (D89)."""
+    job = load_job(ports.store, job_id)
+    authorize(user_id, membership, "HAND_OVER", job_resource(job))
+    if job["state"] != PICKED_UP:
+        raise ServiceError(409, "INVALID_TRANSITION", f"Hand-over cannot follow {job['state']}")
+    cannot = body.get("cannotPhotograph")
+    fields: dict[str, Any] = {"handedOverAt": iso_utc(now)}
+    if isinstance(cannot, str) and cannot.strip():
+        fields["handoverNoPhotoReason"] = cannot.strip()[:200]
+    else:
+        fields["handoverKey"] = _uploaded(ports, job_id, "HANDOVER", body.get("photoKey"))
+    data = {"plates": _delivered_plates(job), "photo": "handoverKey" in fields}
+    fresh = _move_job(
+        ports,
+        job,
+        HANDED_OVER,
+        actor=actor,
+        now=now,
+        action="JOB_HANDED_OVER",
+        event_type="JobHandedOver",
+        fields=fields,
+        data=data,
+        reason=fields.get("handoverNoPhotoReason"),
+    )
+    try:
+        ports.timers.schedule(
+            handover_timer_name(job_id),
+            now + ports.rules.handover_remind_after,
+            {"kind": HANDOVER_REMINDER, "jobId": job_id, "listingId": job["listingId"]},
+        )
+    except Exception:
+        log.exception("Hand-over reminder not scheduled", extra={"jobId": job_id})
+    record = _listing(ports.listings, job["listingId"])
+    return job_view(fresh, record, ports.store.site(job["siteId"]) or {}, viewer=user_id)
+
+
+def handover_reminder(ports: JobsPorts, job_id: str, *, now: datetime) -> str:
+    """Hand-over +10 min: one reminder to the Site In-charge if still not confirmed."""
+    job = ports.store.job(job_id)
+    if job is None or job["state"] != HANDED_OVER or job.get("handoverRemindedAt"):
+        return "SKIPPED"
+    try:
+        ports.uow.commit(
+            changes=[
+                Update(
+                    key=job_key(job["listingId"], job_id),
+                    expected_version=int(job["version"]),
+                    expect={"state": HANDED_OVER},
+                    set={"handoverRemindedAt": iso_utc(now)},
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=job["listingId"],
+                    entity="JOB",
+                    entity_id=job_id,
+                    action="HANDOVER_REMINDER_SENT",
+                    actor=SYSTEM_ACTOR,
+                    rules_version=ports.rules.version,
+                    now=now,
+                )
+            ],
+            events=[_job_event(job, "HandoverNotConfirmed", SYSTEM_ACTOR, now)],
+        )
+    except ConflictError:
+        return "SKIPPED"  # confirmed or discarded meanwhile
+    return "REMINDED"
+
+
+def _meal_service_slot(site: Mapping[str, Any], now: datetime) -> dict[str, Any]:
+    """Which Meal Service the food counts for: in progress at Delivery, else next (D92)."""
+    from annasetu.domain.meal_service import meal_service_at
+    from annasetu.services.matching import _meal_services
+
+    slot = meal_service_at(_meal_services(site), now)
+    if slot is None:
+        return {}
+    return {"mealServiceId": slot.meal_service.meal_service_id, "mealServiceDate": str(slot.date)}
+
+
+def confirm_delivery(
+    ports: JobsPorts,
+    job_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /jobs/{id}/confirm-delivery {decision?, reason?}` (criterion 15): the Site
+    In-charge's Decision. Accept → Delivered (counts actual Plates as Meals Served);
+    reject → Discarded. Expired food needs "I accept" + Reason (D89)."""
+    job = load_job(ports.store, job_id)
+    record = _listing(ports.listings, job["listingId"])
+    authorize(user_id, membership, "DELIVERY_CONFIRM", job_resource(job, record))
+    if job["state"] != HANDED_OVER:
+        raise ServiceError(409, "INVALID_TRANSITION", f"Nothing to confirm in {job['state']}")
+    decision = body.get("decision")
+    try:
+        made = record_decision(
+            step="DELIVERY",
+            listing_id=job["listingId"],
+            entity="JOB",
+            entity_id=job_id,
+            actor=actor,
+            decision=decision,
+            reason=body.get("reason"),
+            snapshot=_verdict(record.meta),
+            now=now,
+        )
+    except DecisionError as e:
+        raise ServiceError(422 if e.code == "ACCEPT_REQUIRED" else 400, e.code, str(e)) from e
+    site = ports.store.site(job["siteId"]) or {}
+    plates = _delivered_plates(job)
+    if decision == REJECT:
+        reason = str(body["reason"]).strip()
+        new, action, event_type = DISCARDED, "JOB_DISCARDED", "JobDiscarded"
+        fields: dict[str, Any] = {"discardedBy": "SITE"}
+        data: dict[str, Any] = {"plates": plates, "by": "SITE", "reason": reason}
+    else:
+        reason = None
+        new, action, event_type = DELIVERED, "JOB_DELIVERED", "JobDelivered"
+        fields = {"deliveredAt": iso_utc(now), "platesDelivered": plates}
+        fields.update(_meal_service_slot(site, now))
+        data = {"plates": plates, **{k: fields[k] for k in fields if k.startswith("mealService")}}
+    fresh = _move_job(
+        ports,
+        job,
+        new,
+        actor=actor,
+        now=now,
+        action=action,
+        event_type=event_type,
+        fields=fields,
+        data=data,
+        reason=reason,
+        extra_audit=[made.audit],
+        extra_events=[made.event],
+    )
+    if new == DELIVERED:
+        schedule_outcome_reminders(ports, fresh, record, now=now)
+    return job_view(fresh, record, site, viewer=user_id)
+
+
+def schedule_outcome_reminders(
+    ports: JobsPorts, job: Mapping[str, Any], record: ListingRecord, *, now: datetime
+) -> None:
+    """Filled in by jobs-tracking 09."""
+
+
+def discard(
+    ports: JobsPorts,
+    job_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /jobs/{id}/discard {reason}` by the holder: the Volunteer in transit
+    (Picked Up) or the Site In-charge on arrival (Handed Over)."""
+    job = load_job(ports.store, job_id)
+    record = _listing(ports.listings, job["listingId"])
+    authorize(user_id, membership, "JOB_DISCARD", job_resource(job, record))
+    holder = {PICKED_UP: "VOLUNTEER", HANDED_OVER: "SITE_INCHARGE"}.get(job["state"])
+    if holder is None:
+        raise ServiceError(409, "INVALID_TRANSITION", f"Cannot discard in {job['state']}")
+    if membership.role != holder:
+        raise ServiceError(403, "NOT_HOLDER", "Only whoever holds the food can discard it")
+    reason = _reason(body, required=True)
+    by = "VOLUNTEER" if holder == "VOLUNTEER" else "SITE"
+    fresh = _move_job(
+        ports,
+        job,
+        DISCARDED,
+        actor=actor,
+        now=now,
+        action="JOB_DISCARDED",
+        event_type="JobDiscarded",
+        fields={"discardedBy": by},
+        data={"plates": _delivered_plates(job), "by": by, "reason": reason},
+        reason=reason,
+    )
+    return job_view(fresh, record, ports.store.site(job["siteId"]) or {}, viewer=user_id)
