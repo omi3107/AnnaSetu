@@ -1,4 +1,7 @@
-"""GET /me, PATCH /me: profile + RoleMemberships (api.md §2, D91)."""
+"""GET /me, PATCH /me: profile + RoleMemberships (api.md §2, D91).
+
+PUT /me/notification-prefs {email, push} (D90).
+"""
 
 from annasetu.adapters import wiring
 from annasetu.domain.timefmt import utc_now
@@ -11,6 +14,13 @@ from annasetu.services.errors import ServiceError
 def handler(event: Event) -> Response:
     who = claims(event)
     store, uow = wiring.account_store(), wiring.unit_of_work()
+    if event.get("resource") == "/me/notification-prefs":
+        if event.get("httpMethod") != "PUT":
+            raise ServiceError(405, "METHOD_NOT_ALLOWED", "Use PUT")
+        me = accounts.set_notification_prefs(
+            store, uow, user_id=who["sub"], body=json_body(event), now=utc_now()
+        )
+        return respond(200, me)
     match event.get("httpMethod"):
         case "GET":
             me = accounts.get_me(

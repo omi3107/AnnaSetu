@@ -171,6 +171,53 @@ def update_me(
     return _view(user, memberships, store)
 
 
+def set_notification_prefs(
+    store: AccountStore,
+    uow: UnitOfWork,
+    *,
+    user_id: str,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`PUT /me/notification-prefs {email, push}` (D90). In-app always stays on."""
+    if set(body) != {"email", "push"} or not all(isinstance(body[k], bool) for k in body):
+        raise ServiceError(
+            400,
+            "VALIDATION_FAILED",
+            "Send email and push as true or false",
+            {"fields": [{"field": "notificationPrefs", "code": "INVALID"}]},
+        )
+    user = store.user(user_id)
+    if user is None:
+        raise ServiceError(404, "NOT_FOUND", "Sign in first")
+    prefs = {"email": body["email"], "push": body["push"]}
+    try:
+        uow.commit(
+            changes=[
+                Update(
+                    key=user_key(user_id),
+                    expected_version=int(user["version"]),
+                    set={"notificationPrefs": prefs},
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=None,
+                    entity="USER",
+                    entity_id=user_id,
+                    action="NOTIFICATION_PREFS_UPDATED",
+                    actor=_self_actor(user_id),
+                    rules_version=None,
+                    snapshot=prefs,
+                    now=now,
+                )
+            ],
+        )
+    except ConflictError:
+        raise ServiceError(409, "VERSION_CONFLICT", "Profile changed meanwhile") from None
+    return _view(store.user(user_id) or user, store.memberships(user_id), store)
+
+
 def _validate_patch(patch: Mapping[str, Any], memberships: list[Membership]) -> dict[str, Any]:
     errors: list[dict[str, str]] = []
     out: dict[str, Any] = {}

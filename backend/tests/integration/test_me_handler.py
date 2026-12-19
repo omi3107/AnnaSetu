@@ -101,3 +101,26 @@ def test_bad_json_and_no_claims(api_event):
 def test_cors_header_on_errors(api_event):
     res = me.handler(api_event("GET", sub=None), None)
     assert res["headers"]["Access-Control-Allow-Origin"] == "*"
+
+
+PREFS = "/me/notification-prefs"
+
+
+def test_put_notification_prefs(ddb, audit_table, api_event):
+    """Notifications criterion 7: prefs saved; the Notifier reads them (test_notifier)."""
+    call(api_event("GET"))
+    status, body = call(api_event("PUT", resource=PREFS, body={"email": False, "push": True}))
+    assert status == 200
+    assert body["notificationPrefs"] == {"email": False, "push": True}
+    assert call(api_event("GET"))[1]["notificationPrefs"] == {"email": False, "push": True}
+    assert "NOTIFICATION_PREFS_UPDATED" in audit_actions(ddb, audit_table)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"email": False}, {"email": "no", "push": True}, {"email": True, "push": True, "sms": True}],
+)
+def test_notification_prefs_validation(body, api_event):
+    call(api_event("GET"))
+    status, err = call(api_event("PUT", resource=PREFS, body=body))
+    assert status == 400 and err["error"]["code"] == "VALIDATION_FAILED"
