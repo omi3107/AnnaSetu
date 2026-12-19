@@ -8,10 +8,10 @@ Blocked by: 04
 
 **What to build:** If a Site rejects, doesn't reply in time, or accepts only part, the rest of the food is planned again to other Sites, never back to a Site that said no.
 
-- [x] Workflow sends one reminder at half the Reply Window (`offer.reminder`); at the end the Share is Timed Out (criterion 9)
+- [x] REMIND schedule fires once at half the Reply Window (`OfferReminder` emitted; `offer.reminder` push deferred to Notifier); at the end the Share is Timed Out (criterion 9)
 - [x] `POST /shares/{id}/reject` with Reason; Site added to `excludedSiteIds` (criterion 12)
 - [x] Partial accept replans the rest, or makes a Top-up Offer to an accepting Site if under 20 (criterion 11)
-- [x] Replan handler: reloads the Listing, plans unplaced Plates, starts new workflows
+- [x] Replan handler: reloads the Listing, plans unplaced Plates, schedules new Offer timers
 - [x] `POST /shares/{id}/cancel` for an accepted Share (before any Claim) replans its Plates
 - [x] Integration tests for each path
 

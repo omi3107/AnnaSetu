@@ -8,7 +8,7 @@ Blocked by: 04
 
 **What to build:** The Donor watches each Share's progress on one screen (offered, accepted, claimed, delivered) and can withdraw the Listing or lower its Plates while Offers are open.
 
-- [x] Donor progress screen shows Shares with state, Site area (exact address only per D27), Plates, Caution, live via WebSocket
+- [x] Donor progress screen shows Shares with state, Site area (exact address only per D27), Plates, Caution; updates by 5 s polling (D64 fallback; WebSocket push deferred to notifications spec)
 - [x] `POST /listings/{id}/withdraw`: Offered Shares → Withdrawn, Sites see "Donor withdrew", no Job created (criterion 14)
 - [x] `PATCH /listings/{id} { plates }` lower only; shrinks or withdraws open Offers
 - [x] Integration and component tests

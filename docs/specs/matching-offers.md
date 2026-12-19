@@ -35,7 +35,7 @@ No AI in ranking: the formula is in config and fully testable.
 - **Site In-charge** (Sunita): receives Offers, decides.
 - **Donor** (Rajesh): watches matching progress; decides when no Site is left; may withdraw or reduce Plates.
 - **Org Admin**: sees Offers and outcomes for their Sites; notified of Decisions.
-- **System**: matching domain, Share workflow (Step Functions), Amazon Location routes.
+- **System**: matching domain, Offer timers (EventBridge Scheduler, ADR 0004), Amazon Location routes.
 
 ## User Stories
 
@@ -95,7 +95,7 @@ No AI in ranking: the formula is in config and fully testable.
   - `listing_state(shares, jobs, discarded_plates)` → Listing state per D75.
 - **Share lifecycle** (pure): allowed transitions Offered → Accepted / Rejected / Timed Out / Withdrawn; Accepted → Completed / Cancelled. Invalid → `INVALID_TRANSITION`.
 - **Travel adapter** (Amazon Location Routes): route time car / scooter; one matrix call per planning round; cached per Listing for 10 min.
-- **Share workflow** (Step Functions Standard, one per Share): send Offer → wait for callback token or Reply Window timeout, with a reminder at half → accept: create Jobs, emit `ShareAccepted` · reject / timeout: emit event, call replan · partial accept: emit `ShareAccepted`, replan the rest.
+- **Share workflow** (superseded by ADR 0004: two one-time EventBridge Scheduler schedules per Share, REMIND and TIMEOUT; accept/reject come via REST) — original design: (Step Functions Standard, one per Share): send Offer → wait for callback token or Reply Window timeout, with a reminder at half → accept: create Jobs, emit `ShareAccepted` · reject / timeout: emit event, call replan · partial accept: emit `ShareAccepted`, replan the rest.
 - **Replan handler**: reloads the Listing, computes Plates still unplaced, excludes Sites that rejected or timed out on this Listing, runs `candidates → score → plan_shares`, starts new workflows. Empty → `MATCHING_EXHAUSTED` to the Donor.
 - **Accept handler**: conditional write `state = OFFERED AND version = n`; in the same transaction writes the Audit entry; validates `plates ≤ offered`, Decision rules (`food-safety`).
 - **On accept**: no Jobs yet; the Share's Plates become unclaimed and `ShareAccepted` triggers Volunteer alerts. Volunteers Claim Plates (D88, `jobs-tracking` spec).
@@ -171,7 +171,7 @@ Visual design follows the design document when it arrives; this is the content a
 
 - Test behaviour at the seams, not internals.
 - **Seam 1 — matching domain (TDD, pytest):** `candidates`, `score`, `plan_shares`, `reply_window`, `listing_state`, Share transitions. Table-driven cases from the acceptance criteria plus: ties, all Sites Caution, one Site only, Indivisible + Diet together, remainder exactly 20, Need 0.
-- **Seam 2 — API + workflow integration (pytest, moto, fake travel adapter):** accept / partial / reject / cancel / withdraw handlers, conditional write race, replan exclusions, exhausted flow. Step Functions definition checked with CDK assertions; workflow paths run with Step Functions Local or a fake runner calling the same handlers.
+- **Seam 2 — API + workflow integration (pytest, moto, fake travel adapter):** accept / partial / reject / cancel / withdraw handlers, conditional write race, replan exclusions, exhausted flow. Offer timer schedules checked with CDK assertions; timer paths run with a fake scheduler calling the same handlers (ADR 0004).
 - **Frontend:** component tests for Offer inbox / detail states and Donor progress states (fake timers for Reply Window).
 - Prior art: `food-safety` domain tests (table-driven, fixed `now`, test config copy).
 
