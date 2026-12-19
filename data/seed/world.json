@@ -2,18 +2,23 @@
   "version": "seed_v1",
   "source": "Sites: DUSIB night shelter occupancy report (delhishelterboard.in/occupancy-report), report of 18 Dec 2026; hand-picked, no staff names or phones (D62). Coordinates are approximate area centres, not geocoded yet. Orgs, Donors and Volunteers are made up for the demo.",
   "city": "delhi",
+  "mealServiceTemplates": {
+    "_note": "Seed defaults, our assumption (D92; site-ops spec Further Notes). Every DUSIB Site is a night shelter. demoHeadcount is for the demo evening; null shows estimated Need.",
+    "NIGHT_SHELTER": [{"mealServiceId": "ms-dinner", "name": "Dinner", "start": "19:00", "end": "01:00"}],
+    "COMMUNITY_KITCHEN": [{"mealServiceId": "ms-lunch", "name": "Lunch", "start": "12:00", "end": "15:00"}, {"mealServiceId": "ms-dinner", "name": "Dinner", "start": "19:00", "end": "22:00"}]
+  },
   "orgs": [
     {"orgId": "01KSEED0RG00000000000000A1", "name": "Ujala Shelter Trust", "orgType": "SHELTER_OPERATOR", "admin": "orgadmin1"},
     {"orgId": "01KSEED0RG00000000000000A2", "name": "Roti Seva Foundation", "orgType": "NGO", "admin": "orgadmin2"},
     {"orgId": "01KSEED0RG00000000000000A3", "name": "Mahila Aashray Samiti", "orgType": "NGO", "admin": "orgadmin3"}
   ],
   "sites": [
-    {"siteId": "01KSEED0S1TE00000000000001", "orgId": "01KSEED0RG00000000000000A1", "name": "Shahdara Site 1", "area": "Kabool Nagar, Shahdara", "nsCode": "003", "purpose": "GENERAL", "capacity": 60, "sensitive": false, "location": {"lat": 28.673, "lng": 77.289}, "incharge": "site1"},
-    {"siteId": "01KSEED0S1TE00000000000002", "orgId": "01KSEED0RG00000000000000A1", "name": "Rohini Site 1", "area": "Rohini Sector 26", "nsCode": "046", "purpose": "GENERAL", "capacity": 70, "sensitive": false, "location": {"lat": 28.722, "lng": 77.087}, "incharge": "site2"},
-    {"siteId": "01KSEED0S1TE00000000000003", "orgId": "01KSEED0RG00000000000000A2", "name": "Dwarka Site 1", "area": "Dwarka Sector 3", "nsCode": "041", "purpose": "GENERAL", "capacity": 70, "sensitive": false, "location": {"lat": 28.607, "lng": 77.040}, "incharge": "site3"},
-    {"siteId": "01KSEED0S1TE00000000000004", "orgId": "01KSEED0RG00000000000000A2", "name": "Dwarka Site 2", "area": "Dwarka Sector 3", "nsCode": "195", "purpose": "FAMILY", "capacity": 150, "sensitive": true, "location": {"lat": 28.605, "lng": 77.042}, "incharge": "site4"},
-    {"siteId": "01KSEED0S1TE00000000000005", "orgId": "01KSEED0RG00000000000000A3", "name": "Karol Bagh Site 1", "area": "Regharpura, Karol Bagh", "nsCode": "018", "purpose": "WOMEN", "capacity": 110, "sensitive": true, "location": {"lat": 28.650, "lng": 77.190}, "incharge": "site5"},
-    {"siteId": "01KSEED0S1TE00000000000006", "orgId": "01KSEED0RG00000000000000A3", "name": "Subzi Mandi Site 1", "area": "Kabir Basti, Subzi Mandi", "nsCode": "191", "purpose": "WOMEN", "capacity": 100, "sensitive": true, "location": {"lat": 28.669, "lng": 77.205}, "incharge": "site6"}
+    {"siteId": "01KSEED0S1TE00000000000001", "orgId": "01KSEED0RG00000000000000A1", "name": "Shahdara Site 1", "area": "Kabool Nagar, Shahdara", "nsCode": "003", "purpose": "GENERAL", "capacity": 60, "sensitive": false, "location": {"lat": 28.673, "lng": 77.289}, "kind": "NIGHT_SHELTER", "demoHeadcount": 55, "incharge": "site1"},
+    {"siteId": "01KSEED0S1TE00000000000002", "orgId": "01KSEED0RG00000000000000A1", "name": "Rohini Site 1", "area": "Rohini Sector 26", "nsCode": "046", "purpose": "GENERAL", "capacity": 70, "sensitive": false, "location": {"lat": 28.722, "lng": 77.087}, "kind": "NIGHT_SHELTER", "demoHeadcount": 64, "incharge": "site2"},
+    {"siteId": "01KSEED0S1TE00000000000003", "orgId": "01KSEED0RG00000000000000A2", "name": "Dwarka Site 1", "area": "Dwarka Sector 3", "nsCode": "041", "purpose": "GENERAL", "capacity": 70, "sensitive": false, "location": {"lat": 28.607, "lng": 77.040}, "kind": "NIGHT_SHELTER", "demoHeadcount": null, "yesterdayHeadcount": 62, "incharge": "site3"},
+    {"siteId": "01KSEED0S1TE00000000000004", "orgId": "01KSEED0RG00000000000000A2", "name": "Dwarka Site 2", "area": "Dwarka Sector 3", "nsCode": "195", "purpose": "FAMILY", "capacity": 150, "sensitive": true, "location": {"lat": 28.605, "lng": 77.042}, "kind": "NIGHT_SHELTER", "demoHeadcount": 120, "incharge": "site4"},
+    {"siteId": "01KSEED0S1TE00000000000005", "orgId": "01KSEED0RG00000000000000A3", "name": "Karol Bagh Site 1", "area": "Regharpura, Karol Bagh", "nsCode": "018", "purpose": "WOMEN", "capacity": 110, "sensitive": true, "location": {"lat": 28.650, "lng": 77.190}, "kind": "NIGHT_SHELTER", "demoHeadcount": 96, "incharge": "site5"},
+    {"siteId": "01KSEED0S1TE00000000000006", "orgId": "01KSEED0RG00000000000000A3", "name": "Subzi Mandi Site 1", "area": "Kabir Basti, Subzi Mandi", "nsCode": "191", "purpose": "WOMEN", "capacity": 100, "sensitive": true, "location": {"lat": 28.669, "lng": 77.205}, "kind": "NIGHT_SHELTER", "demoHeadcount": 88, "incharge": "site6"}
   ],
   "donors": [
     {"donorId": "01KSEED0D0N0R0000000000001", "user": "donor1", "donorType": "CATERER", "businessName": "Sharma Caterers", "fssaiNumber": "12345678901234", "pickupAddress": {"text": "Sector 7, Rohini, Delhi", "lat": 28.7041, "lng": 77.1025, "area": "Rohini", "city": "delhi"}},

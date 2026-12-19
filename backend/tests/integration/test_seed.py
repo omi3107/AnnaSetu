@@ -116,3 +116,53 @@ def test_describe_lists_users_and_records(world):
     lines = seed.describe(seed.plan(world))
     assert "user admin1: PLATFORM_ADMIN" in lines
     assert any(line.startswith("put ORG#") for line in lines)
+
+
+def test_sites_get_meal_services_and_demo_headcounts(world):
+    from datetime import date
+
+    from annasetu.domain.meal_service import parse_meal_services, validate_meal_services
+
+    p = seed.plan(world, date(2026, 12, 19))
+    sites = [i for i in p.items if i["sk"].startswith("SITE#")]
+    for s in sites:  # every DUSIB Site is a night shelter: Dinner 19:00–01:00 (D92)
+        assert s["mealServices"] == [
+            {"mealServiceId": "ms-dinner", "name": "Dinner", "start": "19:00", "end": "01:00"}
+        ]
+        validate_meal_services(parse_meal_services(s["mealServices"]))
+    kitchen = parse_meal_services(world["mealServiceTemplates"]["COMMUNITY_KITCHEN"])
+    validate_meal_services(kitchen)
+    assert [(m.name, str(m.start), str(m.end)) for m in kitchen] == [
+        ("Lunch", "12:00:00", "15:00:00"),
+        ("Dinner", "19:00:00", "22:00:00"),
+    ]
+    tonight = {i["pk"]: i for i in p.items if i["sk"] == "HC#2026-12-19#ms-dinner"}
+    assert len(tonight) == 5  # one Site left empty → estimated Need
+    empty = next(s for s in sites if f"SITE#{s['siteId']}" not in tonight)
+    assert f"SITE#{empty['siteId']}" in {
+        i["pk"] for i in p.items if i["sk"] == "HC#2026-12-18#ms-dinner"
+    }  # yesterday's number for "Same as yesterday"
+    for hc in tonight.values():
+        site = next(s for s in sites if f"SITE#{s['siteId']}" == hc["pk"])
+        assert 0 < hc["headcount"] <= site["capacity"] and hc["platesReceived"] == 0
+
+
+def test_no_demo_date_means_no_headcounts(world):
+    assert not [i for i in seed.plan(world).items if i["sk"].startswith("HC#")]
+
+
+def test_seeded_headcounts_load_and_rerun(world, pool, ddb, core_table):
+    from datetime import date
+
+    from annasetu.adapters.matching_store import MatchingStore
+
+    cognito, pool_id = pool
+    p = seed.plan(world, date(2026, 12, 19))
+    for _ in range(2):  # re-runnable
+        seed.apply(p, emails_for(p), cognito=cognito, pool_id=pool_id, dynamodb=ddb,
+                   core_table=core_table, log=lambda _m: None)  # fmt: skip
+    store = MatchingStore(ddb, core_table=core_table)
+    site_id = world["sites"][0]["siteId"]
+    (hc,) = [h for h in store.headcounts(site_id, "2026-12-19")]
+    assert hc["headcount"] == world["sites"][0]["demoHeadcount"]
+    assert store.entity(site_id)["mealServices"][0]["mealServiceId"] == "ms-dinner"

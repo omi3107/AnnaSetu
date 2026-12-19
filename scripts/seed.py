@@ -9,9 +9,11 @@ Emails come from data/seed/emails.local.json (git-ignored; see emails.example.js
 """
 
 import argparse
+from datetime import date, datetime
 from pathlib import Path
 
 from annasetu import seed
+from annasetu.domain.meal_service import IST
 
 SEED_DIR = Path(__file__).resolve().parent.parent / "data" / "seed"
 
@@ -22,10 +24,16 @@ def main() -> int:
     args.add_argument("--user-pool-id")
     args.add_argument("--core-table")
     args.add_argument("--region", default="ap-south-1")
+    args.add_argument(
+        "--demo-date",
+        type=date.fromisoformat,
+        default=datetime.now(IST).date(),
+        help="IST date of the demo evening for seeded Headcounts (default: today)",
+    )
     opts = args.parse_args()
 
     world, emails = seed.load_world(SEED_DIR)
-    plan = seed.plan(world)
+    plan = seed.plan(world, opts.demo_date)
     if opts.dry_run:
         print("\n".join(seed.describe(plan)))
         missing = seed.missing_emails(plan, emails)

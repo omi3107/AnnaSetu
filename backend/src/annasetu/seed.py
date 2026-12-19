@@ -12,6 +12,7 @@ Run with `scripts/seed.py`; `--dry-run` prints the plan and touches nothing.
 import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -34,10 +35,14 @@ class Plan:
         self.items.append({"pk": pk, "sk": sk, "version": 1, **fields})
 
 
-def plan(world: Mapping[str, Any]) -> Plan:
-    """What the demo world needs, before any user exists (pure)."""
+def plan(world: Mapping[str, Any], demo_date: date | None = None) -> Plan:
+    """What the demo world needs, before any user exists (pure).
+
+    `demo_date` (IST) gets each Site's `demoHeadcount` for its Meal Services; the day
+    before gets `yesterdayHeadcount` where set (site-ops 06). None → no Headcounts."""
     p = Plan()
     city = world["city"]
+    templates = world.get("mealServiceTemplates") or {}
     for admin in world["platformAdmins"]:
         p.role(admin, "PLATFORM_ADMIN", None)
     for org in world["orgs"]:
@@ -83,7 +88,7 @@ def plan(world: Mapping[str, Any]) -> Plan:
             diets=["VEG", "NON_VEG"],
             canReheat=False,  # unknown: worst case (CLAUDE.md)
             storagePlates=0,
-            mealServices=[],  # site-ops 06 adds Meal Services
+            mealServices=[dict(m) for m in templates.get(site.get("kind", ""), [])],
             source=f"DUSIB occupancy report, NS {site['nsCode']}, 18 Dec 2026",
             gsi6pk=f"CITY#{city}#SITES",
             gsi6sk=f"SITE#{site['siteId']}",
@@ -91,6 +96,8 @@ def plan(world: Mapping[str, Any]) -> Plan:
             gsi7sk="META",
         )
         p.role(site["incharge"], "SITE_INCHARGE", site["siteId"])
+        if demo_date is not None:
+            _headcounts(p, site, templates.get(site.get("kind", ""), []), demo_date)
     for donor in world["donors"]:
         fields = {k: v for k, v in donor.items() if k != "user"}
         p.put(
@@ -104,6 +111,30 @@ def plan(world: Mapping[str, Any]) -> Plan:
         )
         p.role(donor["user"], "DONOR", donor["donorId"])
     return p
+
+
+def _headcounts(
+    p: Plan, site: Mapping[str, Any], services: list[Mapping[str, Any]], demo_date: date
+) -> None:
+    """Demo-evening Headcounts (D92): a re-run resets Plates received to 0."""
+    for day, value in (
+        (demo_date, site.get("demoHeadcount")),
+        (demo_date - timedelta(days=1), site.get("yesterdayHeadcount")),
+    ):
+        if value is None:
+            continue  # left empty: matching uses the estimate (capacity × 0.7)
+        for ms in services:
+            p.put(
+                f"SITE#{site['siteId']}",
+                f"HC#{day.isoformat()}#{ms['mealServiceId']}",
+                siteId=site["siteId"],
+                date=day.isoformat(),
+                mealServiceId=ms["mealServiceId"],
+                headcount=int(value),
+                platesReceived=0,
+                estimated=False,
+                updatedAt=SEED_AT,
+            )
 
 
 def missing_emails(p: Plan, emails: Mapping[str, str]) -> list[str]:
