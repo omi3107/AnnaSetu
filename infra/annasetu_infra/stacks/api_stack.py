@@ -1,6 +1,7 @@
 """ApiStack: REST and WebSocket APIs with their handler Lambdas (api.md)."""
 
-from aws_cdk import CfnOutput, Stack
+from aws_cdk import CfnOutput, Duration, Stack
+from aws_cdk import aws_cloudwatch as cloudwatch
 from aws_cdk import aws_apigateway as apigw
 from aws_cdk import aws_apigatewayv2 as apigwv2
 from aws_cdk import aws_events as events
@@ -9,6 +10,9 @@ from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_location as location
 from aws_cdk import aws_scheduler as scheduler
+from aws_cdk import aws_sns as sns
+from aws_cdk import aws_sqs as sqs
+from aws_cdk.aws_lambda_event_sources import SqsEventSource
 from aws_cdk.aws_apigatewayv2_authorizers import WebSocketLambdaAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import WebSocketLambdaIntegration
 from constructs import Construct
@@ -128,6 +132,11 @@ class ApiStack(Stack):
         grant_event_consumer(notifier, self.data)
         self.grant_push(notifier)
         self.domain_events.subscribe("NotifierRule", notifier, NOTIFIER_EVENTS)
+        # Deep links in email / push; the Amplify URL once hosting exists.
+        notifier.add_environment(
+            "APP_URL", self.node.try_get_context("appUrl") or "http://localhost:5173"
+        )
+        self._email(notifier)
 
         inbox = self.handler("Notifications", "annasetu.handlers.rest.notifications.handler")
         self.data.core.grant_read_write_data(inbox)
@@ -135,6 +144,49 @@ class ApiStack(Stack):
         self.route("notifications", ["GET"], inbox)
         self.route("notifications/{id}/read", ["POST"], inbox)
         self.route("notifications/read-all", ["POST"], inbox)
+
+    def _email(self, notifier: lambda_.Function) -> None:
+        """Email for action-needed alerts (D81): Notifier → SQS outbox → sender → SNS.
+        3 failed receives → dead-letter queue + alarm; in-app is never blocked."""
+        dead = sqs.Queue(
+            self,
+            "EmailDeadLetters",
+            retention_period=Duration.days(14),
+            encryption=sqs.QueueEncryption.SQS_MANAGED,
+            enforce_ssl=True,
+        )
+        outbox = sqs.Queue(
+            self,
+            "EmailOutbox",
+            visibility_timeout=Duration.seconds(60),
+            encryption=sqs.QueueEncryption.SQS_MANAGED,
+            enforce_ssl=True,
+            dead_letter_queue=sqs.DeadLetterQueue(queue=dead, max_receive_count=3),
+        )
+        self.email_dead_letter_alarm = cloudwatch.Alarm(
+            self,
+            "EmailDeadLettersAlarm",
+            alarm_description="An action-needed email failed 3 times (notifications criterion 13).",
+            metric=dead.metric_approximate_number_of_messages_visible(period=Duration.minutes(1)),
+            threshold=1,
+            evaluation_periods=1,
+            comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+            treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+        )
+        # One topic; each user's email subscription filters on `userId` (demo, SES later).
+        topic = sns.Topic(self, "NotificationEmail", display_name="AnnaSetu")
+        outbox.grant_send_messages(notifier)
+        notifier.add_environment("EMAIL_OUTBOX_URL", outbox.queue_url)
+
+        sender = self.handler(
+            "EmailSender",
+            "annasetu.handlers.queue.email_sender.handler",
+            EMAIL_TOPIC_ARN=topic.topic_arn,
+        )
+        topic.grant_publish(sender)
+        sender.add_event_source(
+            SqsEventSource(outbox, batch_size=10, report_batch_item_failures=True)
+        )
 
     def _listings(self) -> None:
         """Draft create/edit/read, confirm, FSSAI Label (speak-to-list 02, food-safety)."""

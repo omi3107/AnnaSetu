@@ -23,3 +23,26 @@ def test_inbox_routes_exist(templates):
     for part in ("notifications", "read", "read-all"):
         t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
     assert "CORE_TABLE" in _fn_env(t, "annasetu.handlers.rest.notifications.handler")
+
+
+def test_email_outbox_dead_letters_after_three_failures_with_alarm(templates):
+    t = templates["api"]
+    t.has_resource_properties(
+        "AWS::SQS::Queue",
+        {"RedrivePolicy": Match.object_like({"maxReceiveCount": 3})},
+    )
+    t.has_resource_properties(
+        "AWS::CloudWatch::Alarm",
+        {"AlarmDescription": Match.string_like_regexp("criterion 13")},
+    )
+    t.has_resource_properties(
+        "AWS::Lambda::EventSourceMapping", {"FunctionResponseTypes": ["ReportBatchItemFailures"]}
+    )
+    t.resource_count_is("AWS::SNS::Topic", 1)
+
+
+def test_email_wiring(templates):
+    t = templates["api"]
+    notifier = _fn_env(t, "annasetu.handlers.events.notifier.handler")
+    assert "EMAIL_OUTBOX_URL" in notifier and "APP_URL" in notifier
+    assert "EMAIL_TOPIC_ARN" in _fn_env(t, "annasetu.handlers.queue.email_sender.handler")
