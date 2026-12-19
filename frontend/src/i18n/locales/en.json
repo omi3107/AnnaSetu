@@ -909,6 +909,29 @@
       "title": "Impact this week",
       "line": "{{meals}} meals served · about {{kg}} kg of food (estimate)",
       "more": "See my impact"
+    },
+    "safety": {
+      "title": "Safety metrics",
+      "means": "Internal only: how often food was risky, rejected or thrown away, and why.",
+      "verdicts": "Verdicts at listing",
+      "verdict": {
+        "safe": "Safe",
+        "caution": "Caution",
+        "unsafe": "Unsafe"
+      },
+      "unsafeAccepted": "Unsafe or expired food accepted",
+      "notRecorded": "Plates without a Site Outcome",
+      "rejections": "Rejections by reason",
+      "discards": "Discards by reason",
+      "step": "Step",
+      "reason": "Reason",
+      "count": "Times",
+      "none": "None in this period.",
+      "steps": {
+        "PICKUP": "At pickup",
+        "DELIVERY": "At the Site",
+        "LISTING": "At listing"
+      }
     }
   }
 }
