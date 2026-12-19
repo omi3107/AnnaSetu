@@ -222,3 +222,17 @@ def test_festive_calendar_covers_the_winter_day_by_day(impact_world, at_demo):
 
 def test_unknown_view_is_404(impact_world, at_demo):
     assert get("/x", None, view="leaderboard")[0] == 404
+
+
+def test_live_map_returns_area_hotspots_only(impact_world, at_demo):
+    """Criterion 4: area centres (jittered ≤ 300 m) and counts; no Site or Volunteer data."""
+    send("JobDelivered", DELIVERED)
+    status, body, _ = get("/x", {"period": "today"}, view="live-map")
+    assert status == 200
+    [spot] = body["hotspots"]
+    assert set(spot) == {"areaId", "areaName", "lat", "lng", "radiusMeters", "mealsServed"}
+    assert spot["areaId"] == "karol-bagh" and spot["mealsServed"] == 40
+    assert abs(spot["lat"] - 28.6519) < 0.003 and abs(spot["lng"] - 77.1909) < 0.004
+    text = json.dumps(body)
+    for secret in ("S1", "V1", "volunteer", "Regharpura", "location"):
+        assert secret not in text

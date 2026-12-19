@@ -217,4 +217,10 @@ def public_view(
             "days": days,
             "updatedAt": updated,
         }
+    if view == "live-map":
+        meals = {
+            area.id: period_stats(ports, f"AREA#{area.id}", p, today)[0].get("mealsServed", 0)
+            for area in ports.rules.areas
+        }
+        return {"period": p, "hotspots": impact.hotspots(meals, ports.rules), "updatedAt": updated}
     raise ServiceError(404, "NOT_FOUND", f"No such view: {view}")
