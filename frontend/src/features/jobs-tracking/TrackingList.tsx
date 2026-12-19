@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatTime } from '../food-safety/format';
 import { type Job, JobsApiContext } from './jobsApi';
@@ -7,7 +7,14 @@ import { LiveMap } from './LiveMap';
 const POLL_MS = 5_000;
 
 /** Volunteers on their way: the map shows a Volunteer only on the caller's leg (D27). */
-export function TrackingList({ load }: { load: () => Promise<Job[]> }) {
+export function TrackingList({
+  load,
+  actions,
+}: {
+  load: () => Promise<Job[]>;
+  /** Extra controls per Job, e.g. the Site In-charge's Delivery Decision. */
+  actions?: (job: Job, refresh: () => void) => ReactNode;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? 'en';
   const [jobs, setJobs] = useState<Job[] | null>(null);
@@ -50,6 +57,7 @@ export function TrackingList({ load }: { load: () => Promise<Job[]> }) {
                 {t('jobs.arrivalCaution')}
               </p>
             )}
+            {actions?.(j, () => void refresh())}
           </li>
         ))}
       </ul>

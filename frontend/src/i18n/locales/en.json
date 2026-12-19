@@ -591,6 +591,25 @@
       "done": "Already divided by another Volunteer. {{parts}}. Check you have your part.",
       "proofAlt": "Split Proof photo",
       "noPhoto": "No photo: {{reason}}"
-    }
+    },
+    "handover": {
+      "title": "Hand over at the Site",
+      "hint_one": "Give {{count}} Plate to the Site In-charge and take a photo.",
+      "hint_other": "Give {{count}} Plates to the Site In-charge and take a photo.",
+      "hint": "Give {{count}} Plates to the Site In-charge and take a photo.",
+      "takePhoto": "Take Hand-over photo"
+    },
+    "discard": {
+      "open": "Discard the food",
+      "reason": "Why must the food be discarded?",
+      "confirm": "Discard with this Reason"
+    },
+    "delivery": {
+      "title": "Confirm Delivery",
+      "photoAlt": "Hand-over photo"
+    },
+    "thanks_one": "Thank you! {{count}} meal delivered.",
+    "thanks_other": "Thank you! {{count}} meals delivered.",
+    "thanks": "Thank you! {{count}} meals delivered."
   }
 }

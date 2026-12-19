@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SpoilageClock } from '../food-safety';
 import { formatTime } from '../food-safety/format';
 import { type Job, JobsApiContext } from './jobsApi';
+import { HandoverStep } from './HandoverStep';
 import { PickupSheet } from './PickupSheet';
 import { useTracking } from './useTracking';
 
@@ -88,6 +89,7 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
           </a>
         </p>
       )}
+      {job.state === 'PICKED_UP' && <HandoverStep job={job} onDone={onChanged} />}
       {job.state === 'ASSIGNED' && (
         <button type="button" onClick={() => setAtPickup(true)}>
           {t('jobs.pickup.open')}

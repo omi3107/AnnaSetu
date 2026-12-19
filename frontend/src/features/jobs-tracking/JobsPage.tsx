@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../lib/api';
 import { AvailabilityToggle, HYGIENE_RULES, RolesApiContext, useAuth } from '../accounts-roles';
 import { SpoilageClock } from '../food-safety';
+import { DeliveryCard } from './DeliveryCard';
 import { JobScreen } from './JobScreen';
 import { TrackingList } from './TrackingList';
 import { ACTIVE_JOB_STATES, type Job, JobsApiContext, type OpenShare, type OpenShares } from './jobsApi';
@@ -27,7 +28,7 @@ function SiteJobs({ siteId }: { siteId: string }) {
   return (
     <section className="jt-page">
       <h1>{t('jobs.incoming')}</h1>
-      <TrackingList load={load} />
+      <TrackingList load={load} actions={(job, refresh) => <DeliveryCard job={job} onChanged={refresh} />} />
     </section>
   );
 }
@@ -44,13 +45,18 @@ function VolunteerJobs() {
   const [claiming, setClaiming] = useState<OpenShare | null>(null);
   const [training, setTraining] = useState(false);
   const [taken, setTaken] = useState(false);
+  const [thanks, setThanks] = useState<Job | null>(null);
 
   const refresh = useCallback(async () => {
     if (!orgId) return;
     try {
       const [shares, jobs] = await Promise.all([jobsApi.openShares(orgId), jobsApi.myJobs()]);
       setData(shares);
-      setJob(jobs.find((j) => ACTIVE_JOB_STATES.includes(j.state)) ?? null);
+      const active = jobs.find((j) => ACTIVE_JOB_STATES.includes(j.state)) ?? null;
+      setJob((prev) => {
+        if (prev && !active) setThanks(jobs.find((j) => j.jobId === prev.jobId && j.state === 'DELIVERED') ?? null);
+        return active;
+      });
       setLoad('ready');
     } catch {
       setLoad((prev) => (prev === 'ready' ? prev : 'error'));
@@ -119,6 +125,11 @@ function VolunteerJobs() {
   return (
     <section className="jt-page">
       <h1>{t('pages.jobs.title')}</h1>
+      {thanks && (
+        <p role="status" className="jt-notice">
+          {t('jobs.thanks', { count: thanks.platesDelivered ?? thanks.plates })}
+        </p>
+      )}
       <AvailabilityToggle />
       {taken && (
         <p role="status" className="jt-notice">
