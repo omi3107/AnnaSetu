@@ -1,0 +1,94 @@
+{
+  "version": "notification_templates_v1",
+  "source": "Notifications spec, D90, D105. Email + Web Push text for action-needed alerts. Only ids, counts and times as params: never an address or personal data (D27).",
+  "linkLabel": {
+    "en": "Open AnnaSetu",
+    "hi": "AnnaSetu खोलें"
+  },
+  "templates": {
+    "en": {
+      "default": {
+        "title": "AnnaSetu: action needed",
+        "body": "Something needs your action."
+      },
+      "OFFER_NEW": {
+        "title": "New Offer: {plates} Plates",
+        "body": "A Donor offers {plates} Plates to your Site. Reply before the Reply Window ends."
+      },
+      "OFFER_REMINDER": {
+        "title": "Offer waiting for your reply",
+        "body": "Half the Reply Window has passed. Accept or reject the Offer."
+      },
+      "MATCHING_EXHAUSTED": {
+        "title": "No Site left for your food",
+        "body": "Choose Keep trying or Discard."
+      },
+      "SHARE_NEEDS_VOLUNTEERS": {
+        "title": "{platesUnclaimed} Plates need carrying",
+        "body": "A Share near you needs Volunteers. Claim it if you can."
+      },
+      "DECISION": {
+        "title": "Unsafe or Expired food accepted",
+        "body": "Someone accepted food the Food Safety Engine flagged. Please follow up."
+      },
+      "CLOCK_15": {
+        "title": "15 minutes left",
+        "body": "The food you hold reaches Safe-until in 15 minutes."
+      },
+      "CLOCK_PASSED": {
+        "title": "Safe-until has passed",
+        "body": "The food you hold is past Safe-until. Decide what to do now."
+      },
+      "SPLIT_PROOF_FAILED": {
+        "title": "Split Proof photo missing",
+        "body": "A Volunteer couldn't take the Split Proof photo. Please check fairness."
+      },
+      "HANDOVER_NOT_CONFIRMED": {
+        "title": "Please confirm delivery",
+        "body": "A Volunteer handed over food at your Site. Confirm it now."
+      }
+    },
+    "hi": {
+      "default": {
+        "title": "AnnaSetu: कार्रवाई ज़रूरी",
+        "body": "किसी चीज़ पर आपकी कार्रवाई ज़रूरी है।"
+      },
+      "OFFER_NEW": {
+        "title": "नया ऑफ़र: {plates} प्लेट",
+        "body": "एक डोनर आपकी साइट को {plates} प्लेट दे रहा है। जवाब का समय ख़त्म होने से पहले जवाब दें।"
+      },
+      "OFFER_REMINDER": {
+        "title": "ऑफ़र आपके जवाब का इंतज़ार कर रहा है",
+        "body": "जवाब का आधा समय बीत गया। ऑफ़र स्वीकार या अस्वीकार करें।"
+      },
+      "MATCHING_EXHAUSTED": {
+        "title": "आपके खाने के लिए कोई साइट नहीं बची",
+        "body": "कोशिश जारी रखें या फेंकें, चुनें।"
+      },
+      "SHARE_NEEDS_VOLUNTEERS": {
+        "title": "{platesUnclaimed} प्लेट पहुँचानी हैं",
+        "body": "आपके पास एक शेयर को वॉलंटियर चाहिए। हो सके तो लें।"
+      },
+      "DECISION": {
+        "title": "असुरक्षित या एक्सपायर्ड खाना स्वीकार हुआ",
+        "body": "किसी ने ऐसा खाना स्वीकार किया जिसे खाद्य सुरक्षा इंजन ने चिह्नित किया था। कृपया देखें।"
+      },
+      "CLOCK_15": {
+        "title": "15 मिनट बाकी",
+        "body": "आपके पास रखा खाना 15 मिनट में सुरक्षित समय पार कर लेगा।"
+      },
+      "CLOCK_PASSED": {
+        "title": "सुरक्षित समय बीत गया",
+        "body": "आपके पास रखा खाना सुरक्षित समय पार कर चुका है। अभी तय करें।"
+      },
+      "SPLIT_PROOF_FAILED": {
+        "title": "बँटवारे की फ़ोटो नहीं है",
+        "body": "एक वॉलंटियर बँटवारे की फ़ोटो नहीं ले सका। कृपया जाँचें।"
+      },
+      "HANDOVER_NOT_CONFIRMED": {
+        "title": "कृपया डिलीवरी पक्की करें",
+        "body": "एक वॉलंटियर ने आपकी साइट पर खाना सौंपा है। अभी पक्का करें।"
+      }
+    }
+  }
+}
