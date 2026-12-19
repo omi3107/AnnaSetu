@@ -144,6 +144,7 @@ def rest_env(monkeypatch, core_table, audit_table, domain_bus, dead_letter_url):
     from annasetu.adapters import wiring
 
     wiring.client.cache_clear()
+    wiring.spend_meter.cache_clear()
     for name, value in {
         "CORE_TABLE": core_table,
         "AUDIT_TABLE": audit_table,
@@ -153,6 +154,7 @@ def rest_env(monkeypatch, core_table, audit_table, domain_bus, dead_letter_url):
         monkeypatch.setenv(name, value)
     yield
     wiring.client.cache_clear()
+    wiring.spend_meter.cache_clear()
 
 
 @pytest.fixture

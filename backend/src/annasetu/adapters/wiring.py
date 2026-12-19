@@ -148,12 +148,30 @@ def terms():
 
 
 @functools.cache
+def spend_meter():
+    """Credit guard (D110): DynamoDB counters when deployed; in-memory locally."""
+    from annasetu.adapters.spend_guard import DynamoSpendMeter, MemorySpendMeter
+    from annasetu.config.loader import load_config
+    from annasetu.domain.spend import SpendLimits
+    from annasetu.domain.timefmt import utc_now
+
+    limits = SpendLimits.from_config(load_config(os.environ.get("SPEND_LIMITS", "spend_limits_v1")))
+    if not os.environ.get("CORE_TABLE"):
+        return MemorySpendMeter(limits, utc_now)
+    return DynamoSpendMeter(client("dynamodb"), table=env("CORE_TABLE"), limits=limits, now=utc_now)
+
+
+@functools.cache
 def places():
     """Amazon Location when `PLACE_INDEX` is set (deployed); else the fake (local)."""
     from annasetu.adapters.places import FakePlaces, LocationPlaces
 
     index = os.environ.get("PLACE_INDEX")
-    return LocationPlaces(client("location"), index=index) if index else FakePlaces()
+    if not index:
+        return FakePlaces()
+    from annasetu.adapters.spend_guard import GuardedPlaces
+
+    return GuardedPlaces(LocationPlaces(client("location"), index=index), spend_meter())
 
 
 @functools.cache
@@ -183,14 +201,21 @@ def intake_model():
 
     if not _real_ai():
         return FakeModel()
-    return BedrockModel(client("bedrock-runtime"), client("s3"), bucket=env("MEDIA_BUCKET"))
+    from annasetu.adapters.spend_guard import GuardedModel
+
+    real = BedrockModel(client("bedrock-runtime"), client("s3"), bucket=env("MEDIA_BUCKET"))
+    return GuardedModel(real, spend_meter(), fallback_model=intake_ai_config()["fallbackModel"])
 
 
 @functools.cache
 def intake_voice():
     from annasetu.adapters.intake_ai import FakeVoice, PollyVoice
 
-    return PollyVoice(client("polly")) if _real_ai() else FakeVoice()
+    if not _real_ai():
+        return FakeVoice()
+    from annasetu.adapters.spend_guard import GuardedVoice
+
+    return GuardedVoice(PollyVoice(client("polly")), spend_meter())
 
 
 @functools.cache
@@ -259,8 +284,11 @@ def travel():
     fallback = Fallback.from_rules_data(data)
     if not os.environ.get("ROUTES_ENABLED"):
         return FakeTravel(fallback)
+    from annasetu.adapters.spend_guard import GuardedTravel
+
     ttl = timedelta(minutes=int(data["travelCacheMinutes"]))
-    return LocationTravel(client("geo-routes"), fallback, cache_ttl=ttl)
+    real = LocationTravel(client("geo-routes"), fallback, cache_ttl=ttl)
+    return GuardedTravel(real, FakeTravel(fallback), spend_meter())
 
 
 def matching_store():
