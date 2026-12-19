@@ -53,3 +53,9 @@ def test_push_subscription_routes_and_vapid_secret(templates):
     t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": "push-subscriptions"})
     t.resource_count_is("AWS::SecretsManager::Secret", 1)
     assert "VAPID_SECRET_ARN" in _fn_env(t, "annasetu.handlers.events.notifier.handler")
+
+
+def test_notification_prefs_route(templates):
+    templates["api"].has_resource_properties(
+        "AWS::ApiGateway::Resource", {"PathPart": "notification-prefs"}
+    )

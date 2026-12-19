@@ -112,6 +112,7 @@ class ApiStack(Stack):
         me = self.handler("Me", "annasetu.handlers.rest.me.handler")
         grant_state_changes(me, data, domain_events)
         self.route("me", ["GET", "PATCH"], me)
+        self.route("me/notification-prefs", ["PUT"], me)
 
         CfnOutput(self, "RestUrl", value=self.rest.url)
 
