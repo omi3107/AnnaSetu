@@ -30,7 +30,7 @@ def test_api_stack_keeps_headroom_under_the_500_resource_cap(templates):
 
 def test_signed_in_impact_routes(templates):
     t = templates["api"]
-    for part in ("journeys", "{listingId}", "hide"):
+    for part in ("journeys", "{listingId}", "hide", "me"):
         t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
     env = _fn_env(t, "annasetu.handlers.rest.impact.handler")
     assert {"CORE_TABLE", "AUDIT_TABLE", "STATS_TABLE"} <= set(env)
