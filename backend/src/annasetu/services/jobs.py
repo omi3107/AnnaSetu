@@ -70,6 +70,7 @@ from annasetu.domain.matching import (
 from annasetu.domain.permissions import Membership, Resource
 from annasetu.domain.safety import SafetyRules
 from annasetu.domain.timefmt import epoch_ms, iso_utc
+from annasetu.services import live_updates
 from annasetu.services.accounts import authorize
 from annasetu.services.errors import ServiceError
 
@@ -87,6 +88,7 @@ class JobsPorts:
     safety_rules: SafetyRules | None = None  # Reassessment at pickup (D85)
     matching: Any = None  # MatchingPorts: Spoilage Clock cancel on Closed (food-safety 04)
     media: Any = None  # MediaStore: Split Proof / Hand-over photos (presigned GET, size check)
+    live: Any = None  # services.live_updates.Push: tell tracking screens a position arrived
 
 
 log = logging.getLogger(__name__)
@@ -820,11 +822,25 @@ def post_positions(
         _send_arrival_caution(ports, job, fields, expected, now)
     else:
         ports.store.set_fields(job_key(job["listingId"], job_id), fields)
+    _position_pushed(ports, job)
     return {
         "accepted": len(positions),
         "leg": leg,
         "expectedArrival": fields.get("expectedArrival", job.get("expectedArrival")),
     }
+
+
+def _position_pushed(ports: JobsPorts, job: Mapping[str, Any]) -> None:
+    """Ids only (D27: screens refetch); best effort, screens poll every 5 s otherwise."""
+    if ports.live is None:
+        return
+    try:
+        live_updates.fan_out(
+            {"type": "PositionUpdated", "listingId": job["listingId"], "entityId": job["jobId"]},
+            ports.live,
+        )
+    except Exception:
+        log.exception("Position push failed", extra={"jobId": job["jobId"]})
 
 
 def _send_arrival_caution(

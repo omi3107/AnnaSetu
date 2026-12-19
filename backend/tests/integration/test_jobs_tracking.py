@@ -181,3 +181,17 @@ def test_donor_and_site_lists(jobs, job):
     assert d["jobId"] == job["jobId"] and "position" in d
     [s] = site_jobs(p, "S1", **SITE, now=at(jobs, 5))["items"]
     assert s["jobId"] == job["jobId"] and "position" not in s
+
+
+def test_position_tells_watching_screens_ids_only(jobs, job):
+    """Live tracking (jobs-tracking 10): each position push names the Listing and Job only."""
+    from dataclasses import replace
+
+    start_trip(jobs.ports(), job["jobId"], **job["who"], now=at(jobs, 4))
+    pushed = []
+    ports = replace(jobs.ports(), live=lambda subject, type_, data: pushed.append((type_, data)))
+    who = {k: job["who"][k] for k in ("user_id", "membership")}
+    post_positions(ports, job["jobId"], **who, body={"positions": [fix(jobs, 5)]}, now=at(jobs, 5))
+    assert {t for t, _ in pushed} == {"listing.changed", "job.changed"}
+    assert all(set(d) <= {"event", "listingId", "jobId"} for _, d in pushed)
+    assert "28.6" not in repr(pushed)

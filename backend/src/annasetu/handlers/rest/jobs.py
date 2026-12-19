@@ -42,6 +42,7 @@ def ports() -> jobs.JobsPorts:
         safety_rules=wiring.safety_rules(),
         matching=offers.ports(),
         media=wiring.media_store() if os.environ.get("MEDIA_BUCKET") else None,
+        live=wiring.subject_push(),
     )
 
 
