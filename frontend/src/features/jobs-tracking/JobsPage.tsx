@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../lib/api';
+import { realtime, type RealtimeClient, useLiveResource } from '../../lib/realtime';
 import { AvailabilityToggle, HYGIENE_RULES, RolesApiContext, useAuth } from '../accounts-roles';
 import { SpoilageClock } from '../food-safety';
 import { DeliveryCard } from './DeliveryCard';
@@ -10,8 +11,6 @@ import { OutcomeCard } from './OutcomeCard';
 import { TrackingList } from './TrackingList';
 import { ACTIVE_JOB_STATES, type Job, JobsApiContext, type OpenShare, type OpenShares } from './jobsApi';
 import './jobs.css';
-
-const POLL_MS = 5_000; // WebSocket fallback, as matching does
 
 type Load = 'loading' | 'ready' | 'error';
 
@@ -37,7 +36,7 @@ function SiteJobs({ siteId }: { siteId: string }) {
   return (
     <section className="jt-page">
       <h1>{t('jobs.incoming')}</h1>
-      <TrackingList load={load} actions={(job, refresh) => (
+      <TrackingList load={load} subject={{ inbox: true }} watchJobs actions={(job, refresh) => (
           <>
             <DeliveryCard job={job} onChanged={refresh} />
             <OutcomeCard job={job} onChanged={refresh} />
@@ -48,7 +47,7 @@ function SiteJobs({ siteId }: { siteId: string }) {
 }
 
 /** Volunteer home: open Shares, Claim, current Job. */
-function VolunteerJobs() {
+function VolunteerJobs({ client = realtime }: { client?: RealtimeClient }) {
   const { t } = useTranslation();
   const { activeRole } = useAuth();
   const jobsApi = useContext(JobsApiContext);
@@ -77,11 +76,18 @@ function VolunteerJobs() {
     }
   }, [jobsApi, orgId]);
 
-  useEffect(() => {
-    void refresh();
-    const id = setInterval(() => void refresh(), POLL_MS);
-    return () => clearInterval(id);
+  // New Shares arrive as notifications on the inbox socket; the current Job is watched
+  // too. Polled every 5 s while the socket is down (D64). `refresh` sets the state.
+  const tick = useCallback(async () => {
+    await refresh();
+    return true;
   }, [refresh]);
+  useLiveResource(orgId ? { inbox: true } : null, tick, { client });
+  const jobId = job?.jobId;
+  useEffect(() => {
+    if (!jobId) return;
+    return client.subscribe({ jobId }, () => void refresh());
+  }, [jobId, client, refresh]);
 
   if (!orgId) {
     return (
