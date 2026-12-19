@@ -182,6 +182,7 @@ class ApiStack(Stack):
         fn.add_environment("STATS_TABLE", self.data.stats.table_name)
         self.route("admin/journeys/{listingId}/hide", ["POST"], fn)
         self.route("impact/me", ["GET"], fn)
+        self.route("admin/safety-metrics", ["GET"], fn)  # Platform Admin only (D51)
 
     def _notifications(self) -> None:
         """Notifier on the bus + in-app inbox (notifications spec, D34, D84, D90)."""
