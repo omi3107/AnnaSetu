@@ -134,6 +134,10 @@ class ApiStack(Stack):
         grant_event_consumer(notifier, self.data)
         self.grant_push(notifier)
         self.domain_events.subscribe("NotifierRule", notifier, NOTIFIER_EVENTS)
+        # Live screens: ids-only `listing.changed` / `job.changed` to subscribers (D64).
+        live = self.handler("LiveUpdates", "annasetu.handlers.events.live_updates.handler")
+        self.grant_push(live)
+        self.domain_events.subscribe("LiveUpdatesRule", live, NOTIFIER_EVENTS)
         # Deep links in email / push; the Amplify URL once hosting exists.
         notifier.add_environment(
             "APP_URL", self.node.try_get_context("appUrl") or "http://localhost:5173"
@@ -369,6 +373,7 @@ class ApiStack(Stack):
             grant_state_changes(fn, self.data, self.domain_events)
             self.grant_job_scheduling(fn)
         grant_event_consumer(alerts, self.data)
+        self.grant_push(jobs)  # position → `job.changed` to tracking screens
         self.domain_events.subscribe("JobAlertsRule", alerts, ["ShareAccepted", "JobReleased"])
         self.route("orgs/{orgId}/open-shares", ["GET"], jobs)
         self.route("shares/{id}/claim", ["POST"], jobs)

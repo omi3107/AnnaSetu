@@ -59,3 +59,9 @@ def test_notification_prefs_route(templates):
     templates["api"].has_resource_properties(
         "AWS::ApiGateway::Resource", {"PathPart": "notification-prefs"}
     )
+
+
+def test_live_updates_consumer_and_position_push(templates):
+    t = templates["api"]
+    assert "WS_ENDPOINT" in _fn_env(t, "annasetu.handlers.events.live_updates.handler")
+    assert "WS_ENDPOINT" in _fn_env(t, "annasetu.handlers.rest.jobs.handler")
