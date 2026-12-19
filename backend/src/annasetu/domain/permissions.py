@@ -90,6 +90,11 @@ PERMISSIONS: dict[str, dict[str, _Rule]] = {
     # Org Admin on behalf of a Site is Designed (D78).
     "OFFER_RESPOND": {"SITE_INCHARGE": _own_site},
     "HEADCOUNT_UPDATE": {"SITE_INCHARGE": _own_site, "ORG_ADMIN": _own_org},
+    # Site home / settings and "Pause Offers" (D92); fields per role in SITE_FIELDS.
+    "SITE_VIEW": {"SITE_INCHARGE": _own_site, "ORG_ADMIN": _own_org},
+    "SITE_PAUSE": {"SITE_INCHARGE": _own_site, "ORG_ADMIN": _own_org},
+    "SITE_SETTINGS_EDIT": {"SITE_INCHARGE": _own_site, "ORG_ADMIN": _own_org},
+    "ORG_OVERVIEW_VIEW": {"ORG_ADMIN": _own_org},
     # "When Available" is a claim rule (jobs-tracking), checked with the VolunteerProfile.
     "JOB_ACCEPT": {"VOLUNTEER": _own_org},
     "PICKUP_DECIDE": {"VOLUNTEER": _own_job},
@@ -116,6 +121,29 @@ PERMISSIONS: dict[str, dict[str, _Rule]] = {
     "SAFETY_METRICS_VIEW": {"PLATFORM_ADMIN": _all},
 }
 ACTIONS = tuple(PERMISSIONS)
+
+# Site settings a role may change (D92). Sensitive flag and address stay with the
+# Org Admin so a shared phone can't expose a women's shelter (D27).
+SITE_FIELDS: dict[str, frozenset[str]] = {
+    "SITE_INCHARGE": frozenset({"storagePlates"}),
+    "ORG_ADMIN": frozenset(
+        {
+            "storagePlates",
+            "mealServices",
+            "diets",
+            "canReheat",
+            "sensitive",
+            "exactAddress",
+            "location",
+        }
+    ),
+}
+
+
+def site_fields_denied(role: str, fields: Iterable[str]) -> list[str]:
+    """Fields of a Site settings change the role may not make (sorted)."""
+    allowed = SITE_FIELDS.get(role, frozenset())
+    return sorted(f for f in fields if f not in allowed)
 
 
 def can(active_role: ActiveRole, action: str, resource: Resource) -> Access:

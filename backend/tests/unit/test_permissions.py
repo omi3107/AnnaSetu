@@ -8,6 +8,7 @@ from annasetu.domain.permissions import (
     Resource,
     can,
     resolve_active_role,
+    site_fields_denied,
     suspension_check,
 )
 from annasetu.domain.roles import ActiveRole
@@ -34,6 +35,10 @@ TABLE = [
     ("LISTING_VIEW", {"DONOR", "SITE", "VOL", "ORG", "ADMIN"}),
     ("OFFER_RESPOND", {"SITE"}),  # Org Admin on behalf of a Site is Designed (D78)
     ("HEADCOUNT_UPDATE", {"SITE", "ORG"}),
+    ("SITE_VIEW", {"SITE", "ORG"}),
+    ("SITE_PAUSE", {"SITE", "ORG"}),
+    ("SITE_SETTINGS_EDIT", {"SITE", "ORG"}),  # which fields: SITE_FIELDS (D92)
+    ("ORG_OVERVIEW_VIEW", {"ORG"}),
     ("JOB_ACCEPT", {"VOL"}),
     ("PICKUP_DECIDE", {"VOL"}),
     ("HAND_OVER", {"VOL"}),
@@ -153,3 +158,11 @@ def test_running_jobs_may_finish(action):
 @pytest.mark.parametrize("action", NEW + RUNNING)
 def test_active_parties_pass(action):
     assert suspension_check(action, donor_status="ACTIVE", org_status="VERIFIED").allowed
+
+
+def test_site_incharge_edits_only_storage_plates():
+    # criterion 8: Sensitive flag and address are Org Admin only (D27, D92)
+    assert site_fields_denied("SITE_INCHARGE", {"storagePlates"}) == []
+    assert site_fields_denied("SITE_INCHARGE", {"storagePlates", "sensitive"}) == ["sensitive"]
+    fields = {"storagePlates", "mealServices", "diets", "canReheat", "sensitive", "exactAddress"}
+    assert site_fields_denied("ORG_ADMIN", fields | {"location"}) == []
