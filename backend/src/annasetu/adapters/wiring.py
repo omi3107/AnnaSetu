@@ -347,4 +347,32 @@ def notification_channels() -> dict:
 
         outbox = SqsEmailOutbox(client("sqs"), queue_url=env("EMAIL_OUTBOX_URL"))
         channels["email"] = EmailChannel(outbox, notification_templates(), app_url=env("APP_URL"))
+    push = _push_channel()
+    if push:
+        channels["push"] = push
     return channels
+
+
+@functools.cache
+def _push_channel():
+    """Web Push when the VAPID secret is set and holds keys, and `pywebpush` is installed.
+    Otherwise push is off (logged) and in-app + email still work."""
+    import importlib.util
+    import logging
+
+    secret = os.environ.get("VAPID_SECRET_ARN")
+    if not secret:
+        return None
+    if importlib.util.find_spec("pywebpush") is None:
+        logging.getLogger(__name__).warning("Web Push off: pywebpush is not installed")
+        return None
+    from annasetu.adapters.web_push import VapidPushSender, vapid_from_secret
+    from annasetu.services.notification_channels import PushChannel
+
+    try:
+        vapid = vapid_from_secret(client("secretsmanager"), secret)
+    except Exception:
+        logging.getLogger(__name__).exception("Web Push off: VAPID secret has no keys yet")
+        return None
+    sender = VapidPushSender(private_key=vapid["privateKey"], subject=vapid["subject"])
+    return PushChannel(sender, notification_store(), notification_templates())

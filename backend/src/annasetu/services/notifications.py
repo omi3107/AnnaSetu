@@ -6,6 +6,7 @@ recipient (dedupe key, conditional put) and pushes `notification.new`. Action-
 needed ones also go out by email and Web Push when the user allows it.
 """
 
+import hashlib
 import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -253,3 +254,48 @@ def read_all(
     for r in rows:
         store.mark_read(user_id, r["notificationId"], at=iso_utc(now))
     return {"read": len(rows)}
+
+
+# --- Push subscriptions (D90) ----------------------------------------------------------
+
+
+def _subscription_id(endpoint: str) -> str:
+    """Same device, same id: re-subscribing replaces instead of duplicating."""
+    return hashlib.sha256(endpoint.encode()).hexdigest()[:32]
+
+
+def register_push(
+    store: NotificationStore,
+    *,
+    user_id: str,
+    body: Mapping[str, Any],
+    user_agent: str | None,
+    now: datetime,
+) -> dict[str, Any]:
+    endpoint = body.get("endpoint")
+    keys = body.get("keys") if isinstance(body.get("keys"), dict) else {}
+    errors = {}
+    if not isinstance(endpoint, str) or not endpoint.startswith("https://") or len(endpoint) > 2048:
+        errors["endpoint"] = "Must be the browser's https push endpoint"
+    for k in ("p256dh", "auth"):
+        if not isinstance(keys.get(k), str) or not keys[k] or len(keys[k]) > 256:
+            errors[f"keys.{k}"] = "Required"
+    if errors:
+        raise ServiceError(400, "VALIDATION_FAILED", "Invalid push subscription", errors)
+    sid = _subscription_id(str(endpoint))
+    store.save_push(
+        {
+            "userId": user_id,
+            "subscriptionId": sid,
+            "endpoint": endpoint,
+            "keys": {"p256dh": keys["p256dh"], "auth": keys["auth"]},
+            "userAgent": (user_agent or "")[:256] or None,
+            "createdAt": iso_utc(now),
+        }
+    )
+    return {"subscriptionId": sid}
+
+
+def delete_push(store: NotificationStore, *, user_id: str, subscription_id: str) -> None:
+    """Own subscriptions only; deleting one that is gone is fine (sign-out retries)."""
+    store.delete_push(user_id, subscription_id)
