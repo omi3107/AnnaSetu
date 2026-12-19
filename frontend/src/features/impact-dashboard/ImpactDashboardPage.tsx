@@ -1,6 +1,73 @@
-import { PlaceholderPage } from '../../components/PlaceholderPage';
+import { useCallback, useContext, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { LanguageSwitch } from '../../i18n/LanguageSwitch';
+import { formatTime } from '../food-safety/format';
+import { ImpactApiContext, type Period, PERIODS } from './impactApi';
+import { ImpactTiles } from './ImpactTiles';
+import { usePolled } from './usePolled';
+import './impact.css';
 
-/** Spec: docs/specs/impact-dashboard.md */
-export function ImpactDashboardPage() {
-  return <PlaceholderPage titleKey="pages.impact.title" />;
+const STALE_MS = 2 * 60_000;
+
+/** Public impact dashboard, no sign-in (spec "Public dashboard"; D50–D53, D93). */
+export function ImpactDashboardPage({ now = () => Date.now() }: { now?: () => number }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage ?? 'en';
+  const impactApi = useContext(ImpactApiContext);
+  const [period, setPeriod] = useState<Period>('TODAY');
+  const load = useCallback(() => impactApi.tiles(period), [impactApi, period]);
+  const tiles = usePolled(load);
+  const data = tiles.data;
+  const stale = data && now() - new Date(data.updatedAt).getTime() > STALE_MS;
+
+  return (
+    <section className="im-page">
+      <header className="im-hero">
+        <div>
+          <h1>{t('impact.heading')}</h1>
+          <p>{t('impact.subheading')}</p>
+        </div>
+        <LanguageSwitch />
+      </header>
+      <div className="im-chips" role="group" aria-label={t('impact.periodLabel')}>
+        {PERIODS.map((p) => (
+          <button key={p} type="button" aria-pressed={p === period} onClick={() => setPeriod(p)}>
+            {t(`impact.period.${p}`)}
+          </button>
+        ))}
+      </div>
+      {tiles.error !== undefined && (
+        <div className="im-error" role="alert">
+          <p>{t('impact.failed')}</p>
+          <button type="button" onClick={() => void tiles.refresh()}>
+            {t('foodSafety.retry')}
+          </button>
+        </div>
+      )}
+      {!data ? (
+        tiles.error === undefined && (
+          <ul className="im-tiles" aria-busy="true" aria-label={t('impact.loading')}>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="im-tile im-skeleton" />
+            ))}
+          </ul>
+        )
+      ) : (
+        <>
+          {data.tiles.mealsServed === 0 && (
+            <div className="im-empty">
+              <p>{t(`impact.empty.${period}`)}</p>
+              {period !== 'WINTER' && (
+                <button type="button" onClick={() => setPeriod('WINTER')}>
+                  {t('impact.showWinter')}
+                </button>
+              )}
+            </div>
+          )}
+          <ImpactTiles tiles={data.tiles} />
+          {stale && <p className="im-muted">{t('impact.updated', { time: formatTime(data.updatedAt, lang) })}</p>}
+        </>
+      )}
+    </section>
+  );
 }

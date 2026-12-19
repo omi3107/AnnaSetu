@@ -1,0 +1,22 @@
+.im-page { display: grid; gap: var(--as-space-md); padding: var(--as-space-lg); max-width: 1100px; margin-inline: auto; }
+/* Winter styling only on the top section, never behind numbers (D57). */
+.im-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--as-space-md); flex-wrap: wrap; padding: var(--as-space-lg); border-radius: var(--as-radius-md); background: linear-gradient(135deg, #0b3a5b, #1f6f8b); color: #fff; }
+.im-hero h1 { margin: 0; }
+.im-hero p { margin: var(--as-space-sm) 0 0; }
+.im-chips { display: flex; gap: var(--as-space-sm); flex-wrap: wrap; }
+.im-page button { min-height: var(--as-size-touch-target); }
+.im-chips button { border-radius: 999px; padding-inline: var(--as-space-md); border: 1px solid var(--as-color-outline); background: var(--as-color-surface); color: var(--as-color-on-surface); }
+.im-chips button[aria-pressed='true'] { background: var(--as-color-primary); border-color: var(--as-color-primary); color: #fff; }
+.im-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--as-space-md); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.im-tile { display: grid; gap: var(--as-space-sm); padding: var(--as-space-md); border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-md); background: var(--as-color-surface); min-height: 7em; }
+.im-tile__value { font-size: 2.4em; font-weight: var(--as-font-weight-bold); line-height: 1; }
+.im-tile__label { font-weight: var(--as-font-weight-bold); }
+.im-badge { margin-inline-start: var(--as-space-sm); font-size: 0.8em; padding: 0 0.4em; border-radius: 4px; border: 1px solid currentColor; font-weight: normal; }
+.im-means, .im-muted { color: var(--as-color-on-surface-muted); font-size: 0.95em; }
+.im-skeleton { background: var(--as-color-outline); opacity: 0.35; }
+.im-error, .im-empty { border: 1px solid var(--as-color-verdict-caution); border-radius: var(--as-radius-md); padding: var(--as-space-md); display: flex; gap: var(--as-space-md); align-items: center; flex-wrap: wrap; }
+.im-error p, .im-empty p { margin: 0; }
+.im-section { display: grid; gap: var(--as-space-sm); padding: var(--as-space-md); border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-md); background: var(--as-color-surface); }
+.im-section h2 { margin: 0; }
+.visually-hidden-table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .im-page * { animation: none !important; transition: none !important; } }
