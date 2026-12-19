@@ -11,6 +11,7 @@ from types import MappingProxyType
 from typing import Any
 
 from annasetu.config.loader import VersionedConfig
+from annasetu.domain.safety import Reason
 
 ASSIGNED, PICKED_UP, HANDED_OVER = "ASSIGNED", "PICKED_UP", "HANDED_OVER"
 DELIVERED, REJECTED_AT_PICKUP = "DELIVERED", "REJECTED_AT_PICKUP"
@@ -165,3 +166,25 @@ def arrival_due(last: datetime | None, now: datetime, rules: JobRules) -> bool:
 def arrival_caution(expected: datetime, safe_until: datetime, serve_buffer: timedelta) -> bool:
     """Arriving after Safe-until − serve buffer is a Caution for everyone on the Listing (D87)."""
     return expected > safe_until - serve_buffer
+
+
+# --- Pickup Checklist (D89) ------------------------------------------------------------
+
+CHECKLIST_ITEMS = ("looksOk", "smellsOk", "containersClean", "dietsApart", "fssaiLabel")
+CHECK_FAILED = "PICKUP_CHECK_FAILED"
+
+
+class ChecklistError(ValueError):
+    code = "VALIDATION_FAILED"
+
+
+def evaluate_checklist(answers: Mapping[str, Any]) -> list[Reason]:
+    """One Reason per "No" (Caution). Never blocks: the Volunteer still decides (D6, D89)."""
+    missing = [k for k in CHECKLIST_ITEMS if not isinstance(answers.get(k), bool)]
+    if missing:
+        raise ChecklistError(f"Answer Yes or No for {', '.join(missing)}")
+    return [
+        Reason(CHECK_FAILED, MappingProxyType({"item": k}))
+        for k in CHECKLIST_ITEMS
+        if not answers[k]
+    ]

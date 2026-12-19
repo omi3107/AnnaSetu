@@ -76,3 +76,35 @@ def test_arrival_caution_after_safe_until_minus_buffer(expected, caution):
     safe_until = T0 + timedelta(hours=1)
     buffer = timedelta(minutes=30)
     assert arrival_caution(safe_until + expected, safe_until, buffer) is caution
+
+
+# --- Pickup Checklist (D89; criterion 10) ----------------------------------------------
+
+from annasetu.domain.jobs import CHECKLIST_ITEMS, ChecklistError, evaluate_checklist  # noqa: E402
+
+ALL_YES = dict.fromkeys(CHECKLIST_ITEMS, True)
+
+
+def test_checklist_items_match_d89():
+    assert CHECKLIST_ITEMS == ("looksOk", "smellsOk", "containersClean", "dietsApart", "fssaiLabel")
+
+
+def test_all_yes_has_no_reasons():
+    assert evaluate_checklist(ALL_YES) == []
+
+
+@pytest.mark.parametrize("item", CHECKLIST_ITEMS)
+def test_each_no_adds_its_reason(item):
+    [reason] = evaluate_checklist({**ALL_YES, item: False})
+    assert reason.code == "PICKUP_CHECK_FAILED" and reason.params == {"item": item}
+
+
+def test_two_nos_two_reasons_in_order():
+    out = evaluate_checklist({**ALL_YES, "smellsOk": False, "looksOk": False})
+    assert [r.params["item"] for r in out] == ["looksOk", "smellsOk"]
+
+
+@pytest.mark.parametrize("bad", [{}, {**ALL_YES, "looksOk": None}, {**ALL_YES, "looksOk": "yes"}])
+def test_every_item_needs_a_yes_or_no(bad):
+    with pytest.raises(ChecklistError):
+        evaluate_checklist(bad)
