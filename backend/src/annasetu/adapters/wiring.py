@@ -265,3 +265,18 @@ def offer_scheduler():
         target_arn=env("OFFER_TIMER_TARGET_ARN"),
         role_arn=env("OFFER_SCHEDULER_ROLE_ARN"),
     )
+
+
+@functools.cache
+def job_rules():
+    """The current Job Rules (JOB_RULES env, default job_rules_v1)."""
+    from annasetu.config.loader import load_config
+    from annasetu.domain.jobs import JobRules
+
+    return JobRules.from_config(load_config(os.environ.get("JOB_RULES", "job_rules_v1")))
+
+
+def job_store():
+    from annasetu.adapters.job_store import JobStore
+
+    return JobStore(client("dynamodb"), core_table=env("CORE_TABLE"))

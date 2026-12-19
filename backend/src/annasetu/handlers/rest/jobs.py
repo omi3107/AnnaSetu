@@ -1,0 +1,70 @@
+"""Jobs for Volunteers and people on a Job (api.md §7).
+
+`GET /orgs/{orgId}/open-shares`, `POST /shares/{id}/claim`, `GET /jobs/{id}`,
+`POST /jobs/{id}/release`, `GET /volunteers/me/jobs`.
+"""
+
+from annasetu.adapters import wiring
+from annasetu.domain.audit import Actor
+from annasetu.domain.roles import format_active_role
+from annasetu.domain.timefmt import utc_now
+from annasetu.handlers.rest.common import (
+    Event,
+    Response,
+    api_handler,
+    claims,
+    header,
+    json_body,
+    path_param,
+    respond,
+)
+from annasetu.services import accounts, jobs
+from annasetu.services.errors import ServiceError
+
+
+def ports() -> jobs.JobsPorts:
+    return jobs.JobsPorts(
+        uow=wiring.unit_of_work(),
+        listings=wiring.listing_store(),
+        store=wiring.job_store(),
+        rules=wiring.job_rules(),
+    )
+
+
+@api_handler
+def handler(event: Event) -> Response:
+    user_id = claims(event)["sub"]
+    membership = accounts.acting_role(
+        wiring.account_store(), user_id=user_id, header=header(event, "X-Active-Role")
+    )
+    actor = Actor(user_id, format_active_role(membership.as_active_role(user_id)))
+    who = {"user_id": user_id, "membership": membership}
+    route = (event.get("resource"), event.get("httpMethod"))
+    match route:
+        case ("/orgs/{orgId}/open-shares", "GET"):
+            out = jobs.open_shares(ports(), path_param(event, "orgId"), **who)
+        case ("/shares/{id}/claim", "POST"):
+            out = jobs.claim_share(
+                ports(),
+                path_param(event, "id"),
+                **who,
+                actor=actor,
+                plates=json_body(event).get("plates"),
+                now=utc_now(),
+            )
+        case ("/jobs/{id}", "GET"):
+            out = jobs.get_job(ports(), path_param(event, "id"), **who)
+        case ("/jobs/{id}/release", "POST"):
+            out = jobs.release_job(
+                ports(),
+                path_param(event, "id"),
+                **who,
+                actor=actor,
+                reason=json_body(event).get("reason"),
+                now=utc_now(),
+            )
+        case ("/volunteers/me/jobs", "GET"):
+            out = jobs.my_jobs(ports(), **who)
+        case _:
+            raise ServiceError(404, "NOT_FOUND", "No such route")
+    return respond(200, out)
