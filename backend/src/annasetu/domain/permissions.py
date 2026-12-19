@@ -115,10 +115,13 @@ PERMISSIONS: dict[str, dict[str, _Rule]] = {
     "IMPACT_VIEW": {
         "DONOR": _own_donor,
         "SITE_INCHARGE": _own_site,
+        "VOLUNTEER": _own_job,  # own summary (impact-dashboard 06)
         "ORG_ADMIN": _own_org,
         "PLATFORM_ADMIN": _all,
     },
     "SAFETY_METRICS_VIEW": {"PLATFORM_ADMIN": _all},
+    # Take a journey off the public dashboard (D93).
+    "JOURNEY_HIDE": {"PLATFORM_ADMIN": _all},
 }
 ACTIONS = tuple(PERMISSIONS)
 

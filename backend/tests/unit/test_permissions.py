@@ -50,8 +50,9 @@ TABLE = [
     ("ORG_STATUS_CHANGE", {"ADMIN"}),  # Verify Organization: Stubbed admin status change (D14)
     ("DONOR_STATUS_CHANGE", {"ADMIN"}),
     ("AUDIT_VIEW", {"DONOR", "SITE", "VOL", "ORG", "ADMIN"}),
-    ("IMPACT_VIEW", {"DONOR", "SITE", "ORG", "ADMIN"}),
+    ("IMPACT_VIEW", {"DONOR", "SITE", "VOL", "ORG", "ADMIN"}),
     ("SAFETY_METRICS_VIEW", {"ADMIN"}),
+    ("JOURNEY_HIDE", {"ADMIN"}),
 ]
 
 
