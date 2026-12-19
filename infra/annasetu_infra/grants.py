@@ -59,3 +59,15 @@ def grant_media(
     if read:
         data.media.grant_read(fn)
     fn.add_environment("MEDIA_BUCKET", data.media.bucket_name)
+
+
+def grant_spend_meter(fn: lambda_.Function, data: DataStack) -> None:
+    """Credit guard counters (D110): UpdateItem on core-table `SPEND#…` items only."""
+    fn.add_to_role_policy(
+        iam.PolicyStatement(
+            actions=["dynamodb:UpdateItem"],
+            resources=[data.core.table_arn],
+            conditions={"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["SPEND#*"]}},
+        )
+    )
+    fn.add_environment("CORE_TABLE", data.core.table_name)

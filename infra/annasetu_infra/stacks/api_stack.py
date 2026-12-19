@@ -18,7 +18,12 @@ from aws_cdk.aws_apigatewayv2_integrations import WebSocketLambdaIntegration
 from aws_cdk.aws_lambda_event_sources import SqsEventSource
 from constructs import Construct
 
-from annasetu_infra.grants import grant_event_consumer, grant_media, grant_state_changes
+from annasetu_infra.grants import (
+    grant_event_consumer,
+    grant_media,
+    grant_spend_meter,
+    grant_state_changes,
+)
 from annasetu_infra.lambda_code import PythonHandler, backend_code, dependency_layer
 from annasetu_infra.settings import Settings
 from annasetu_infra.stacks.auth_stack import AuthStack
@@ -289,6 +294,7 @@ class ApiStack(Stack):
         self.route("listings/{id}/voice-turns", ["POST"], listings)
         self.route("listings/{id}/voice-turns/skip", ["POST"], listings)
         listings.add_environment("INTAKE_AI", "aws")
+        grant_spend_meter(listings, self.data)  # per-user Turn + Transcribe caps (D110)
         grant_media(listings, self.data, put=True)  # Transcribe reads audio, writes transcript
         listings.add_to_role_policy(
             iam.PolicyStatement(actions=["transcribe:StartTranscriptionJob"], resources=["*"])
@@ -298,6 +304,7 @@ class ApiStack(Stack):
             "IntakeWorker", "annasetu.handlers.events.intake_worker.handler", INTAKE_AI="aws"
         )
         grant_state_changes(worker, self.data, self.domain_events)
+        grant_spend_meter(worker, self.data)  # Bedrock + Polly caps (D110)
         grant_media(worker, self.data, put=True, read=True)
         self.grant_push(worker)
         worker.add_to_role_policy(
@@ -366,6 +373,7 @@ class ApiStack(Stack):
                 resources=[index.attr_arn],
             )
         )
+        grant_spend_meter(places, self.data)  # Places cap (D110)
         self.route("places/search", ["GET"], places)
         self.route("places/reverse", ["GET"], places)
 
@@ -585,6 +593,7 @@ class ApiStack(Stack):
             )
         )
         fn.add_environment("ROUTES_ENABLED", "1")
+        grant_spend_meter(fn, self.data)  # Routes caps (D110)
 
     def _websocket(self) -> None:
         """`wss://…/v1?token=&role=`: pushes only; commands stay REST (D83)."""
