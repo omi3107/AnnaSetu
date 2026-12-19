@@ -189,6 +189,10 @@
       "INVITED": "finish setup",
       "ACTIVE": "active",
       "SUSPENDED": "suspended"
+    },
+    "deepLink": {
+      "notHeld": "This alert is for a role you don't have on this account. Sign in with the right account, or ask your admin.",
+      "home": "Go to home"
     }
   },
   "listing": {
