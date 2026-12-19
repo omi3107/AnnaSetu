@@ -422,6 +422,13 @@ class ApiStack(Stack):
         self.route("sites/{siteId}", ["GET", "PATCH"], sites)
         self.route("sites/{siteId}/headcount/{date}/{mealServiceId}", ["PUT"], sites)
         self.route("sites/{siteId}/pause", ["POST"], sites)
+        # Delivery counter: confirmed Plates lower the Meal Service's Need (site-ops 03).
+        counter = self.handler(
+            "DeliveryCounter", "annasetu.handlers.events.delivery_counter.handler"
+        )
+        grant_state_changes(counter, self.data, self.domain_events)
+        grant_event_consumer(counter, self.data)
+        self.domain_events.subscribe("DeliveryCounterRule", counter, ["JobDelivered"])
 
     def grant_job_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Job timers (`wiring.job_scheduler()`)."""
