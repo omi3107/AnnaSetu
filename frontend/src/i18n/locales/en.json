@@ -610,6 +610,31 @@
     },
     "thanks_one": "Thank you! {{count}} meal delivered.",
     "thanks_other": "Thank you! {{count}} meals delivered.",
-    "thanks": "Thank you! {{count}} meals delivered."
+    "thanks": "Thank you! {{count}} meals delivered.",
+    "outcome": {
+      "title": "What happened to the food?",
+      "pending_one": "{{count}} Plate delivered. Record this now or later, once you know.",
+      "pending_other": "{{count}} Plates delivered. Record this now or later, once you know.",
+      "pending": "{{count}} Plates delivered. Record this now or later, once you know.",
+      "choice": {
+        "SERVED": "All served",
+        "PARTLY_SERVED": "Partly served",
+        "DISCARDED": "Discarded"
+      },
+      "howMany": "How many Plates were served?",
+      "reason": "Reason",
+      "save": "Save outcome",
+      "summary": {
+        "SERVED_one": "Served: {{count}} Plate",
+        "SERVED_other": "Served: {{count}} Plates",
+        "SERVED": "Served: {{count}} Plates",
+        "PARTLY_SERVED_one": "Partly served: {{count}} Plate",
+        "PARTLY_SERVED_other": "Partly served: {{count}} Plates",
+        "PARTLY_SERVED": "Partly served: {{count}} Plates",
+        "DISCARDED_one": "Discarded",
+        "DISCARDED_other": "Discarded",
+        "DISCARDED": "Discarded"
+      }
+    }
   }
 }

@@ -5,6 +5,7 @@ import { AvailabilityToggle, HYGIENE_RULES, RolesApiContext, useAuth } from '../
 import { SpoilageClock } from '../food-safety';
 import { DeliveryCard } from './DeliveryCard';
 import { JobScreen } from './JobScreen';
+import { OutcomeCard } from './OutcomeCard';
 import { TrackingList } from './TrackingList';
 import { ACTIVE_JOB_STATES, type Job, JobsApiContext, type OpenShare, type OpenShares } from './jobsApi';
 import './jobs.css';
@@ -28,7 +29,12 @@ function SiteJobs({ siteId }: { siteId: string }) {
   return (
     <section className="jt-page">
       <h1>{t('jobs.incoming')}</h1>
-      <TrackingList load={load} actions={(job, refresh) => <DeliveryCard job={job} onChanged={refresh} />} />
+      <TrackingList load={load} actions={(job, refresh) => (
+          <>
+            <DeliveryCard job={job} onChanged={refresh} />
+            <OutcomeCard job={job} onChanged={refresh} />
+          </>
+        )} />
     </section>
   );
 }

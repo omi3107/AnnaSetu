@@ -9,3 +9,5 @@
 .jt-tag { font-style: italic; color: var(--as-color-on-surface-muted); }
 .jt-photo { max-width: 100%; border-radius: var(--as-radius-md); }
 .jt-delivery { display: grid; gap: var(--as-space-sm); border-top: 1px solid var(--as-color-outline); padding-top: var(--as-space-sm); }
+.jt-choices { display: flex; flex-wrap: wrap; gap: var(--as-space-sm); }
+.jt-choices button[aria-pressed='true'] { outline: 2px solid var(--as-color-primary); }

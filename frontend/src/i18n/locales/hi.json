@@ -610,6 +610,31 @@
     },
     "thanks_one": "धन्यवाद! {{count}} भोजन पहुँचा।",
     "thanks_other": "धन्यवाद! {{count}} भोजन पहुँचे।",
-    "thanks": "धन्यवाद! {{count}} भोजन पहुँचे।"
+    "thanks": "धन्यवाद! {{count}} भोजन पहुँचे।",
+    "outcome": {
+      "title": "खाने का क्या हुआ?",
+      "pending_one": "{{count}} प्लेट पहुँची। अभी या बाद में, पता चलने पर दर्ज करें।",
+      "pending_other": "{{count}} प्लेट पहुँचीं। अभी या बाद में, पता चलने पर दर्ज करें।",
+      "pending": "{{count}} प्लेट पहुँचीं। अभी या बाद में, पता चलने पर दर्ज करें।",
+      "choice": {
+        "SERVED": "सब परोसा गया",
+        "PARTLY_SERVED": "कुछ परोसा गया",
+        "DISCARDED": "फेंका गया"
+      },
+      "howMany": "कितनी प्लेट परोसी गईं?",
+      "reason": "कारण",
+      "save": "नतीजा सहेजें",
+      "summary": {
+        "SERVED_one": "परोसा गया: {{count}} प्लेट",
+        "SERVED_other": "परोसा गया: {{count}} प्लेट",
+        "SERVED": "परोसा गया: {{count}} प्लेट",
+        "PARTLY_SERVED_one": "कुछ परोसा गया: {{count}} प्लेट",
+        "PARTLY_SERVED_other": "कुछ परोसा गया: {{count}} प्लेट",
+        "PARTLY_SERVED": "कुछ परोसा गया: {{count}} प्लेट",
+        "DISCARDED_one": "फेंका गया",
+        "DISCARDED_other": "फेंका गया",
+        "DISCARDED": "फेंका गया"
+      }
+    }
   }
 }
