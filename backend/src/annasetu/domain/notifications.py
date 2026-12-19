@@ -332,8 +332,7 @@ _PARAM_KEYS = (
     "replyBy",
     "safeUntil",
     "kind",
-    "decision",
-    "reason",
+    "decision",  # free-text Reasons stay out: may hold personal data (D27)
     "verdict",
     "expired",
     "round",
