@@ -8,7 +8,7 @@ scopes). Public reads are area-level only (D27, D50) and never carry safety fiel
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from annasetu.adapters.accounts import AccountStore
@@ -152,8 +152,69 @@ def public_impact(
     }
 
 
+def _hunger_rows(ports: ImpactPorts, start: date, end: date) -> list[dict[str, Any]]:
+    """Headcount records (entered, or created by a counted Delivery) in the period. With no
+    Headcount entered, capacity × 0.7 stands in (D87); a record-less day is not shown."""
+    rows: list[dict[str, Any]] = []
+    for site in ports.jobs.sites(ports.rules.city):
+        names = {m.get("mealServiceId"): m.get("name") for m in site.get("mealServices") or []}
+        area = _area_id(site.get("area"), ports.rules)
+        for hc in ports.jobs.headcounts(str(site["siteId"]), start.isoformat()):
+            _, day, ms = str(hc["sk"]).split("#", 2)
+            if day > end.isoformat():
+                continue
+            head = hc.get("headcount")
+            if head is None:
+                head = round(float(site.get("capacity") or 0) * 0.7)
+            rows.append(
+                {
+                    "area": area,
+                    "mealService": names.get(ms) or ms,
+                    "headcount": int(head),
+                    "platesReceived": int(hc.get("platesReceived") or 0),
+                }
+            )
+    return rows
+
+
 def public_view(
     ports: ImpactPorts, view: str, *, city: str | None, period: str | None, now: datetime
 ) -> dict[str, Any]:
-    """`GET /public/impact/views/{view}` (impact-dashboard 03–05)."""
+    """`GET /public/impact/views/{view}` (impact-dashboard 03–05). Area-level only."""
+    c = check_city(ports, city)
+    p = parse_period(period)
+    today = impact.ist_date(now)
+    updated = iso_utc(now)
+    if view == "hunger-gap":
+        start, end = impact.period_days(p, today, ports.rules)
+        rows = impact.hunger_gap(_hunger_rows(ports, start, end), ports.rules)
+        return {"period": p, "rows": rows, "updatedAt": updated}
+    if view == "funnel":
+        stats, _, _ = period_stats(ports, f"CITY#{c}", p, today)
+        g = lambda k: int(stats.get(k) or 0)  # noqa: E731
+        funnel = {
+            "listed": g("platesListed"),
+            "delivered": g("platesDelivered"),
+            "served": g("platesServed"),
+            "notRecorded": g("platesOutcomeNotRecorded"),
+            "discarded": g("platesDiscarded"),
+        }
+        return {"period": p, "funnel": funnel, "updatedAt": updated}
+    if view == "festive-calendar":
+        start, end = impact.period_days("WINTER", today, ports.rules)
+        by_day = {
+            str(r["sk"])[4:]: r.get("mealsServed") or 0
+            for r in ports.stats.rows(f"CITY#{c}", start.isoformat(), end.isoformat())
+        }
+        days = []
+        d = start
+        while d <= end:
+            days.append({"date": d.isoformat(), "mealsServed": int(by_day.get(d.isoformat(), 0))})
+            d += timedelta(days=1)
+        return {
+            "from": start.isoformat(),
+            "to": end.isoformat(),
+            "days": days,
+            "updatedAt": updated,
+        }
     raise ServiceError(404, "NOT_FOUND", f"No such view: {view}")

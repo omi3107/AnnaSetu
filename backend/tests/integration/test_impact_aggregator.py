@@ -172,3 +172,53 @@ def test_public_tiles_cached_for_a_minute(impact_world, ddb, monkeypatch):
 def test_public_rejects_unknown_period_and_city(impact_world):
     assert get("/public/impact", {"period": "year"})[0] == 400
     assert get("/public/impact", {"city": "mumbai"})[0] == 404
+
+
+@pytest.fixture
+def at_demo(monkeypatch):
+    from datetime import datetime
+
+    from annasetu.domain.meal_service import IST
+
+    monkeypatch.setattr(public_impact, "utc_now", lambda: datetime(2026, 12, 18, 22, tzinfo=IST))
+
+
+def test_hunger_gap_per_area_and_meal_service(impact_world, at_demo):
+    impact_world.site("S2", None, area="Dwarka Sector 3", capacity=100, received=35)
+    impact_world.site("S3", 50, area="Nowhere", received=10)  # unknown area: left out
+    impact_world.put(
+        {"pk": "SITE#S1", "sk": "HC#2026-12-18#ms-dinner", "headcount": 100, "platesReceived": 40}
+    )
+    status, body, _ = get("/x", {"period": "today"}, view="hunger-gap")
+    assert status == 200
+    rows = [
+        (r["areaId"], r["mealService"], r["headcount"], r["fed"], r["pctFed"]) for r in body["rows"]
+    ]
+    assert rows == [("dwarka", "Dinner", 70, 35, 50), ("karol-bagh", "Dinner", 100, 40, 40)]
+
+
+def test_funnel_shows_not_recorded_separately(impact_world, ddb, at_demo):
+    """Criterion 3."""
+    send("ListingConfirmed", {"plates": 100, "verdict": "SAFE"}, event_id="e0", entity=L)
+    send("JobDelivered", DELIVERED)
+    status, body, _ = get("/x", {"period": "today"}, view="funnel")
+    assert body["funnel"] == {
+        "listed": 100,
+        "delivered": 40,
+        "served": 0,
+        "notRecorded": 40,
+        "discarded": 0,
+    }
+
+
+def test_festive_calendar_covers_the_winter_day_by_day(impact_world, at_demo):
+    send("JobDelivered", DELIVERED)
+    status, body, _ = get("/x", {"period": "today"}, view="festive-calendar")
+    assert body["from"] == "2026-11-01" and body["to"] == "2026-12-18"
+    assert len(body["days"]) == 48
+    assert body["days"][-1] == {"date": "2026-12-18", "mealsServed": 40}
+    assert body["days"][0]["mealsServed"] == 0
+
+
+def test_unknown_view_is_404(impact_world, at_demo):
+    assert get("/x", None, view="leaderboard")[0] == 404
