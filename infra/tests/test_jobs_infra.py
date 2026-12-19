@@ -54,3 +54,8 @@ def test_jobs_lambda_can_reschedule_and_cancel_clock_alerts(templates):
 def test_split_proof_route_and_media_read(templates):
     templates["api"].has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": "split-proof"})
     assert "MEDIA_BUCKET" in _fn_env(templates["api"], "annasetu.handlers.rest.jobs.handler")
+
+
+def test_delivery_routes(templates):
+    for part in ("handover", "confirm-delivery", "discard"):
+        templates["api"].has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
