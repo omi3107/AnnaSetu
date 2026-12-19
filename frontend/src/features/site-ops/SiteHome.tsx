@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { realtime, type RealtimeClient, useLiveResource } from '../../lib/realtime';
+import { ImpactSummary } from '../impact-dashboard/ImpactSummary';
 import { HeadcountRow } from './HeadcountRow';
 import { PauseControl } from './PauseControl';
 import { SiteApiContext, type SiteView } from './siteApi';
@@ -91,6 +92,7 @@ export function SiteHome({ siteId, onBehalf = false, client = realtime }: Props)
           {t('site.settingsLink')}
         </Link>
       </p>
+      {!onBehalf && <ImpactSummary />}
     </section>
   );
 }

@@ -29,7 +29,7 @@ it('signed-out users are sent to sign-in; the public dashboard stays open', () =
   expect(router.state.location.pathname).toBe('/sign-in');
   expect(screen.getByRole('link', { name: 'See the public impact dashboard' })).toBeInTheDocument();
   renderRoute('/impact', signedOut());
-  expect(screen.getByRole('heading', { level: 1, name: 'Impact' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: "Food rescued for Delhi's shelters" })).toBeInTheDocument();
 });
 
 it('rejects a bad email without calling Cognito', async () => {

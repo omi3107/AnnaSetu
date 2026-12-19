@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { realtime, type RealtimeClient, useLiveResource } from '../../lib/realtime';
 import { useAuth } from '../accounts-roles';
+import { ImpactSummary } from '../impact-dashboard/ImpactSummary';
 import { formatTime } from '../food-safety/format';
 import { OrgJobsMap } from '../jobs-tracking';
 import { notificationText } from '../notifications';
@@ -105,6 +106,7 @@ export function OrgOverviewPage({ client = realtime }: { client?: RealtimeClient
           </ul>
         )}
       </div>
+      <ImpactSummary />
     </section>
   );
 }
