@@ -75,3 +75,13 @@ test('only a Platform Admin can hide the journey', async () => {
   expect(impactApi.hideJourney).toHaveBeenCalledWith('L1');
   expect(onHidden).toHaveBeenCalled();
 });
+
+describe('along', () => {
+  it('walks the road route, not a straight jump', async () => {
+    const { along } = await import('./JourneyReplay');
+    const road: [number, number][] = [[0, 0], [0, 1], [1, 1]];
+    expect(along(road, 0.5)).toEqual([0, 1]);
+    expect(along(road, 0.25)).toEqual([0, 0.5]);
+    expect(along(road, 1)).toEqual([1, 1]);
+  });
+});

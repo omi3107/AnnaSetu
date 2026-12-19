@@ -11,9 +11,23 @@ const PLAY_MS = 6000;
 const TICK_MS = 100;
 
 type Pt = [number, number];
-const along = (route: Pt[], f: number): Pt => {
-  const [a, b] = [route[0]!, route[route.length - 1]!];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+const segLen = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+/** Point a fraction `f` of the way along the line (road route or area-to-area line). */
+export const along = (route: Pt[], f: number): Pt => {
+  const total = route.slice(1).reduce((sum, p, i) => sum + segLen(route[i]!, p), 0);
+  let left = Math.min(Math.max(f, 0), 1) * total;
+  for (let i = 1; i < route.length; i++) {
+    const [a, b] = [route[i - 1]!, route[i]!];
+    const len = segLen(a, b);
+    if (left <= len && len > 0) return [a[0] + ((b[0] - a[0]) * left) / len, a[1] + ((b[1] - a[1]) * left) / len];
+    left -= len;
+  }
+  return route[route.length - 1]!;
+};
+const bounds = (route: Pt[]): [Pt, Pt] => {
+  const xs = route.map((p) => p[0]);
+  const ys = route.map((p) => p[1]);
+  return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]];
 };
 
 interface Props {
@@ -56,9 +70,9 @@ export function JourneyReplay({ journey, onHidden, webgl = hasWebGL(), reducedMo
         const route = journey.route;
         const m = new ml.Map({ container: box.current, style: STYLE, center: along(route, 0.5), zoom: 10.5, maxZoom: 13, interactive: false });
         m.on('load', () => {
-          m.fitBounds([route[0]!, route[route.length - 1]!] as [Pt, Pt], { padding: 50, animate: false });
+          m.fitBounds(bounds(route), { padding: 50, animate: false });
           m.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route } } });
-          m.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#84b9f3', 'line-width': 2, 'line-dasharray': [2, 2] } });
+          m.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#84b9f3', 'line-width': 2, ...(journey.routeKind === 'ROAD' ? {} : { 'line-dasharray': [2, 2] }) } });
           m.addSource('dot', { type: 'geojson', data: dot(route, progress) });
           m.addLayer({ id: 'dot', type: 'circle', source: 'dot', paint: { 'circle-radius': 8, 'circle-color': '#257de0', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
           map.current = m as unknown as typeof map.current;

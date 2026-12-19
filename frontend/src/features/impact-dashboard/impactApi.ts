@@ -70,6 +70,8 @@ export interface Journey {
   steps: JourneyStep[];
   timeToPlateMinutes: number | null;
   route: [number, number][];
+  /** ROAD: real roads, ends trimmed (D27); AREA: line between area centres. */
+  routeKind?: 'ROAD' | 'AREA';
 }
 
 export interface ViewResponses {
