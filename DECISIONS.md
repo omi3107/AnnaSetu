@@ -774,7 +774,7 @@ Details in `docs/specs/jobs-tracking.md`. Extends D27, D74, D75, D88, D89; ADR 0
 Made while building jobs-tracking 08–10. Extends D46, D53, D75, D89, D92, D103.
 - **Hand-over** needs a photo or, like Split Proof, "Can't take photo" + Reason, so a broken camera never strands the Volunteer at the Site. Live Tracking stops at Hand-over. One `HandoverNotConfirmed` reminder 10 min later if still not confirmed.
 - **Delivery** is the Site In-charge's Decision (step `DELIVERY`; Expired needs "I accept" + Reason). Accept → Delivered with `platesDelivered` = actual Plates (else claimed) and the Meal Service it counts for (D92); reject → Discarded. Only `JobDelivered` counts as Meals Served.
-- **Discard** (`JOB_DISCARD`): the Volunteer while Picked Up, the Site In-charge while Handed Over; others get `403 NOT_HOLDER`.
+- **Discard** (`JOB_DISCARD`): only the Volunteer while Picked Up. On arrival the Site In-charge rejects through the Delivery Decision, so a `DELIVERY` Decision is always recorded.
 - **Site Outcome:** `SERVED`, `PARTLY_SERVED` (with `platesServed`) or `DISCARDED`; anything short of all served needs a Reason; recorded once. Reminders at Safe-until (if still ahead) and 09:00 IST the day after Delivery, as Job timers that re-check state. Until recorded the Job shows `NOT_RECORDED`; Impact counts Served only from `SiteOutcomeRecorded`.
 - **Org Admin map:** `GET /orgs/{orgId}/active-jobs` (`ORG_JOBS_VIEW`: Org Admin own Org, Platform Admin) lists own Sites and active Jobs with leg, position and Expected Arrival; polled every 5 s until the Notifier pushes positions.
 - Reminder timings live in `job_rules_v1` (`handoverReminderMinutes`, `outcomeReminderHourIst`).

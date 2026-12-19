@@ -17,6 +17,6 @@ Blocked by: 06; 04
 
 ## Comments
 - Done. Hand-over also accepts "Can't take photo" + Reason (like Split Proof), so a broken camera never strands the Volunteer at the Site (D104).
-- `POST /jobs/{id}/discard`: Volunteer while Picked Up, Site In-charge while Handed Over (`JOB_DISCARD`, `403 NOT_HOLDER` otherwise).
+- `POST /jobs/{id}/discard`: Volunteer while Picked Up only; the Site rejects on arrival through `confirm-delivery` (Decision recorded).
 - Delivery records `mealServiceId`/`mealServiceDate` (D92) and `platesDelivered` (actual Plates); `JobDelivered.data.plates` is what Impact counts.
 - Notifications: events only (`JobHandedOver`, `HandoverNotConfirmed`, `JobDelivered`, `JobDiscarded`, `DecisionMade`); Notifier delivery is the notifications feature.
