@@ -9,6 +9,7 @@ import logging
 from collections.abc import Mapping
 from typing import Any, Protocol
 
+from annasetu.adapters.web_push import GONE_STATUSES, PushSender
 from annasetu.domain.notification_templates import Message, Templates
 
 log = logging.getLogger(__name__)
@@ -44,16 +45,9 @@ class EmailChannel:
         return True
 
 
-class PushSender(Protocol):
-    def send(self, subscription: Mapping[str, Any], payload: str) -> int: ...
-
-
 class PushStore(Protocol):
     def push_subscriptions(self, user_id: str) -> list[dict[str, Any]]: ...
     def delete_push(self, user_id: str, subscription_id: str) -> bool: ...
-
-
-GONE = (404, 410)
 
 
 class PushChannel:
@@ -88,7 +82,7 @@ class PushChannel:
             except Exception:
                 log.exception("Push failed", extra={"subscriptionId": sub.get("subscriptionId")})
                 continue
-            if status in GONE:
+            if status in GONE_STATUSES:
                 self._store.delete_push(user_id, str(sub["subscriptionId"]))
             elif 200 <= status < 300:
                 sent = True
