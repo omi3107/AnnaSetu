@@ -5,6 +5,7 @@ moto DynamoDB + S3; fake Bedrock, Polly, Transcribe and push (no AWS spend).
 
 import json
 import logging
+from datetime import UTC, datetime, timedelta, timezone
 
 import boto3
 import pytest
@@ -17,6 +18,9 @@ from annasetu.handlers.rest import listings as listings_handler
 from annasetu.handlers.rest import uploads as uploads_handler
 
 CRITERION_1 = "40 kilo dal chawal, 8 baje bana, abhi garam hai"
+# Today 21:00 IST: food cooked at "8 baje" (20:00) is still safe, whatever the wall-clock time.
+_IST = timezone(timedelta(hours=5, minutes=30))
+NOW = datetime.now(_IST).replace(hour=21, minute=0, second=0, microsecond=0).astimezone(UTC)
 
 
 class Captured:
@@ -39,6 +43,8 @@ def ai(env, monkeypatch):  # noqa: F811
     monkeypatch.setattr(wiring, "intake_model", lambda: fakes["model"])
     monkeypatch.setattr(wiring, "intake_voice", lambda: fakes["voice"])
     monkeypatch.setattr(wiring, "transcriber", lambda: fakes["transcriber"])
+    monkeypatch.setattr(listings_handler, "utc_now", lambda: NOW)
+    monkeypatch.setattr(intake_worker, "utc_now", lambda: NOW)
     cap.fakes = fakes
     return cap
 
