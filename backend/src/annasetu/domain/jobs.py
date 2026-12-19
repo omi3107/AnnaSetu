@@ -6,11 +6,12 @@ Pure: no AWS. Handlers apply a Claim with one conditional write on the Share's
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from types import MappingProxyType
 from typing import Any
 
 from annasetu.config.loader import VersionedConfig
+from annasetu.domain.meal_service import IST
 from annasetu.domain.safety import Reason
 
 ASSIGNED, PICKED_UP, HANDED_OVER = "ASSIGNED", "PICKED_UP", "HANDED_OVER"
@@ -53,6 +54,8 @@ class JobRules:
     realert_floor: timedelta
     arrival_every: timedelta
     tracking_stale: timedelta
+    handover_remind_after: timedelta
+    outcome_reminder_hour: int
 
     @classmethod
     def from_config(cls, cfg: VersionedConfig) -> "JobRules":
@@ -67,6 +70,8 @@ class JobRules:
                 realert_floor=timedelta(minutes=int(realert["floorMinutes"])),
                 arrival_every=timedelta(minutes=int(d["arrivalRecomputeMinutes"])),
                 tracking_stale=timedelta(seconds=int(d["trackingStaleSeconds"])),
+                handover_remind_after=timedelta(minutes=int(d["handoverReminderMinutes"])),
+                outcome_reminder_hour=int(d["outcomeReminderHourIst"]),
             )
         except (KeyError, TypeError, ValueError) as e:
             raise JobRulesError(f"Job Rules {cfg.version}: missing or bad field ({e})") from e
@@ -240,3 +245,55 @@ def split_duty(
         my_ratios={d: mine[d] for d in split_dishes if d in mine},
         done_by=done_by if applies else None,
     )
+
+
+# --- Delivery and Site Outcome (D46, D53, D89) -----------------------------------------
+
+SERVED, PARTLY_SERVED, OUTCOME_DISCARDED = "SERVED", "PARTLY_SERVED", "DISCARDED"
+SITE_OUTCOMES = (SERVED, PARTLY_SERVED, OUTCOME_DISCARDED)
+MAX_OUTCOME_REASON = 200
+
+
+class OutcomeError(ValueError):
+    def __init__(self, field: str, code: str, message: str) -> None:
+        super().__init__(message)
+        self.field = field
+        self.code = code
+
+
+@dataclass(frozen=True)
+class SiteOutcome:
+    outcome: str
+    plates_served: int
+    plates_discarded: int
+    reason: str | None
+
+
+def site_outcome(body: Mapping[str, Any], plates: int) -> SiteOutcome:
+    """Served / partly served / Discarded for a Delivered Job's `plates`. Anything short of
+    all served needs a Reason. Only this counts as Served, never Delivery alone (D53)."""
+    outcome = body.get("outcome")
+    if outcome not in SITE_OUTCOMES:
+        raise OutcomeError("outcome", "UNKNOWN_VALUE", f"outcome must be one of {SITE_OUTCOMES}")
+    reason = str(body.get("reason") or "").strip()[:MAX_OUTCOME_REASON] or None
+    if outcome == SERVED:
+        return SiteOutcome(SERVED, plates, 0, reason)
+    if reason is None:
+        raise OutcomeError("reason", "REASON_REQUIRED", "Say why not everything was served")
+    if outcome == OUTCOME_DISCARDED:
+        return SiteOutcome(OUTCOME_DISCARDED, 0, plates, reason)
+    served = body.get("platesServed")
+    if isinstance(served, bool) or not isinstance(served, int) or not 1 <= served < plates:
+        raise OutcomeError("platesServed", "OUT_OF_RANGE", f"platesServed must be 1–{plates - 1}")
+    return SiteOutcome(PARTLY_SERVED, served, plates - served, reason)
+
+
+def outcome_reminder_times(
+    delivered_at: datetime, safe_until: datetime, rules: JobRules
+) -> list[datetime]:
+    """Site Outcome reminders (criterion 16): at Safe-until if still ahead, and at
+    09:00 IST on the day after Delivery (India date)."""
+    next_day = delivered_at.astimezone(IST).date() + timedelta(days=1)
+    morning = datetime.combine(next_day, time(rules.outcome_reminder_hour), IST)
+    times = [safe_until] if safe_until > delivered_at else []
+    return sorted([*times, morning.astimezone(delivered_at.tzinfo)])

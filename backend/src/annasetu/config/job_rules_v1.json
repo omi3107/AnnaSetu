@@ -4,5 +4,7 @@
   "minClaimPlates": 10,
   "realert": {"everyMinutes": 5, "fractionOfTimeLeft": 0.15, "floorMinutes": 1},
   "arrivalRecomputeMinutes": 2,
-  "trackingStaleSeconds": 60
+  "trackingStaleSeconds": 60,
+  "handoverReminderMinutes": 10,
+  "outcomeReminderHourIst": 9
 }
