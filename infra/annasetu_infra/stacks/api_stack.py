@@ -57,6 +57,7 @@ NOTIFIER_EVENTS = [
     "JobDelivered",
     "JobDiscarded",
     "SiteOutcomeReminder",
+    "HeadcountMissing",
     "SiteOutcomeRecorded",
 ]
 
@@ -422,6 +423,7 @@ class ApiStack(Stack):
         self.route("sites/{siteId}", ["GET", "PATCH"], sites)
         self.route("sites/{siteId}/headcount/{date}/{mealServiceId}", ["PUT"], sites)
         self.route("sites/{siteId}/pause", ["POST"], sites)
+        self.route("orgs/{orgId}/overview", ["GET"], sites)  # Org Admin overview (D92)
         # Delivery counter: confirmed Plates lower the Meal Service's Need (site-ops 03).
         counter = self.handler(
             "DeliveryCounter", "annasetu.handlers.events.delivery_counter.handler"
@@ -429,6 +431,52 @@ class ApiStack(Stack):
         grant_state_changes(counter, self.data, self.domain_events)
         grant_event_consumer(counter, self.data)
         self.domain_events.subscribe("DeliveryCounterRule", counter, ["JobDelivered"])
+
+        # Headcount reminders (site-ops 04): a daily schedule plans one-time timers 2 h
+        # before each Meal Service; each re-checks Headcount (ADR 0004 pattern, D90).
+        group = scheduler.CfnScheduleGroup(
+            self, "SiteTimerGroup", name=f"annasetu-sites-{self.settings.stage}"
+        )
+        timer = self.handler("SiteTimer", "annasetu.handlers.scheduler.site_timer.handler")
+        role = iam.Role(
+            self,
+            "SiteSchedulerRole",
+            assumed_by=iam.ServicePrincipal(
+                "scheduler.amazonaws.com",
+                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
+            ),
+            description="EventBridge Scheduler invokes the site-timer Lambda",
+        )
+        timer.grant_invoke(role)
+        grant_state_changes(timer, self.data, self.domain_events)
+        timer.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["scheduler:CreateSchedule", "scheduler:DeleteSchedule"],
+                resources=[
+                    self.format_arn(
+                        service="scheduler",
+                        resource="schedule",
+                        resource_name=f"{group.name}/hc-*",
+                    )
+                ],
+            )
+        )
+        role.grant_pass_role(timer)
+        timer.add_environment("SITE_SCHEDULE_GROUP", str(group.name))
+        timer.add_environment("SITE_SCHEDULER_ROLE_ARN", role.role_arn)
+        scheduler.CfnSchedule(
+            self,
+            "HeadcountReminderPlan",
+            group_name=group.name,
+            schedule_expression="cron(5 0 * * ? *)",
+            schedule_expression_timezone="Asia/Kolkata",
+            flexible_time_window=scheduler.CfnSchedule.FlexibleTimeWindowProperty(mode="OFF"),
+            target=scheduler.CfnSchedule.TargetProperty(
+                arn=timer.function_arn,
+                role_arn=role.role_arn,
+                input='{"kind": "PLAN_HEADCOUNT_REMINDERS"}',
+            ),
+        ).add_dependency(group)
 
     def grant_job_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Job timers (`wiring.job_scheduler()`)."""
