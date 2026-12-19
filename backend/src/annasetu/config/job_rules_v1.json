@@ -2,5 +2,7 @@
   "version": "job_rules_v1",
   "source": "D88, D89. Our defaults, low-risk, changeable.",
   "minClaimPlates": 10,
-  "realert": {"everyMinutes": 5, "fractionOfTimeLeft": 0.15, "floorMinutes": 1}
+  "realert": {"everyMinutes": 5, "fractionOfTimeLeft": 0.15, "floorMinutes": 1},
+  "arrivalRecomputeMinutes": 2,
+  "trackingStaleSeconds": 60
 }

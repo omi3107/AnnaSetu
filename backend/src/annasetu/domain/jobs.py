@@ -50,6 +50,8 @@ class JobRules:
     realert_every: timedelta
     realert_fraction: float
     realert_floor: timedelta
+    arrival_every: timedelta
+    tracking_stale: timedelta
 
     @classmethod
     def from_config(cls, cfg: VersionedConfig) -> "JobRules":
@@ -62,6 +64,8 @@ class JobRules:
                 realert_every=timedelta(minutes=int(realert["everyMinutes"])),
                 realert_fraction=float(realert["fractionOfTimeLeft"]),
                 realert_floor=timedelta(minutes=int(realert["floorMinutes"])),
+                arrival_every=timedelta(minutes=int(d["arrivalRecomputeMinutes"])),
+                tracking_stale=timedelta(seconds=int(d["trackingStaleSeconds"])),
             )
         except (KeyError, TypeError, ValueError) as e:
             raise JobRulesError(f"Job Rules {cfg.version}: missing or bad field ({e})") from e
@@ -127,3 +131,37 @@ def realert_wait(now: datetime, safe_until: datetime, rules: JobRules) -> timede
     left = max(safe_until - now, timedelta(0))
     wait = min(rules.realert_every, left * rules.realert_fraction)
     return timedelta(seconds=int(max(wait, rules.realert_floor).total_seconds()))
+
+
+# --- Live Tracking (D27, D87, D89) ------------------------------------------------------
+
+PICKUP_LEG, DELIVERY_LEG = "PICKUP", "DELIVERY"
+_WATCHERS = {
+    PICKUP_LEG: frozenset({"DONOR", "VOLUNTEER", "ORG_ADMIN", "PLATFORM_ADMIN"}),
+    DELIVERY_LEG: frozenset({"SITE_INCHARGE", "VOLUNTEER", "ORG_ADMIN", "PLATFORM_ADMIN"}),
+}
+
+
+def tracking_leg(job: Mapping[str, Any]) -> str | None:
+    """Pickup leg after Start trip; delivery leg once Picked Up; off from Hand-over (D89)."""
+    if job["state"] == ASSIGNED and job.get("tripStartedAt"):
+        return PICKUP_LEG
+    if job["state"] == PICKED_UP:
+        return DELIVERY_LEG
+    return None
+
+
+def may_watch(role: str, leg: str | None) -> bool:
+    """Donor sees the pickup leg, Site In-charge the delivery leg; Org and Platform Admin
+    both (D27). Ownership of the Job is checked separately."""
+    return leg is not None and role in _WATCHERS[leg]
+
+
+def arrival_due(last: datetime | None, now: datetime, rules: JobRules) -> bool:
+    """Expected Arrival is recomputed at most every `arrival_every` (D87)."""
+    return last is None or now - last >= rules.arrival_every
+
+
+def arrival_caution(expected: datetime, safe_until: datetime, serve_buffer: timedelta) -> bool:
+    """Arriving after Safe-until − serve buffer is a Caution for everyone on the Listing (D87)."""
+    return expected > safe_until - serve_buffer
