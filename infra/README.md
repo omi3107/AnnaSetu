@@ -26,11 +26,11 @@ npx cdk synth --quiet
 
 Deploying creates AWS resources and can cost money. Do not run these without the user's explicit approval.
 
-1. Set an AWS Budget alarm on the account (architecture.md §8).
+1. Budget alarm is the `Cost` stack (D110): pass your email at deploy (step 5).
 2. Sign in: `aws sso login` (or a profile) for the target account; region `ap-south-1`.
 3. Once per account/region: `npx cdk bootstrap aws://<account-id>/ap-south-1`
 4. Review the change: `npx cdk diff -c stage=dev`
-5. Deploy: `npx cdk deploy --all -c stage=dev`
+5. Deploy: `npx cdk deploy --all -c stage=dev -c budgetEmail=<your email> -c budgetUsd=50` (keep the email out of git)
 6. Check: `curl <RestUrl>health` → `{"status":"ok","stage":"dev"}`. WebSocket URL is the `WebSocketUrl` output (set it as `VITE_WS_URL`).
 
 Until `AuthStack` (Cognito) exists, pass the user pool with `-c userPoolId=<id> -c userPoolClientId=<id>`; without them the WebSocket authorizer denies every connection (fails closed) and the PWA falls back to polling.
