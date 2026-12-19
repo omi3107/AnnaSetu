@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { useAuth } from './AuthContext';
 import { CognitoError, type PendingSignIn } from './cognito';
@@ -36,6 +36,7 @@ export function SignInPage() {
   const { t } = useTranslation();
   const { cognito, completeSignIn } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -103,7 +104,10 @@ export function SignInPage() {
     }
     const me = await completeSignIn(tokens);
     const hasRole = me?.roles.some((r) => r.status !== 'INVITED') ?? false;
-    navigate(hasRole ? '/' : '/welcome', { replace: true });
+    // Back to where the person was going (e.g. a notification deep link), if it was in-app.
+    const from = (location.state as { from?: string } | null)?.from;
+    const back = from?.startsWith('/') && !from.startsWith('//') ? from : '/';
+    navigate(hasRole ? back : '/welcome', { replace: true });
   }
 
   const locked = wrongTries >= MAX_CODE_TRIES;

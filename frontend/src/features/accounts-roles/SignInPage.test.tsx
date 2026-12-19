@@ -63,6 +63,15 @@ it('a user with a role lands on home', async () => {
   await waitFor(() => expect(landedOn(router)).toBe('/'));
 });
 
+it('returns to a notification deep link after sign-in', async () => {
+  const user = userEvent.setup();
+  const { router } = renderRoute('/offers?role=DONOR:d1', signedOut());
+  await enterEmail(user, 'rajesh@x.in');
+  await user.type(await screen.findByLabelText('6-digit code'), '123456');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(landedOn(router)).toBe('/offers?role=DONOR:d1'));
+});
+
 it('3 wrong codes → error and resend; no session (criterion 2)', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
