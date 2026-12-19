@@ -13,7 +13,8 @@
     "impact": "असर",
     "notifications": "सूचनाएँ",
     "account": "खाता",
-    "org": "संगठन"
+    "org": "संगठन",
+    "myImpact": "मेरा असर"
   },
   "language": {
     "label": "भाषा",
@@ -887,6 +888,27 @@
         "DELIVERED": "पहुँचाया गया",
         "SERVED": "परोसा गया"
       }
+    },
+    "me": {
+      "title": "मेरा असर",
+      "empty": "आपका पहला भोजन यहाँ दिखेगा।",
+      "listings": "आपकी सूचियाँ",
+      "listingLabel": "सूची {{ref}}",
+      "outcome": "पहुँचा {{delivered}} · परोसा {{served}} · दर्ज नहीं {{notRecorded}} · फेंका {{discarded}}",
+      "reasons": "कारण: {{reasons}}",
+      "sites": "आश्रय और भोजन के हिसाब से",
+      "site": "आश्रय",
+      "headcountVsReceived": "मिली प्लेटें / गिनती",
+      "trend": "गिनती बनाम मिली प्लेटें",
+      "trendRow": "{{headcount}} लोगों के लिए {{received}} प्लेटें",
+      "fairness": "इलाकों में बराबरी",
+      "fairnessMeans": "हर इलाके में गिनती के मुकाबले प्लेटें, ताकि छूटे इलाके दिखें।",
+      "publicLink": "सार्वजनिक डैशबोर्ड खोलें"
+    },
+    "summary": {
+      "title": "इस हफ़्ते का असर",
+      "line": "{{meals}} भोजन परोसे · लगभग {{kg}} किलो खाना (अनुमान)",
+      "more": "मेरा असर देखें"
     }
   }
 }

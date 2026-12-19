@@ -13,7 +13,8 @@
     "impact": "Impact",
     "notifications": "Alerts",
     "account": "Account",
-    "org": "Organization"
+    "org": "Organization",
+    "myImpact": "My impact"
   },
   "language": {
     "label": "Language",
@@ -887,6 +888,27 @@
         "DELIVERED": "Delivered",
         "SERVED": "Served"
       }
+    },
+    "me": {
+      "title": "My impact",
+      "empty": "Your first meal will show here.",
+      "listings": "Your listings",
+      "listingLabel": "Listing {{ref}}",
+      "outcome": "Delivered {{delivered}} · served {{served}} · not recorded {{notRecorded}} · discarded {{discarded}}",
+      "reasons": "Reasons: {{reasons}}",
+      "sites": "Meals by site and meal",
+      "site": "Site",
+      "headcountVsReceived": "Plates received / headcount",
+      "trend": "Headcount vs plates received",
+      "trendRow": "{{received}} plates for {{headcount}} people",
+      "fairness": "Fairness by area",
+      "fairnessMeans": "Plates per headcount in each area, to spot areas left out.",
+      "publicLink": "Open the public dashboard"
+    },
+    "summary": {
+      "title": "Impact this week",
+      "line": "{{meals}} meals served · about {{kg}} kg of food (estimate)",
+      "more": "See my impact"
     }
   }
 }
