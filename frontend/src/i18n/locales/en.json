@@ -860,6 +860,14 @@
       "cell": "{{date}}: {{n}} meals"
     },
     "plates": "{{n}} plates",
-    "viewLoading": "Loading this view"
+    "viewLoading": "Loading this view",
+    "map": {
+      "title": "Live city map",
+      "means": "Taller, darker towers mean more meals served near that area. Shelters are never shown exactly.",
+      "empty": "Hotspots appear after the first delivery.",
+      "label": "Map of meals served by area",
+      "listLabel": "Meals served by area",
+      "areaTotal": "{{area}}: {{n}} meals"
+    }
   }
 }
