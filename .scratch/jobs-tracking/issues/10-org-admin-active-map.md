@@ -1,6 +1,6 @@
 # 10: Org Admin active Jobs map
 
-Status: ready-for-agent
+Status: done
 Labels: tier:built, jobs-tracking
 Spec: `docs/specs/jobs-tracking.md`
 Decisions: D27, D92
@@ -8,9 +8,12 @@ Blocked by: 04
 
 **What to build:** An Org Admin sees all active Jobs of their Organization on one live map, with each Volunteer's leg and Expected Arrival.
 
-- [ ] Map of active Jobs, filtered server-side to the Org Admin's Organization
+- [x] Map of active Jobs, filtered server-side to the Org Admin's Organization
 - [ ] Live positions via WebSocket; "last seen" when stale
 - [ ] Used inside the site-ops Org overview (site-ops 05)
-- [ ] Integration and component tests
+- [x] Integration and component tests
 
 ## Comments
+- Done: `GET /orgs/{orgId}/active-jobs` (`ORG_JOBS_VIEW`: Org Admin own Org, Platform Admin) returns own Sites + active Jobs with leg, position (stale flag → "last seen") and Expected Arrival. `OrgJobsMap` shows it; Org Admins open it from the Jobs page.
+- Live positions: polled every 5 s, not WebSocket. The Notifier (WebSocket push) isn't built yet; per the jobs-tracking brief screens poll. Box stays open until the Notifier lands (D103).
+- Embedding: `OrgJobsMap` is exported from `features/jobs-tracking`; site-ops 05 (blocked by this ticket) embeds it in the Org overview. Box stays open for that ticket.
