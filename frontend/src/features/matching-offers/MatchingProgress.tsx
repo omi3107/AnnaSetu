@@ -1,37 +1,27 @@
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { realtime, type RealtimeClient, useLiveResource } from '../../lib/realtime';
 import { RemainderSheet } from './RemainderSheet';
-import { type ListingProgress, ProgressApiContext, type ShareProgress } from './progressApi';
+import { ProgressApiContext } from './progressApi';
 import './offers.css';
 
-const POLL_MS = 5_000; // WebSocket fallback (D64)
 const OPEN_STATES = ['OPEN', 'PARTLY_MATCHED', 'MATCHED'];
 const PLACED = ['ACCEPTED', 'COMPLETED'];
 
 /** Donor: each Share's progress, the no-Site-left choice, withdraw and lower Plates (D75, D87). */
-export function MatchingProgress({ listingId }: { listingId: string }) {
+export function MatchingProgress({ listingId, client = realtime }: { listingId: string; client?: RealtimeClient }) {
   const { t } = useTranslation();
   const progressApi = useContext(ProgressApiContext);
-  const [data, setData] = useState<{ listing: ListingProgress; shares: ShareProgress[] } | null>(null);
-  const [failed, setFailed] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
   const [reducing, setReducing] = useState(false);
   const [newPlates, setNewPlates] = useState(0);
 
-  const refresh = useCallback(async () => {
-    try {
-      setData(await progressApi.get(listingId));
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, [progressApi, listingId]);
-
-  useEffect(() => {
-    void refresh();
-    const id = setInterval(() => void refresh(), POLL_MS);
-    return () => clearInterval(id);
-  }, [refresh]);
+  // Live while the socket is open (`listing.changed`), else polled every 5 s (D64).
+  const load = useCallback(() => progressApi.get(listingId), [progressApi, listingId]);
+  const live = useLiveResource({ listingId }, load, { client });
+  const data = live.data ?? null;
+  const failed = live.error !== undefined;
+  const refresh = live.refresh;
 
   async function act(fn: () => Promise<void>) {
     setActionFailed(false);

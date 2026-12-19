@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { changeLanguage } from '../../i18n';
 import { ConflictError } from '../../lib/api';
+import type { RealtimeClient, ServerEvent } from '../../lib/realtime';
 import { fakeAuth } from '../../test/fakeAuth';
 import { AuthContext } from '../accounts-roles';
 import { OfferInboxPage } from './OfferInboxPage';
@@ -155,4 +156,31 @@ it('rejects with a Reason and the food moves on', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Reject with this Reason' }));
   expect(api.reject).toHaveBeenCalledWith('s1', 'TOO_LITTLE_TIME');
   expect(await screen.findByText('Rejected. The food goes to another Site.')).toBeInTheDocument();
+});
+
+it('refetches when a notification is pushed, without polling while live', async () => {
+  const listeners = new Set<(e: ServerEvent) => void>();
+  const client = {
+    subscribe: (_s: unknown, l: (e: ServerEvent) => void) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    onStatus: () => () => {},
+    getStatus: () => 'open',
+  } as unknown as RealtimeClient;
+  const api = fakeApi([]);
+  render(
+    <AuthContext.Provider value={fakeAuth({ activeRole: { role: 'SITE_INCHARGE', scopeId: 'S1' } })}>
+      <OffersApiContext.Provider value={api}>
+        <OfferInboxPage client={client} />
+      </OffersApiContext.Provider>
+    </AuthContext.Provider>,
+  );
+  await screen.findByText(/no offers/i);
+  await act(async () => vi.advanceTimersByTime(15_000));
+  expect(api.list).toHaveBeenCalledTimes(1);
+  vi.mocked(api.list).mockResolvedValue([offer()]);
+  await act(async () => listeners.forEach((l) => l({ type: 'notification.new', at: '', data: {} } as ServerEvent)));
+  expect(await screen.findByText(/150/)).toBeInTheDocument();
+  expect(api.list).toHaveBeenCalledTimes(2);
 });

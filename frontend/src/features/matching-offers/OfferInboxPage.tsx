@@ -1,5 +1,6 @@
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { realtime, type RealtimeClient, useLiveResource } from '../../lib/realtime';
 import { useAuth } from '../accounts-roles';
 import { DecisionSheet, SpoilageClock, VerdictCard, type DecisionBody } from '../food-safety';
 import { formatTime } from '../food-safety/format';
@@ -8,37 +9,24 @@ import { type Offer, OffersApiContext } from './offersApi';
 import './offers.css';
 import { PushPrompt } from '../notifications/PushPrompt';
 
-const POLL_MS = 5_000; // WebSocket fallback (D64)
-
-type Load = 'loading' | 'ready' | 'error';
 type Outcome = { kind: 'accepted' | 'rejected' | 'gone'; plates?: number } | null;
 
 /** Site In-charge: pending Offers, detail and Decision (spec: docs/specs/matching-offers.md). */
-export function OfferInboxPage() {
+export function OfferInboxPage({ client = realtime }: { client?: RealtimeClient }) {
   const { t } = useTranslation();
   const { activeRole } = useAuth();
   const offersApi = useContext(OffersApiContext);
   const siteId = activeRole?.role === 'SITE_INCHARGE' ? activeRole.scopeId : null;
-  const [load, setLoad] = useState<Load>('loading');
-  const [offers, setOffers] = useState<Offer[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome>(null);
 
-  const refresh = useCallback(async () => {
-    if (!siteId) return;
-    try {
-      setOffers(await offersApi.list(siteId));
-      setLoad('ready');
-    } catch {
-      setLoad((prev) => (prev === 'ready' ? prev : 'error'));
-    }
-  }, [offersApi, siteId]);
-
-  useEffect(() => {
-    void refresh();
-    const id = setInterval(() => void refresh(), POLL_MS);
-    return () => clearInterval(id);
-  }, [refresh]);
+  // A new Offer arrives as a notification on the user's inbox socket: refetch then;
+  // polled every 5 s while the socket is down (D64).
+  const loadOffers = useCallback(() => offersApi.list(siteId ?? ''), [offersApi, siteId]);
+  const live = useLiveResource<Offer[]>(siteId ? { inbox: true } : null, loadOffers, { client });
+  const offers = live.data ?? [];
+  const load = live.data !== undefined ? 'ready' : live.error !== undefined ? 'error' : 'loading';
+  const refresh = live.refresh;
 
   if (!siteId) {
     return (
