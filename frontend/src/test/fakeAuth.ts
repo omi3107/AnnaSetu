@@ -39,6 +39,7 @@ export function fakeAuth(overrides: Partial<AuthValue> = {}): AuthValue {
     completeSignIn: vi.fn(async () => me),
     reloadMe: vi.fn(async () => me),
     updateMe: vi.fn(async (patch) => ({ ...(me as Me), ...patch }) as Me),
+    setNotificationPrefs: vi.fn(async (notificationPrefs) => ({ ...(me as Me), notificationPrefs }) as Me),
     switchRole: vi.fn(),
     signOut: vi.fn(async () => undefined),
     ...overrides,

@@ -17,6 +17,7 @@ export interface AuthValue {
   completeSignIn(tokens: Tokens): Promise<Me | null>;
   reloadMe(): Promise<Me | null>;
   updateMe(patch: MePatch): Promise<Me>;
+  setNotificationPrefs(prefs: Me['notificationPrefs']): Promise<Me>;
   switchRole(role: ActiveRole): void;
   signOut(): Promise<void>;
 }
@@ -105,6 +106,11 @@ export function AuthProvider({ cognito, store, api, children }: ProviderProps) {
         const updated = await api.patch<Me>('/me', patch);
         setMe(updated);
         if (patch.preferredLanguage) await changeLanguage(updated.preferredLanguage);
+        return updated;
+      },
+      async setNotificationPrefs(prefs) {
+        const updated = await api.put<Me>('/me/notification-prefs', prefs);
+        setMe(updated);
         return updated;
       },
       switchRole(role) {
