@@ -23,6 +23,84 @@
     "title": "Welcome to AnnaSetu",
     "body": "List leftover food, offer it to Sites, and deliver it before it spoils."
   },
+  "landing": {
+    "hero": {
+      "badge": "Winter Food Rescue · Delhi NCR",
+      "headline": "Bridge surplus wedding and festive food to verified Sites — before it spoils.",
+      "description": "AnnaSetu helps caterers and venues list surplus food in seconds by voice and photo, runs FSSAI-aligned safety checks, matches nearby night shelters and kitchens, and guides Volunteers to confirmed Delivery.",
+      "ctaDonate": "Donate Food",
+      "ctaVolunteer": "Join as Volunteer",
+      "ctaImpact": "Explore Impact",
+      "ctaGetStarted": "Get Started",
+      "mascotLabel": "AnnaSetu winter mascot and food safety approach",
+      "cardTitle": "Safety rules notify, humans decide",
+      "cardBody": "Every Listing receives a Safe, Caution, or Unsafe Verdict with a Spoilage Clock and explicit Decision trail."
+    },
+    "howItWorks": {
+      "eyebrow": "How AnnaSetu Works",
+      "title": "From surplus kitchen to confirmed Meals Served",
+      "subtitle": "Built for noisy late-night kitchens, cold winter roads, and shared shelter phones.",
+      "step1Title": "Donor lists surplus food",
+      "step1Body": "Record a quick voice note in Hindi, English, or Hinglish with a food photo. AI extracts Dishes, Plates, and Holding State for Donor review.",
+      "step2Title": "Food safety is assessed",
+      "step2Body": "Versioned FSSAI-backed Safety Rules return a Verdict, plain-language Reasons, and Safe-until time. Nothing is silently blocked; authorized people decide.",
+      "step3Title": "Smart Site matching",
+      "step3Body": "Verified Sites are scored by Meal Service Need, time margin, travel time, and fairness. Big Listings split into balanced Shares with clear Match Reasons.",
+      "step4Title": "Volunteers collect and deliver",
+      "step4Body": "Organization Volunteers Claim Plates, complete the Pickup Checklist, share Live Tracking on active Jobs, and confirm Delivery at the Site."
+    },
+    "impact": {
+      "eyebrow": "Transparent Metrics",
+      "title": "Honest rescue numbers — only confirmed Deliveries count",
+      "subtitle": "Previewing winter season totals from our seeded Delhi NCR demo dataset.",
+      "demoBadge": "Sample / Demo Data",
+      "exploreLink": "Explore Impact Dashboard",
+      "mealsServedLabel": "Meals Served (Demo)",
+      "mealsServedHint": "Counted only after Site In-charge confirms Delivery",
+      "estimatedKgLabel": "Estimated kg delivered (Demo)",
+      "estimatedKgHint": "Estimate from stated weight or 400 g per Plate",
+      "safeTimeLabel": "Served within safe time (Demo)",
+      "safeTimeHint": "Delivered before the Listing's Safe-until time"
+    },
+    "roles": {
+      "eyebrow": "Built for Every Role",
+      "title": "One food bridge across four coordinated teams",
+      "subtitle": "Role-based visibility keeps Sensitive Site addresses protected and actions fast.",
+      "donorTitle": "Donors",
+      "donorBody": "Caterers, venues, function organizers, religious places, and hotels list surplus food fast with Speak-to-List and watch matching live.",
+      "donorCta": "List surplus food",
+      "siteTitle": "Site In-charges",
+      "siteBody": "Update Meal Service Headcount in seconds, review Offers with Verdict and Spoilage Clock, and confirm Delivery on arrival.",
+      "siteCta": "View Site Offers",
+      "volunteerTitle": "Volunteers",
+      "volunteerBody": "Toggle Availability, Claim Plates matching your scooter or car capacity, complete the Pickup Checklist, and deliver safely.",
+      "volunteerCta": "See open Jobs",
+      "orgAdminTitle": "Organization Admins",
+      "orgAdminBody": "Monitor your Organization's Sites, Volunteer Availability, active Jobs on the map, and escalations in one workspace.",
+      "orgAdminCta": "Open Site & Org view"
+    },
+    "testimonials": {
+      "eyebrow": "Community Stories",
+      "title": "Designed around real winter rescue workflows",
+      "sampleBadge": "Sample Stories",
+      "item1Role": "Sample · Caterer (Donor)",
+      "item1Quote": "At 11 pm after a wedding reception, speaking in Hinglish and snapping one photo takes under a minute instead of letting good food go to waste.",
+      "item1Author": "Rajesh S., East Delhi (Sample Persona)",
+      "item2Role": "Sample · Site In-charge",
+      "item2Quote": "Seeing the Verdict, Dish list, and Safe-until clock on one Offer card lets us accept exact Plates for tonight's Dinner service.",
+      "item2Author": "Sunita D., Shahdara Night Shelter (Sample Persona)",
+      "item3Role": "Sample · Volunteer",
+      "item3Quote": "Claiming 40 Plates for my scooter and following the Pickup Checklist makes every late-night pickup clear and accountable.",
+      "item3Author": "Arjun V., Delhi Food Rescue Network (Sample Persona)"
+    },
+    "footer": {
+      "ariaLabel": "Footer navigation and project information",
+      "projectSummary": "AnnaSetu — Surplus-food rescue PWA built for WeMakeDevs × AWS Winter Hacks.",
+      "dataAttribution": "Demo Sites reference public Delhi Urban Shelter Improvement Board (DUSIB) night shelter occupancy reports with area-level coordinates.",
+      "platformHeading": "Platform",
+      "resourcesHeading": "Transparency & Access"
+    }
+  },
   "pages": {
     "speakToList": { "title": "List food" },
     "offers": { "title": "Offers" },
@@ -32,6 +110,25 @@
     "notifications": { "title": "Alerts" },
     "account": { "title": "Account and roles" },
     "placeholder": "This screen is coming soon."
+  },
+  "common": {
+    "retry": "Retry",
+    "genericError": "Something went wrong. Please try again.",
+    "offlineNotice": "You are offline. Showing last known data; Decisions require a connection.",
+    "demoMockMode": "Demo Mock Mode"
+  },
+  "safety": {
+    "verdicts": {
+      "SAFE": "Safe",
+      "CAUTION": "Caution",
+      "UNSAFE": "Unsafe",
+      "EXPIRED": "Expired"
+    },
+    "clock": {
+      "timeLeft": "{{duration}} left",
+      "expiredAgo": "Expired {{duration}} ago",
+      "stopped": "Delivered"
+    }
   },
   "notFound": {
     "title": "Page not found",

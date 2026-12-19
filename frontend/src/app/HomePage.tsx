@@ -1,11 +1,5 @@
-import { useTranslation } from 'react-i18next';
+import { LandingPage } from '../features/landing';
 
 export function HomePage() {
-  const { t } = useTranslation();
-  return (
-    <section>
-      <h1>{t('home.title')}</h1>
-      <p>{t('home.body')}</p>
-    </section>
-  );
+  return <LandingPage />;
 }

@@ -1,0 +1,218 @@
+
+.donor-registration {
+  width: min(920px, calc(100% - 32px));
+  margin: 32px auto 64px;
+  color: #1e2723;
+}
+
+.donor-registration__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.donor-registration__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: #3e7b5b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.donor-registration__step,
+.donor-registration__eyebrow {
+  color: #3e7b5b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.donor-registration__card {
+  padding: clamp(20px, 4vw, 40px);
+}
+
+.donor-registration__heading {
+  margin-bottom: 30px;
+}
+
+.donor-registration__heading h1 {
+  margin: 9px 0;
+  font-size: clamp(28px, 4vw, 38px);
+  letter-spacing: -1.2px;
+}
+
+.donor-registration__heading p {
+  max-width: 620px;
+  color: #68736c;
+  line-height: 1.65;
+}
+
+.donor-registration__form {
+  display: grid;
+  gap: 28px;
+}
+
+.donor-registration__section {
+  display: grid;
+  gap: 17px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid #e9e5dc;
+}
+
+.donor-registration__section h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.donor-registration__field {
+  display: grid;
+  gap: 8px;
+  color: #35433a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.donor-registration__field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #d9ded7;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e2723;
+  font: inherit;
+}
+
+.donor-registration__conditional {
+  display: grid;
+  gap: 15px;
+  padding: 18px;
+  border: 1px solid #e7ddc9;
+  border-radius: 13px;
+  background: #fbf8f0;
+}
+
+.donor-registration__conditional > p {
+  margin: 0;
+  color: #78551d;
+  font-size: 13px;
+}
+
+.donor-registration__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.donor-registration__location {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #dce8dc;
+  border-radius: 13px;
+  background: #f5f9f3;
+}
+
+.donor-registration__location > div {
+  display: grid;
+  gap: 6px;
+}
+
+.donor-registration__location strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+
+.donor-registration__location span {
+  color: #68736c;
+  font-size: 12px;
+}
+
+.donor-registration__terms {
+  padding: 18px;
+  border-radius: 12px;
+  background: #f7f5ef;
+  color: #47534b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.donor-registration__terms strong {
+  color: #1e2723;
+}
+
+.donor-registration__terms p {
+  margin: 10px 0;
+}
+
+.donor-registration__terms small {
+  color: #7a847d;
+}
+
+.donor-registration__terms-error {
+  color: #b42318;
+  font-size: 13px;
+}
+
+.donor-registration__checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  color: #35433a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.donor-registration__checkbox input {
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  accent-color: #3e7b5b;
+}
+
+.donor-registration__submit {
+  display: grid;
+  justify-items: start;
+  gap: 15px;
+}
+
+.donor-registration__submit p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #68736c;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .donor-registration {
+    margin-top: 18px;
+  }
+
+  .donor-registration__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .donor-registration__location {
+    align-items: flex-start;
+  }
+
+  .donor-registration__location button {
+    width: 100%;
+  }
+
+  .donor-registration__submit button {
+    width: 100%;
+  }
+}

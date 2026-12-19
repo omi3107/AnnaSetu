@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { changeLanguage } from '../i18n';
 import { renderRoute, setViewportDesktop } from '../test/renderRoute';
@@ -12,7 +12,12 @@ describe('app routing and shells', () => {
   it('uses the mobile shell on narrow screens', () => {
     const { container } = renderRoute('/');
     expect(container.querySelector('[data-shell="mobile"]')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Welcome to AnnaSetu' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /Bridge surplus wedding and festive food to verified Sites/i,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('uses the desktop shell on wide screens', () => {
@@ -28,7 +33,7 @@ describe('app routing and shells', () => {
     ['/site', 'My Site'],
     ['/impact', 'Impact'],
     ['/notifications', 'Alerts'],
-    ['/account', 'Account and roles'],
+    ['/account', /Good food deserves\s*a second chance\./i],
   ])('routes %s to its feature screen', (path, title) => {
     renderRoute(path);
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
@@ -42,7 +47,8 @@ describe('app routing and shells', () => {
   it('navigates with the nav bar and switches every label to Hindi', async () => {
     const user = userEvent.setup();
     const { router } = renderRoute('/');
-    await user.click(screen.getByRole('link', { name: 'Jobs' }));
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    await user.click(within(nav).getByRole('link', { name: 'Jobs' }));
     expect(router.state.location.pathname).toBe('/jobs');
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'hi');

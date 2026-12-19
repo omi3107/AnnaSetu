@@ -1,0 +1,282 @@
+
+.account-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 480px);
+  gap: clamp(24px, 6vw, 80px);
+  align-items: center;
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 64px) 20px;
+}
+
+.account-auth__intro {
+  padding: 24px 0;
+}
+
+.account-auth__eyebrow {
+  display: inline-block;
+  color: var(--as-color-secondary);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  margin-bottom: 16px;
+}
+
+.account-auth__intro h1 {
+  color: var(--as-color-primary);
+  font-size: clamp(2.5rem, 5vw, 4.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+  margin: 0 0 22px;
+}
+
+.account-auth__intro > p {
+  max-width: 480px;
+  color: var(--as-color-on-surface-muted);
+  font-size: 1.08rem;
+  line-height: 1.8;
+}
+
+.account-auth__promise {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 40px;
+}
+
+.account-auth__promise-icon,
+.account-auth__icon,
+.account-auth__role-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  color: var(--as-color-primary);
+  background: var(--as-color-primary-container);
+}
+
+.account-auth__promise strong,
+.account-auth__promise span {
+  display: block;
+}
+
+.account-auth__promise strong {
+  color: var(--as-color-on-surface);
+  margin-bottom: 4px;
+}
+
+.account-auth__promise div > span {
+  color: var(--as-color-on-surface-muted);
+  font-size: 0.82rem;
+}
+
+.account-auth__panel {
+  width: 100%;
+}
+
+.account-auth__card {
+  padding: clamp(22px, 4vw, 34px);
+  border-radius: 24px;
+  box-shadow: var(--as-shadow-lg);
+}
+
+.account-auth__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.account-auth__top h2 {
+  margin: 0 0 8px;
+  color: var(--as-color-on-surface);
+  font-size: 1.8rem;
+  letter-spacing: -0.04em;
+}
+
+.account-auth__top p {
+  margin: 0;
+  color: var(--as-color-on-surface-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.account-auth__icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--as-color-accent-container);
+  color: var(--as-color-on-accent-container);
+}
+
+.account-auth__demo {
+  margin-bottom: 18px;
+}
+
+.account-auth__card form > .as-btn {
+  width: 100%;
+}
+
+.account-auth__secure {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  color: var(--as-color-on-surface-muted);
+  font-size: 0.78rem;
+  margin: 18px 0 0;
+}
+
+.account-auth__sent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px;
+  margin-bottom: 20px;
+  border-radius: 10px;
+  background: var(--as-color-secondary-container);
+  color: var(--as-color-on-secondary-container);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.account-auth__otp-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.account-auth__otp-actions button {
+  border: 0;
+  background: transparent;
+  color: var(--as-color-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.account-auth__otp-actions button:disabled {
+  color: var(--as-color-on-surface-muted);
+  cursor: not-allowed;
+}
+
+.account-auth__hint {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--as-color-accent-container);
+  color: var(--as-color-on-accent-container);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.account-auth__roles {
+  display: grid;
+  gap: 12px;
+}
+
+.account-auth__role {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--as-color-outline);
+  border-radius: 14px;
+  background: var(--as-color-surface-elevated);
+  color: var(--as-color-on-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.account-auth__role:hover {
+  border-color: var(--as-color-secondary);
+  transform: translateY(-1px);
+}
+
+.account-auth__role-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+
+.account-auth__role > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+}
+
+.account-auth__role small {
+  color: var(--as-color-on-surface-muted);
+  line-height: 1.4;
+}
+
+.account-auth__no-role {
+  text-align: center;
+  padding: 16px 0;
+}
+
+.account-auth__no-role .account-auth__role-icon {
+  margin: 0 auto 14px;
+}
+
+.account-auth__no-role h3 {
+  color: var(--as-color-primary);
+}
+
+.account-auth__no-role p {
+  color: var(--as-color-on-surface-muted);
+  line-height: 1.7;
+  font-size: 0.9rem;
+}
+
+.account-auth__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  border-top: 1px solid var(--as-color-outline);
+  padding-top: 20px;
+  margin-top: 26px;
+  color: var(--as-color-on-surface-muted);
+  font-size: 0.8rem;
+}
+
+.account-auth__footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--as-color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .account-auth {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 24px 14px 40px;
+  }
+
+  .account-auth__intro {
+    padding: 8px 4px;
+  }
+
+  .account-auth__intro h1 {
+    font-size: clamp(2.2rem, 10vw, 3.2rem);
+  }
+
+  .account-auth__promise {
+    margin-top: 22px;
+  }
+
+  .account-auth__card {
+    padding: 22px 18px;
+  }
+}

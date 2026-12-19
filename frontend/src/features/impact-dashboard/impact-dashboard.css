@@ -1,0 +1,208 @@
+
+.impact-page {
+  max-width: 1150px;
+  margin: auto;
+  padding: 30px 24px 48px;
+  color: #1e2723;
+}
+
+.impact-hero {
+  padding: 55px 35px;
+  text-align: center;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #e6f1e6, #fff4e5);
+}
+
+.impact-eyebrow {
+  color: #3e7b5b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.impact-hero h1 {
+  max-width: 700px;
+  margin: 15px auto;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.12;
+  color: #1b4332;
+}
+
+.impact-hero p {
+  max-width: 590px;
+  margin: 0 auto 20px;
+  color: #59665e;
+  line-height: 1.7;
+}
+
+.impact-demo-badge {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: #fff;
+  color: #24643b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.impact-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin: 25px 0;
+}
+
+.impact-stat {
+  padding: 25px 20px;
+  border: 1px solid #e7e1d7;
+  border-radius: 18px;
+  background: #fffdf9;
+  text-align: center;
+}
+
+.impact-icon {
+  font-size: 30px;
+}
+
+.impact-stat strong {
+  display: block;
+  margin: 14px 0 8px;
+  color: #1b4332;
+  font-size: clamp(25px, 4vw, 36px);
+}
+
+.impact-stat h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.impact-stat p {
+  color: #69756e;
+  font-size: 13px;
+}
+
+.impact-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  padding: 30px;
+  border-radius: 20px;
+  background: #1b4332;
+  color: white;
+}
+
+.impact-message > div:first-child {
+  max-width: 650px;
+}
+
+.impact-message .impact-eyebrow {
+  color: #b8dfbd;
+}
+
+.impact-message h2 {
+  font-size: clamp(24px, 4vw, 34px);
+}
+
+.impact-message p {
+  color: #e0ebe2;
+  line-height: 1.7;
+}
+
+.impact-illustration {
+  font-size: 90px;
+}
+
+.impact-steps {
+  margin-top: 42px;
+}
+
+.impact-steps > h2 {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.impact-step-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+
+.impact-step-grid article {
+  padding: 20px;
+  border: 1px solid #e7e1d7;
+  border-radius: 15px;
+  background: #fffdf9;
+}
+
+.impact-step-grid article > span {
+  color: #3e7b5b;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.impact-step-grid h3 {
+  font-size: 16px;
+}
+
+.impact-step-grid p {
+  color: #69756e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.impact-footer {
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid #e7e1d7;
+  text-align: center;
+}
+
+.impact-footer > strong {
+  color: #1b4332;
+  font-size: 20px;
+}
+
+.impact-footer p {
+  color: #69756e;
+  font-size: 13px;
+}
+
+.impact-refresh {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #1b4332;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .impact-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .impact-step-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .impact-message {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 430px) {
+  .impact-page {
+    padding: 18px 14px 35px;
+  }
+
+  .impact-hero {
+    padding: 35px 18px;
+  }
+
+  .impact-step-grid {
+    grid-template-columns: 1fr;
+  }
+}

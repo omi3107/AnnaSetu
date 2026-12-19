@@ -23,26 +23,55 @@ body {
 
 h1,
 h2,
-h3 {
-  margin: 0 0 var(--as-space-md);
+h3,
+h4 {
+  margin: 0 0 var(--as-space-sm);
   line-height: 1.25;
+  color: var(--as-color-on-surface);
 }
 
 h1 {
   font-size: var(--as-font-size-xl);
+  font-weight: var(--as-font-weight-bold);
 }
 
 h2 {
   font-size: var(--as-font-size-lg);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+p {
+  margin: 0 0 var(--as-space-sm);
+}
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
 }
 
 button,
 select {
-  font: inherit;
   min-height: var(--as-size-touch-target);
+}
+
+a {
+  color: var(--as-color-primary);
 }
 
 :focus-visible {
   outline: 3px solid var(--as-color-primary);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

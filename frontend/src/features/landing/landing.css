@@ -1,0 +1,253 @@
+/* Landing page styles. Winter theme is strictly isolated to `.landing-hero` per D57. */
+
+.landing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-xxl);
+  max-width: var(--as-size-max-content);
+  margin: 0 auto;
+}
+
+/* D57 Winter Hero Section */
+.landing-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--as-radius-xl);
+  background: linear-gradient(
+    180deg,
+    var(--as-color-winter-sky-top) 0%,
+    var(--as-color-winter-sky-mid) 62%,
+    #2d6a94 100%
+  );
+  color: var(--as-color-winter-snow);
+  padding: var(--as-space-xl) var(--as-space-lg) 72px;
+  box-shadow: var(--as-shadow-lg);
+}
+
+.landing-hero__snow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: 1;
+}
+
+.landing-hero__content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: var(--as-space-xl);
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .landing-hero {
+    padding: var(--as-space-xxl) var(--as-space-xxl) 88px;
+  }
+
+  .landing-hero__content {
+    grid-template-columns: 1.35fr 0.9fr;
+  }
+}
+
+.landing-hero__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--as-radius-full);
+  background: rgba(248, 252, 255, 0.16);
+  border: 1px solid rgba(248, 252, 255, 0.35);
+  color: var(--as-color-winter-snow);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-semibold);
+  margin-bottom: var(--as-space-md);
+}
+
+.landing-hero__title {
+  color: var(--as-color-winter-snow);
+  font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+  line-height: 1.15;
+  margin-bottom: var(--as-space-md);
+  text-shadow: 0 -2px 0 rgba(248, 252, 255, 0.25), 0 3px 12px rgba(10, 26, 44, 0.45);
+}
+
+.landing-hero__subtitle {
+  color: var(--as-color-winter-sky-bottom);
+  font-size: var(--as-font-size-md);
+  max-width: 58ch;
+  margin-bottom: var(--as-space-lg);
+}
+
+.landing-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--as-space-sm);
+}
+
+.landing-hero__cta-primary {
+  background: var(--as-color-accent);
+  color: var(--as-color-on-surface);
+  border-color: transparent;
+}
+
+.landing-hero__cta-primary:hover:not(:disabled) {
+  background: #f59e0b;
+}
+
+.landing-hero__cta-ghost {
+  background: rgba(248, 252, 255, 0.14);
+  color: var(--as-color-winter-snow);
+  border-color: rgba(248, 252, 255, 0.45);
+}
+
+.landing-hero__cta-ghost:hover:not(:disabled) {
+  background: rgba(248, 252, 255, 0.24);
+}
+
+/* Snow-capped hero showcase card */
+.landing-hero__card {
+  position: relative;
+  background: var(--as-color-winter-frost);
+  color: var(--as-color-on-surface);
+  border-radius: var(--as-radius-lg);
+  padding: var(--as-space-lg);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-top: 8px solid var(--as-color-winter-snow);
+  box-shadow: var(--as-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--as-space-sm);
+}
+
+.landing-hero__mascot {
+  width: 112px;
+  height: 112px;
+}
+
+.landing-hero__card-note {
+  font-size: var(--as-font-size-xs);
+  color: var(--as-color-on-surface-muted);
+  margin: 0;
+}
+
+/* Pixel snow drifts along bottom edge of hero (D57) */
+.landing-hero__drifts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 44px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Clean warm-ivory inner landing sections */
+.landing-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-md);
+}
+
+.landing-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--as-space-sm);
+}
+
+.landing-section__eyebrow {
+  display: block;
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--as-color-secondary);
+  margin-bottom: var(--as-space-xs);
+}
+
+.landing-section__lead {
+  color: var(--as-color-on-surface-muted);
+  max-width: 64ch;
+  margin: 0;
+}
+
+.landing-steps-grid {
+  display: grid;
+  gap: var(--as-space-md);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.landing-step__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-primary-container);
+  color: var(--as-color-primary);
+  margin-bottom: var(--as-space-sm);
+}
+
+.landing-step__num {
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-bold);
+  color: var(--as-color-accent);
+  margin-bottom: 4px;
+}
+
+.landing-roles-grid {
+  display: grid;
+  gap: var(--as-space-md);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.landing-testimonials {
+  display: grid;
+  gap: var(--as-space-md);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.landing-quote {
+  font-style: italic;
+  color: var(--as-color-on-surface);
+  margin: var(--as-space-sm) 0;
+}
+
+.landing-quote__author {
+  font-size: var(--as-font-size-xs);
+  color: var(--as-color-on-surface-muted);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.landing-footer {
+  border-top: 1px solid var(--as-color-outline);
+  padding: var(--as-space-xl) 0 var(--as-space-md);
+  display: grid;
+  gap: var(--as-space-lg);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  color: var(--as-color-on-surface-muted);
+  font-size: var(--as-font-size-sm);
+}
+
+.landing-footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.landing-footer__links a {
+  text-decoration: none;
+  font-weight: var(--as-font-weight-medium);
+}
+
+.landing-footer__links a:hover {
+  text-decoration: underline;
+}
