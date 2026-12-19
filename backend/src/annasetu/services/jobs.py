@@ -38,14 +38,17 @@ from annasetu.domain.jobs import (
     ClaimError,
     InvalidTransition,
     JobRules,
+    OutcomeError,
     arrival_caution,
     arrival_due,
     claim,
     evaluate_checklist,
     job_transition,
     may_watch,
+    outcome_reminder_times,
     realert_wait,
     share_progress,
+    site_outcome,
     split_duty,
     tracking_leg,
 )
@@ -475,6 +478,11 @@ def job_view(
         "deliveredAt": job.get("deliveredAt"),
         "platesDelivered": job.get("platesDelivered"),
         "endReason": job.get("endReason"),
+        # No outcome never counts as Served (D53).
+        "siteOutcome": job.get("siteOutcome")
+        or (NOT_RECORDED if job["state"] == DELIVERED else None),
+        "platesServed": job.get("platesServed"),
+        "outcomeReason": job.get("outcomeReason"),
         "version": job.get("version"),
     }
     if job.get("volunteerId") == viewer and job["state"] in ACTIVE_JOB_STATES:
@@ -620,6 +628,8 @@ def handle_job_timer(ports: JobsPorts, payload: Mapping[str, Any], *, now: datet
         return alert_round(ports, str(payload["shareId"]), now=now)
     if kind == HANDOVER_REMINDER:
         return handover_reminder(ports, str(payload["jobId"]), now=now)
+    if kind == OUTCOME_REMINDER:
+        return outcome_reminder(ports, str(payload["jobId"]), int(payload.get("n") or 0), now=now)
     log.warning("Unknown job timer", extra={"kind": kind})
     return "IGNORED"
 
@@ -1620,10 +1630,132 @@ def confirm_delivery(
     return job_view(fresh, record, site, viewer=user_id)
 
 
+# --- Site Outcome and reminders (D53, D89; criterion 16) -------------------------------
+
+OUTCOME_REMINDER = "OUTCOME_REMINDER"
+NOT_RECORDED = "NOT_RECORDED"
+
+
+def outcome_timer_name(job_id: str, n: int) -> str:
+    return f"outcome-{job_id}-{n}"
+
+
 def schedule_outcome_reminders(
     ports: JobsPorts, job: Mapping[str, Any], record: ListingRecord, *, now: datetime
 ) -> None:
-    """Filled in by jobs-tracking 09."""
+    """Reminders at Safe-until and 09:00 IST next day; each checks state before sending."""
+    safe_until = datetime.fromisoformat(record.meta["safeUntil"])
+    for n, at in enumerate(outcome_reminder_times(now, safe_until, ports.rules), start=1):
+        payload = {"kind": OUTCOME_REMINDER, "jobId": job["jobId"], "listingId": job["listingId"]}
+        try:
+            ports.timers.schedule(outcome_timer_name(job["jobId"], n), at, {**payload, "n": n})
+        except Exception:
+            log.exception("Outcome reminder not scheduled", extra={"jobId": job["jobId"]})
+
+
+def outcome_reminder(ports: JobsPorts, job_id: str, n: int, *, now: datetime) -> str:
+    job = ports.store.job(job_id)
+    if job is None or job["state"] != DELIVERED or job.get("siteOutcome"):
+        return "SKIPPED"
+    try:
+        ports.uow.commit(
+            changes=[
+                Update(
+                    key=job_key(job["listingId"], job_id),
+                    expected_version=int(job["version"]),
+                    expect={"state": DELIVERED},
+                    set={"outcomeRemindersSent": int(job.get("outcomeRemindersSent") or 0) + 1},
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=job["listingId"],
+                    entity="JOB",
+                    entity_id=job_id,
+                    action="SITE_OUTCOME_REMINDER_SENT",
+                    actor=SYSTEM_ACTOR,
+                    rules_version=ports.rules.version,
+                    snapshot={"n": n},
+                    now=now,
+                )
+            ],
+            events=[_job_event(job, "SiteOutcomeReminder", SYSTEM_ACTOR, now, n=n)],
+        )
+    except ConflictError:
+        return "SKIPPED"  # recorded meanwhile
+    return "REMINDED"
+
+
+def record_site_outcome(
+    ports: JobsPorts,
+    job_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /jobs/{id}/site-outcome {outcome, platesServed?, reason?}`: once, after Delivery.
+    Only this counts as Served (D53); the Job stays Delivered."""
+    job = load_job(ports.store, job_id)
+    record = _listing(ports.listings, job["listingId"])
+    authorize(user_id, membership, "DELIVERY_CONFIRM", job_resource(job, record))
+    if job["state"] != DELIVERED:
+        raise ServiceError(409, "INVALID_TRANSITION", "Record the outcome after Delivery")
+    if job.get("siteOutcome"):
+        raise ServiceError(409, "OUTCOME_ALREADY_RECORDED", "The outcome is already recorded")
+    try:
+        o = site_outcome(body, int(job.get("platesDelivered") or _delivered_plates(job)))
+    except OutcomeError as e:
+        if e.code == "REASON_REQUIRED":
+            raise ServiceError(400, e.code, str(e)) from e
+        raise _validation(e.field, e.code, str(e)) from e
+    fields: dict[str, Any] = {
+        "siteOutcome": o.outcome,
+        "platesServed": o.plates_served,
+        "platesOutcomeDiscarded": o.plates_discarded,
+        "outcomeAt": iso_utc(now),
+    }
+    if o.reason:
+        fields["outcomeReason"] = o.reason
+    data = {
+        "outcome": o.outcome,
+        "platesServed": o.plates_served,
+        "platesDiscarded": o.plates_discarded,
+        "reason": o.reason,
+    }
+    try:
+        ports.uow.commit(
+            changes=[
+                Update(
+                    key=job_key(job["listingId"], job_id),
+                    expected_version=int(job["version"]),
+                    expect={"state": DELIVERED},
+                    set=fields,
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=job["listingId"],
+                    entity="JOB",
+                    entity_id=job_id,
+                    action="SITE_OUTCOME_RECORDED",
+                    actor=actor,
+                    rules_version=ports.rules.version,
+                    reason=o.reason,
+                    snapshot=data,
+                    now=now,
+                )
+            ],
+            events=[_job_event(job, "SiteOutcomeRecorded", actor, now, **data)],
+        )
+    except ConflictError as e:
+        raise ServiceError(409, "VERSION_CONFLICT", "The Job changed meanwhile; try again") from e
+    for n in (1, 2):
+        _cancel_timer(ports.timers, outcome_timer_name(job_id, n))
+    fresh = {**job, **fields, "version": int(job["version"]) + 1}
+    return job_view(fresh, record, ports.store.site(job["siteId"]) or {}, viewer=user_id)
 
 
 def discard(
