@@ -44,6 +44,9 @@ def handler(event: Event) -> Response:
         case ("/impact/me", "GET"):
             period = (event.get("queryStringParameters") or {}).get("period")
             out = impact.impact_me(ports(), **who, period=period, now=utc_now())
+        case ("/admin/safety-metrics", "GET"):
+            period = (event.get("queryStringParameters") or {}).get("period")
+            out = impact.safety_metrics(ports(), **who, period=period, now=utc_now())
         case _:
             raise ServiceError(404, "NOT_FOUND", "No such route")
     return respond(200, out)

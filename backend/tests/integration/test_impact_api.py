@@ -406,3 +406,52 @@ def test_platform_admin_gets_city_totals_and_fairness(delivered, put_membership)
     status, body = me(put_membership, "admin1", "PLATFORM_ADMIN")
     assert body["totals"]["mealsServed"] == 40
     assert body["fairness"][0]["areaId"] == "karol-bagh"
+
+
+# --- safety metrics (impact-dashboard 07) ---
+
+
+def safety(put_membership, sub, role, scope=None):
+    put_membership(sub, role, scope)
+    event = {
+        "httpMethod": "GET",
+        "resource": "/admin/safety-metrics",
+        "headers": {"X-Active-Role": f"{role}:{scope}" if scope else role},
+        "queryStringParameters": {"period": "today"},
+        "pathParameters": None,
+        "body": None,
+        "requestContext": {"authorizer": {"claims": {"sub": sub, "email": "a@x.in"}}},
+    }
+    res = impact_rest.handler(event, None)
+    return res["statusCode"], json.loads(res["body"])
+
+
+def test_platform_admin_safety_metrics(delivered, put_membership):
+    accept = {"entity": "JOB", "step": "DELIVERY", "decision": "ACCEPT", "verdict": "UNSAFE"}
+    send("DecisionMade", accept, event_id="e5")
+    reject = {"entity": "JOB", "step": "PICKUP", "decision": "REJECT", "reason": "Cold"}
+    send("DecisionMade", reject, event_id="e6")
+    send("JobDiscarded", {**DELIVERED, "reason": "SPILLED"}, event_id="e7")
+    status, body = safety(put_membership, "admin1", "PLATFORM_ADMIN")
+    assert status == 200
+    assert body["verdictCounts"] == {"safe": 0, "caution": 0, "unsafe": 1}
+    assert body["unsafeAccepted"] == 1
+    assert body["rejections"] == [{"step": "PICKUP", "reason": "cold", "count": 1}]
+    assert body["discards"] == [{"reason": "SPILLED", "count": 1}]
+    assert body["outcomeNotRecorded"] == 40
+
+
+@pytest.mark.parametrize(
+    ("role", "scope"),
+    [("DONOR", "d1"), ("ORG_ADMIN", "O1"), ("SITE_INCHARGE", "S1"), ("VOLUNTEER", "O1")],
+)
+def test_safety_metrics_never_for_non_admins(delivered, put_membership, role, scope):
+    """Criterion 10."""
+    status, body = safety(put_membership, f"{role}-user", role, scope)
+    assert status == 403
+    _, mine = me(put_membership, f"{role}-user", role, scope)
+    text = json.dumps(mine)
+    for field in ("verdictCounts", "unsafeAccepted", "rejections", "ByReason"):
+        assert field not in text
+    for view in ("hunger-gap", "funnel", "live-map", "meal-journey", "festive-calendar"):
+        assert "verdictCounts" not in json.dumps(get("/x", None, view=view)[1])

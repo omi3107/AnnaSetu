@@ -457,3 +457,43 @@ def impact_me(
     elif role == "PLATFORM_ADMIN":
         out["fairness"] = impact.hunger_gap(_hunger_rows(ports, start, end), ports.rules)
     return out
+
+
+# --- Platform Admin safety metrics (impact-dashboard 07; D51, criterion 10) ---
+
+
+def safety_metrics(
+    ports: ImpactPorts,
+    *,
+    user_id: str,
+    membership: Membership,
+    period: str | None,
+    now: datetime,
+) -> dict[str, Any]:
+    """`GET /admin/safety-metrics`: Platform Admin only; no other route returns these."""
+    authorize(user_id, membership, "SAFETY_METRICS_VIEW", Resource())
+    p = parse_period(period)
+    stats, start, end = period_stats(ports, f"CITY#{ports.rules.city}", p, impact.ist_date(now))
+    nested = impact.fold(stats)
+
+    def by_count(m: Mapping[str, Any]) -> list[tuple[str, int]]:
+        return sorted(((k, int(v)) for k, v in m.items() if v), key=lambda kv: (-kv[1], kv[0]))
+
+    rejections = []
+    for key, n in by_count(nested.get("rejectionsByReason") or {}):
+        step, _, reason = key.partition(":")
+        rejections.append({"step": step, "reason": reason, "count": n})
+    verdicts = nested.get("verdictCounts") or {}
+    return {
+        "period": p,
+        "from": start.isoformat(),
+        "to": end.isoformat(),
+        "verdictCounts": {v: int(verdicts.get(v) or 0) for v in ("safe", "caution", "unsafe")},
+        "unsafeAccepted": int(stats.get("unsafeAccepted") or 0),
+        "rejections": rejections,
+        "discards": [
+            {"reason": k, "count": n} for k, n in by_count(nested.get("discardsByReason") or {})
+        ],
+        "outcomeNotRecorded": int(stats.get("platesOutcomeNotRecorded") or 0),
+        "updatedAt": iso_utc(now),
+    }
