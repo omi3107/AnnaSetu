@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SpoilageClock } from '../food-safety';
 import { formatTime } from '../food-safety/format';
 import { type Job, JobsApiContext } from './jobsApi';
+import { PickupSheet } from './PickupSheet';
 import { useTracking } from './useTracking';
 
 export function mapsUrl(p: { lat: number; lng: number }): string {
@@ -18,6 +19,7 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
   const [dropping, setDropping] = useState(false);
   const [reason, setReason] = useState('');
   const [failed, setFailed] = useState(false);
+  const [atPickup, setAtPickup] = useState(false);
 
   async function release() {
     setFailed(false);
@@ -27,6 +29,19 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
     } catch {
       setFailed(true);
     }
+  }
+
+  if (atPickup && job.state === 'ASSIGNED') {
+    return (
+      <PickupSheet
+        job={job}
+        onBack={() => setAtPickup(false)}
+        onDone={() => {
+          setAtPickup(false);
+          onChanged();
+        }}
+      />
+    );
   }
 
   async function startTrip() {
@@ -71,6 +86,11 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
             {t('jobs.navigate')}
           </a>
         </p>
+      )}
+      {job.state === 'ASSIGNED' && (
+        <button type="button" onClick={() => setAtPickup(true)}>
+          {t('jobs.pickup.open')}
+        </button>
       )}
       {job.state === 'ASSIGNED' &&
         (dropping ? (

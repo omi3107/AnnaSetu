@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 import { api, type ApiClient } from '../../lib/api';
-import type { Reason, Verdict } from '../food-safety';
+import type { DecisionBody, Reason, Verdict } from '../food-safety';
 
 /** An accepted Share still needing Volunteers (api.md §7; areas only, D27). */
 export interface OpenShare {
@@ -76,6 +76,17 @@ export interface JobsApi {
   postPositions(jobId: string, positions: Fix[]): Promise<{ accepted: number; expectedArrival: string | null }>;
   listingJobs(listingId: string): Promise<Job[]>;
   siteJobs(siteId: string): Promise<Job[]>;
+  pickup(jobId: string, body: PickupBody): Promise<Job>;
+}
+
+export const CHECKLIST_ITEMS = ['looksOk', 'smellsOk', 'containersClean', 'dietsApart', 'fssaiLabel'] as const;
+export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number];
+export const HOLDING_STATES = ['HOT', 'ROOM_TEMP', 'CHILLED'] as const;
+
+export interface PickupBody extends DecisionBody {
+  checklist: Record<ChecklistItem, boolean>;
+  holdingState: (typeof HOLDING_STATES)[number];
+  platesActual?: number;
 }
 
 export interface Fix {
@@ -98,6 +109,7 @@ export function createJobsApi(client: ApiClient = api): JobsApi {
     startTrip: (jobId) => client.post<Job>(`/jobs/${enc(jobId)}/start-trip`, {}),
     postPositions: (jobId, positions) => client.post(`/jobs/${enc(jobId)}/positions`, { positions }),
     listingJobs: async (listingId) => (await client.get<{ items: Job[] }>(`/listings/${enc(listingId)}/jobs`)).items,
+    pickup: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/pickup`, body),
     siteJobs: async (siteId) => (await client.get<{ items: Job[] }>(`/sites/${enc(siteId)}/jobs`)).items,
   };
 }
