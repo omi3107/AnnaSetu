@@ -6,6 +6,7 @@ Pure: no AWS. Handlers apply a Claim with one conditional write on the Share's
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from types import MappingProxyType
 from typing import Any
 
@@ -46,12 +47,22 @@ class ClaimError(ValueError):
 class JobRules:
     version: str
     min_claim_plates: int
+    realert_every: timedelta
+    realert_fraction: float
+    realert_floor: timedelta
 
     @classmethod
     def from_config(cls, cfg: VersionedConfig) -> "JobRules":
         d = cfg.data
         try:
-            return cls(version=cfg.version, min_claim_plates=int(d["minClaimPlates"]))
+            realert = d["realert"]
+            return cls(
+                version=cfg.version,
+                min_claim_plates=int(d["minClaimPlates"]),
+                realert_every=timedelta(minutes=int(realert["everyMinutes"])),
+                realert_fraction=float(realert["fractionOfTimeLeft"]),
+                realert_floor=timedelta(minutes=int(realert["floorMinutes"])),
+            )
         except (KeyError, TypeError, ValueError) as e:
             raise JobRulesError(f"Job Rules {cfg.version}: missing or bad field ({e})") from e
 
@@ -109,3 +120,10 @@ def claim(unclaimed: int, plates: int, rules: JobRules) -> int:
     elif plates < rules.min_claim_plates:
         raise ClaimError("VALIDATION_FAILED", f"Claim at least {rules.min_claim_plates} Plates")
     return plates
+
+
+def realert_wait(now: datetime, safe_until: datetime, rules: JobRules) -> timedelta:
+    """min(every, fraction of time left to Safe-until), never under the floor (D89)."""
+    left = max(safe_until - now, timedelta(0))
+    wait = min(rules.realert_every, left * rules.realert_fraction)
+    return timedelta(seconds=int(max(wait, rules.realert_floor).total_seconds()))

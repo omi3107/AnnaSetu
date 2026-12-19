@@ -119,3 +119,25 @@ def test_claim_more_than_left_is_already_claimed(unclaimed, plates):
     with pytest.raises(ClaimError) as e:
         claim(unclaimed, plates, RULES)
     assert e.value.code == "PLATES_ALREADY_CLAIMED"
+
+
+# --- Re-alert wait (D89: every 5 min, or 15 % of time left if shorter) ------------------
+
+from datetime import UTC, datetime, timedelta  # noqa: E402
+
+from annasetu.domain.jobs import realert_wait  # noqa: E402
+
+T0 = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("left", "wait"),
+    [
+        (timedelta(hours=5), timedelta(minutes=5)),
+        (timedelta(minutes=20), timedelta(minutes=3)),  # 15 % of 20 min
+        (timedelta(minutes=2), timedelta(minutes=1)),  # floor
+        (timedelta(minutes=-30), timedelta(minutes=1)),  # already Expired: floor, never 0
+    ],
+)
+def test_realert_wait(left, wait):
+    assert realert_wait(T0, T0 + left, RULES) == wait
