@@ -62,6 +62,17 @@ NOTIFIER_EVENTS = [
 ]
 
 
+# Events the impact aggregator counts (backend services/impact.py AGGREGATED_EVENTS).
+IMPACT_EVENTS = [
+    "ListingConfirmed",
+    "JobDelivered",
+    "SiteOutcomeRecorded",
+    "JobDiscarded",
+    "RemainderDiscarded",
+    "DecisionMade",
+]
+
+
 class ApiStack(Stack):
     def __init__(
         self,
@@ -107,7 +118,12 @@ class ApiStack(Stack):
 
         # GET /health: no auth, no data access; proves the stack is wired.
         health = self.handler("Health", "annasetu.handlers.rest.health.handler")
-        self.rest.root.add_resource("health").add_method("GET", apigw.LambdaIntegration(health))
+        self.rest.root.add_resource("health").add_method(
+            "GET",
+            apigw.LambdaIntegration(
+                health, allow_test_invoke=False, scope_permission_to_method=False
+            ),
+        )
 
         # GET/PATCH /me: profile + RoleMemberships; creates the User on first sign-in.
         me = self.handler("Me", "annasetu.handlers.rest.me.handler")
@@ -126,6 +142,37 @@ class ApiStack(Stack):
         self._jobs()
         self._sites()
         self._notifications()
+        self._impact()
+
+    def public_route(self, path: str, fn: lambda_.Function) -> apigw.Resource:
+        """A GET route without sign-in (public impact dashboard, D50)."""
+        resource = self.rest.root
+        for part in path.split("/"):
+            resource = resource.get_resource(part) or resource.add_resource(part)
+        resource.add_method(
+            "GET",
+            apigw.LambdaIntegration(fn, allow_test_invoke=False, scope_permission_to_method=False),
+        )
+        return resource
+
+    def _impact(self) -> None:
+        """Impact dashboard (impact-dashboard spec, D46, D50, D93)."""
+        # Aggregator: domain events -> Stats, exactly once per eventId (marker in stats).
+        agg = self.handler("ImpactAggregator", "annasetu.handlers.events.impact_aggregator.handler")
+        self.data.core.grant_read_data(agg)  # Listing, Job, Site lookups
+        agg.add_environment("CORE_TABLE", self.data.core.table_name)
+        self.data.stats.grant(agg, "dynamodb:PutItem", "dynamodb:UpdateItem")
+        agg.add_environment("STATS_TABLE", self.data.stats.table_name)
+        self.domain_events.subscribe("ImpactAggregatorRule", agg, IMPACT_EVENTS)
+        # Public reads: no sign-in, cached ~60 s (Cache-Control + per container).
+        public = self.handler("PublicImpact", "annasetu.handlers.rest.public_impact.handler")
+        self.public_impact_fn = public
+        self.data.core.grant_read_data(public)
+        public.add_environment("CORE_TABLE", self.data.core.table_name)
+        self.data.stats.grant_read_data(public)
+        public.add_environment("STATS_TABLE", self.data.stats.table_name)
+        self.public_route("public/impact", public)
+        self.public_route("public/impact/views/{view}", public)
 
     def _notifications(self) -> None:
         """Notifier on the bus + in-app inbox (notifications spec, D34, D84, D90)."""
@@ -650,7 +697,11 @@ class ApiStack(Stack):
         resource = self.rest.root
         for part in path.split("/"):
             resource = resource.get_resource(part) or resource.add_resource(part)
-        integration = apigw.LambdaIntegration(fn)
+        # One invoke permission per Lambda for the whole API, none for console test-invoke:
+        # keeps the stack under CloudFormation's 500-resource cap (D108).
+        integration = apigw.LambdaIntegration(
+            fn, allow_test_invoke=False, scope_permission_to_method=False
+        )
         for method in methods:
             resource.add_method(
                 method,
