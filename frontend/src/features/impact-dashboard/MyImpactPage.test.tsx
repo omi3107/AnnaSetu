@@ -35,12 +35,14 @@ test('Donor: own tiles and each Listing outcome with Reasons', async () => {
     { listingId: '01JLISTING000000000ABC123', confirmedAt: '2026-12-18T13:00:00Z', state: 'OPEN', plates: 100, delivered: 40, served: 30, notRecorded: 0, discarded: 10, reasons: ['Spilled'] },
   ];
   const me = vi.fn(async () => mine({ listings }));
-  renderWith(fakeImpactApi({ me }));
+  const impactApi = fakeImpactApi({ me });
+  renderWith(impactApi);
   const item = await screen.findByRole('listitem', { name: 'Listing ABC123' });
   expect(item).toHaveTextContent('Delivered 40 · served 30 · not recorded 0 · discarded 10');
   expect(item).toHaveTextContent('Reasons: Spilled');
   expect(within(screen.getByRole('listitem', { name: 'Meals served' })).getByText('40')).toBeInTheDocument();
   expect(me).toHaveBeenCalledWith('WEEK');
+  expect(impactApi.safetyMetrics).not.toHaveBeenCalled(); // D51: admin only
 });
 
 test('Org Admin: per Site and Meal Service table and trend', async () => {
@@ -58,6 +60,7 @@ test('Platform Admin: fairness by area', async () => {
   renderWith(fakeImpactApi({ me: vi.fn(async () => mine({ role: 'PLATFORM_ADMIN', fairness })) }));
   expect(await screen.findByRole('heading', { name: 'Fairness by area' })).toBeInTheDocument();
   expect(screen.getByRole('row', { name: /Dwarka · Dinner/ })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Safety metrics' })).toBeInTheDocument();
 });
 
 test('empty: first meal prompt; error: retry', async () => {

@@ -18,6 +18,7 @@ export function fakeImpactApi(over: Partial<ImpactApi> = {}): ImpactApi {
     tiles: vi.fn(async () => publicImpact()),
     view: vi.fn(() => new Promise(() => {})) as ImpactApi['view'],
     me: vi.fn(() => new Promise(() => {})) as ImpactApi['me'],
+    safetyMetrics: vi.fn(() => new Promise(() => {})) as ImpactApi['safetyMetrics'],
     hideJourney: vi.fn(async (listingId: string) => ({ listingId, journeyHidden: true as const })),
     ...over,
   };

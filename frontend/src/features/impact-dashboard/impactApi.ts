@@ -125,12 +125,26 @@ export interface MyImpact {
   fairness?: HungerGapRow[];
 }
 
+/** `GET /admin/safety-metrics`: Platform Admin only (D51). */
+export interface SafetyMetricsData {
+  period: Period;
+  from: string;
+  to: string;
+  verdictCounts: { safe: number; caution: number; unsafe: number };
+  unsafeAccepted: number;
+  rejections: { step: string; reason: string; count: number }[];
+  discards: { reason: string; count: number }[];
+  outcomeNotRecorded: number;
+  updatedAt: string;
+}
+
 export interface ImpactApi {
   tiles(period: Period): Promise<PublicImpact>;
   view<V extends ViewName>(name: V, period: Period): Promise<ViewResponses[V]>;
   /** Platform Admin only (D93). */
   hideJourney(listingId: string): Promise<{ listingId: string; journeyHidden: true }>;
   me(period: Period): Promise<MyImpact>;
+  safetyMetrics(period: Period): Promise<SafetyMetricsData>;
 }
 
 export function createImpactApi(client: ApiClient = api): ImpactApi {
@@ -138,6 +152,7 @@ export function createImpactApi(client: ApiClient = api): ImpactApi {
     tiles: (period) => client.get<PublicImpact>('/public/impact', { query: { city: 'delhi', period } }),
     view: (name, period) =>
       client.get(`/public/impact/views/${name}`, { query: { city: 'delhi', period } }),
+    safetyMetrics: (period) => client.get<SafetyMetricsData>('/admin/safety-metrics', { query: { period } }),
     me: (period) => client.get<MyImpact>('/impact/me', { query: { period } }),
     hideJourney: (listingId) => client.post(`/admin/journeys/${encodeURIComponent(listingId)}/hide`, {}),
   };

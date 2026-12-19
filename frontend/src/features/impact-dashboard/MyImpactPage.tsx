@@ -6,6 +6,7 @@ import { HungerGapChart } from './charts';
 import { ImpactApiContext, type MyImpact, type Period } from './impactApi';
 import { ImpactTiles } from './ImpactTiles';
 import { PeriodChips } from './PeriodChips';
+import { SafetyMetrics } from './SafetyMetrics';
 import { usePolled } from './usePolled';
 import './impact.css';
 
@@ -44,6 +45,7 @@ export function MyImpactPage() {
                 <p className="im-means">{t('impact.me.fairnessMeans')}</p>
                 {data.fairness?.length ? <HungerGapChart rows={data.fairness} /> : <p>{t('impact.hungerGap.empty')}</p>}
               </section>
+              <SafetyMetrics period={period} />
               <Link to="/impact">{t('impact.me.publicLink')}</Link>
             </>
           )}
