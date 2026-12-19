@@ -12,7 +12,8 @@
     "site": "Site",
     "impact": "Impact",
     "notifications": "Alerts",
-    "account": "Account"
+    "account": "Account",
+    "org": "Organization"
   },
   "language": {
     "label": "Language",
@@ -693,7 +694,8 @@
       "HANDOVER_NOT_CONFIRMED": "Food was handed over. Please confirm delivery.",
       "JOB_DELIVERED": "Delivered: {{plates}} Plates.",
       "JOB_DISCARDED": "Food was discarded.",
-      "SITE_OUTCOME_REMINDER": "Please record how the food was served."
+      "SITE_OUTCOME_REMINDER": "Please record how the food was served.",
+      "HEADCOUNT_REMINDER": "Enter Headcount for {{mealServiceName}}: it starts soon."
     },
     "decision": {
       "ACCEPT": "accepted",
@@ -780,5 +782,27 @@
     "searchAddress": "Search address",
     "search": "Search",
     "noResults": "No places found."
+  },
+  "org": {
+    "title": "Organization overview",
+    "needRole": "Switch to an Org Admin role to see your Organization.",
+    "loading": "Loading your Organization…",
+    "failed": "Couldn't load the overview.",
+    "sites": "Sites",
+    "noSites": "No Sites yet.",
+    "next": "{{name}} at {{start}}",
+    "gapHeadcount": "Headcount missing",
+    "gapOffers": "Offers waiting for an answer",
+    "actForSite": "Open {{site}}",
+    "volunteers": "Volunteers",
+    "volunteer": "Volunteer",
+    "status": {
+      "ON_JOB": "On a Job",
+      "AVAILABLE": "Available",
+      "OFF": "Not available"
+    },
+    "jobs": "Active Jobs ({{count}})",
+    "feed": "Alerts and Decisions",
+    "feedEmpty": "Nothing new."
   }
 }

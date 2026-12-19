@@ -12,6 +12,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/offers', labelKey: 'nav.offers' },
   { path: '/jobs', labelKey: 'nav.jobs' },
   { path: '/site', labelKey: 'nav.site' },
+  { path: '/org', labelKey: 'nav.org' },
   { path: '/impact', labelKey: 'nav.impact' },
   { path: '/notifications', labelKey: 'nav.notifications' },
   { path: '/account', labelKey: 'nav.account' },

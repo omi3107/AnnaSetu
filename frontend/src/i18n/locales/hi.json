@@ -12,7 +12,8 @@
     "site": "साइट",
     "impact": "असर",
     "notifications": "सूचनाएँ",
-    "account": "खाता"
+    "account": "खाता",
+    "org": "संगठन"
   },
   "language": {
     "label": "भाषा",
@@ -693,7 +694,8 @@
       "HANDOVER_NOT_CONFIRMED": "खाना सौंप दिया गया। कृपया डिलीवरी पक्की करें।",
       "JOB_DELIVERED": "डिलीवर: {{plates}} प्लेट।",
       "JOB_DISCARDED": "खाना फेंक दिया गया।",
-      "SITE_OUTCOME_REMINDER": "कृपया दर्ज करें कि खाना कैसे परोसा गया।"
+      "SITE_OUTCOME_REMINDER": "कृपया दर्ज करें कि खाना कैसे परोसा गया।",
+      "HEADCOUNT_REMINDER": "{{mealServiceName}} जल्द शुरू होगा: गिनती डालें।"
     },
     "decision": {
       "ACCEPT": "स्वीकार",
@@ -780,5 +782,27 @@
     "searchAddress": "पता खोजें",
     "search": "खोजें",
     "noResults": "कोई जगह नहीं मिली।"
+  },
+  "org": {
+    "title": "संगठन का सार",
+    "needRole": "अपना संगठन देखने के लिए ऑर्ग एडमिन भूमिका चुनें।",
+    "loading": "आपका संगठन लोड हो रहा है…",
+    "failed": "सार लोड नहीं हो सका।",
+    "sites": "साइटें",
+    "noSites": "अभी कोई साइट नहीं।",
+    "next": "{{name}} {{start}} बजे",
+    "gapHeadcount": "गिनती नहीं डाली",
+    "gapOffers": "ऑफ़र जवाब के इंतज़ार में",
+    "actForSite": "{{site}} खोलें",
+    "volunteers": "वॉलंटियर",
+    "volunteer": "वॉलंटियर",
+    "status": {
+      "ON_JOB": "काम पर",
+      "AVAILABLE": "उपलब्ध",
+      "OFF": "उपलब्ध नहीं"
+    },
+    "jobs": "चालू काम ({{count}})",
+    "feed": "अलर्ट और फ़ैसले",
+    "feedEmpty": "कुछ नया नहीं।"
   }
 }

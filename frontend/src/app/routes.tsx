@@ -4,7 +4,7 @@ import { ImpactDashboardPage } from '../features/impact-dashboard';
 import { JobsPage } from '../features/jobs-tracking';
 import { OfferInboxPage } from '../features/matching-offers';
 import { NotificationsPage } from '../features/notifications';
-import { SitePage, SiteSettingsPage } from '../features/site-ops';
+import { OrgOverviewPage, SitePage, SiteSettingsPage } from '../features/site-ops';
 import { DraftReviewPage, SpeakToListPage } from '../features/speak-to-list';
 import { HomePage } from './HomePage';
 import { NotFoundPage } from './NotFoundPage';
@@ -32,6 +32,7 @@ export const routes: RouteObject[] = [
           { path: 'site/settings', element: <SiteSettingsPage /> },
           { path: 'site/:siteId', element: <SitePage /> },
           { path: 'site/:siteId/settings', element: <SiteSettingsPage /> },
+          { path: 'org', element: <OrgOverviewPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
           { path: 'account', element: <AccountPage /> },
           { path: 'admin', element: <AdminPage /> },

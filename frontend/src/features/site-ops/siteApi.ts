@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 import { api, type ApiClient } from '../../lib/api';
+import type { AppNotification } from '../notifications';
 
 export type Diet = 'VEG' | 'NON_VEG' | 'JAIN';
 
@@ -58,11 +59,32 @@ export type SiteSettings = Partial<{
   location: { lat: number; lng: number };
 }>;
 
+/** `GET /orgs/{orgId}/overview` (api.md §12; own Organization only, D27). */
+export interface OrgOverview {
+  orgId: string;
+  sites: {
+    siteId: string;
+    name: string | null;
+    area: string | null;
+    sensitive: boolean;
+    paused: boolean;
+    offersPausedUntil: string | null;
+    today: MealServiceToday[];
+    next: MealServiceToday | null;
+    pendingOffers: number;
+    gaps: { missingHeadcount: boolean; unansweredOffers: boolean };
+  }[];
+  volunteers: { userId: string; name: string | null; vehicle: string | null; status: 'ON_JOB' | 'AVAILABLE' | 'OFF' }[];
+  activeJobs: number;
+  feed: AppNotification[];
+}
+
 export interface SiteApi {
   get(siteId: string): Promise<SiteView>;
   setHeadcount(siteId: string, date: string, mealServiceId: string, headcount: number): Promise<SiteView>;
   pause(siteId: string, paused: boolean, reason?: string): Promise<SiteView>;
   update(siteId: string, settings: SiteSettings): Promise<SiteView>;
+  overview(orgId: string): Promise<OrgOverview>;
 }
 
 const path = (siteId: string) => `/sites/${encodeURIComponent(siteId)}`;
@@ -78,6 +100,7 @@ export function createSiteApi(client: ApiClient = api): SiteApi {
     pause: (siteId, paused, reason) =>
       client.post<SiteView>(`${path(siteId)}/pause`, reason ? { paused, reason } : { paused }),
     update: (siteId, settings) => client.patch<SiteView>(path(siteId), settings),
+    overview: (orgId) => client.get<OrgOverview>(`/orgs/${encodeURIComponent(orgId)}/overview`),
   };
 }
 
