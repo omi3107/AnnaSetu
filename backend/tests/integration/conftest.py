@@ -412,11 +412,27 @@ def events(drain, domain_bus):
     return lambda: [b["detail"] for b in drain(domain_bus["capture_url"])]
 
 
+class FakeJobScheduler:
+    """Records Job timers (ADR 0005) instead of calling EventBridge Scheduler."""
+
+    def __init__(self):
+        self.active: dict[str, dict] = {}
+        self.cancelled: list[str] = []
+
+    def schedule(self, name, at, payload):
+        self.active[name] = {"at": at, **payload}
+
+    def cancel(self, name):
+        self.cancelled.append(name)
+        self.active.pop(name, None)
+
+
 class JobsWorld:
     """A MatchingWorld with one accepted Share at S1 (Org O1) and trained Volunteers."""
 
     def __init__(self, world):
         self.w = world
+        self.timers = FakeJobScheduler()
         self.NOW = world.NOW
         self.LISTING = world.LISTING
 
@@ -485,6 +501,7 @@ class JobsWorld:
             listings=base.listings,
             store=JobStore(self.w.ddb, core_table=self.w.table),
             rules=JobRules.from_config(load_config("job_rules_v1")),
+            timers=self.timers,
         )
 
 

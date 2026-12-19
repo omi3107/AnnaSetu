@@ -28,6 +28,7 @@ def ports() -> jobs.JobsPorts:
         listings=wiring.listing_store(),
         store=wiring.job_store(),
         rules=wiring.job_rules(),
+        timers=wiring.job_scheduler(),
     )
 
 

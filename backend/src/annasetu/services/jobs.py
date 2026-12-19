@@ -7,16 +7,18 @@ Job and returns its Plates. Exact addresses go only to the Job's own Volunteer
 (D27, server-side).
 """
 
+import logging
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from annasetu.adapters.job_scheduler import JobScheduler, NoJobScheduler
 from annasetu.adapters.job_store import JobStore, job_key
 from annasetu.adapters.listing_store import ListingRecord, ListingStore
 from annasetu.adapters.matching_store import share_key
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
-from annasetu.domain.audit import Actor, AuditEntry
+from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
 from annasetu.domain.events import DomainEvent
 from annasetu.domain.ids import new_ulid
 from annasetu.domain.jobs import (
@@ -28,6 +30,7 @@ from annasetu.domain.jobs import (
     JobRules,
     claim,
     job_transition,
+    realert_wait,
     share_progress,
 )
 from annasetu.domain.matching import ACCEPTED
@@ -43,6 +46,15 @@ class JobsPorts:
     listings: ListingStore
     store: JobStore
     rules: JobRules
+    timers: JobScheduler = field(default_factory=NoJobScheduler)
+
+
+log = logging.getLogger(__name__)
+ALERT = "ALERT"
+
+
+def alert_timer_name(share_id: str) -> str:
+    return f"alert-{share_id}"
 
 
 def _already_claimed() -> ServiceError:
@@ -289,6 +301,8 @@ def claim_share(
             )
         except ConflictError:
             continue  # another Claim won meanwhile: re-read and re-check
+        if left == 0:
+            _cancel_timer(ports.timers, alert_timer_name(share_id))  # fully claimed (D88)
         return job_view(
             {**job, "version": 1},
             _listing(ports.listings, share["listingId"]),
@@ -466,3 +480,97 @@ def share_summary(share: Mapping[str, Any], jobs: Sequence[Mapping[str, Any]]) -
         "volunteers": p.volunteers,
         "completed": p.completed,
     }
+
+
+# --- Volunteer alert loop (D88, D89; ADR 0005) -----------------------------------------
+
+
+def _cancel_timer(timers: JobScheduler, name: str) -> None:
+    try:
+        timers.cancel(name)
+    except Exception:
+        log.exception("Job timer not cancelled", extra={"timer": name})
+
+
+def alert_round(ports: JobsPorts, share_id: str, *, now: datetime) -> str:
+    """Alert Available Volunteers of the Site's Org while Plates are unclaimed, then
+    schedule the next round (criteria 1, 6). Stops once fully claimed or ended."""
+    for _attempt in range(3):
+        share = ports.store.entity(share_id)
+        if share is None or not str(share.get("sk", "")).startswith("SHARE#"):
+            return "GONE"
+        unclaimed = int(share.get("platesUnclaimed") or 0)
+        if share["state"] != ACCEPTED or unclaimed <= 0:
+            _cancel_timer(ports.timers, alert_timer_name(share_id))
+            return "STOPPED"
+        record = _listing(ports.listings, share["listingId"])
+        recipients = ports.store.available_volunteer_ids(share["orgId"])
+        rounds = int(share.get("alertRounds") or 0) + 1
+        at = iso_utc(now)
+        actor = SYSTEM_ACTOR
+        try:
+            ports.uow.commit(
+                changes=[
+                    Update(
+                        key=share_key(share["listingId"], share_id),
+                        expected_version=int(share["version"]),
+                        expect={"state": ACCEPTED, "platesUnclaimed": unclaimed},
+                        set={"lastAlertAt": at, "alertRounds": rounds},
+                    )
+                ],
+                audit=[
+                    AuditEntry.create(
+                        listing_id=share["listingId"],
+                        entity="SHARE",
+                        entity_id=share_id,
+                        action="VOLUNTEERS_ALERTED",
+                        actor=actor,
+                        rules_version=ports.rules.version,
+                        snapshot={
+                            "platesUnclaimed": unclaimed,
+                            "round": rounds,
+                            "recipients": recipients,
+                        },
+                        now=now,
+                    )
+                ],
+                events=[
+                    DomainEvent.create(
+                        type="ShareNeedsVolunteers",
+                        listing_id=share["listingId"],
+                        entity_id=share_id,
+                        actor=actor,
+                        data={
+                            "siteId": share["siteId"],
+                            "orgId": share["orgId"],
+                            "platesUnclaimed": unclaimed,
+                            "round": rounds,
+                            "recipients": recipients,
+                        },
+                        now=now,
+                    )
+                ],
+            )
+        except ConflictError:
+            continue  # a Claim or release landed meanwhile: re-read
+        safe_until = datetime.fromisoformat(record.meta["safeUntil"])
+        next_at = now + realert_wait(now, safe_until, ports.rules)
+        try:
+            ports.timers.schedule(
+                alert_timer_name(share_id),
+                next_at,
+                {"kind": ALERT, "shareId": share_id, "listingId": share["listingId"]},
+            )
+        except Exception:
+            log.exception("Re-alert not scheduled", extra={"shareId": share_id})
+        return "ALERTED"
+    return "RETRY_LATER"
+
+
+def handle_job_timer(ports: JobsPorts, payload: Mapping[str, Any], *, now: datetime) -> str:
+    """EventBridge Scheduler target for every Job timer kind."""
+    kind = payload.get("kind")
+    if kind == ALERT:
+        return alert_round(ports, str(payload["shareId"]), now=now)
+    log.warning("Unknown job timer", extra={"kind": kind})
+    return "IGNORED"
