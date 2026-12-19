@@ -6,7 +6,7 @@ import { useAuth } from './AuthContext';
 import { RolesApiContext, VEHICLES, type OnboardBody, type Vehicle } from './rolesApi';
 import './auth.css';
 
-const HYGIENE_RULES = ['hands', 'covered', 'hotCold', 'noOpen', 'report'] as const;
+export const HYGIENE_RULES = ['hands', 'covered', 'hotCold', 'noOpen', 'report'] as const;
 
 /** First-time details for an invited role, then switch (criterion 7, D20, D91). */
 export function RoleSetupPage() {

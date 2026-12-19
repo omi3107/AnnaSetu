@@ -502,5 +502,41 @@
     "reduceTo": "प्लेट की नई संख्या",
     "reduceSave": "सहेजें",
     "reduceRange": "1 से {{max}} प्लेट चुनें।"
+  },
+  "jobs": {
+    "needVolunteerRole": "Jobs देखने के लिए अपनी Volunteer भूमिका चुनें।",
+    "loading": "Jobs लोड हो रहे हैं…",
+    "failed": "लोड या सेव नहीं हो सका। कुछ भी खोया नहीं।",
+    "turnOn": "Jobs पाने के लिए Availability चालू करें।",
+    "none": "अभी आपके पास कोई Job नहीं।",
+    "taken": "ये Plates किसी और ने ले लीं। नई सूची यह है।",
+    "route": "{{from}} → {{to}}",
+    "unclaimed_one": "{{count}} Plate ले जानी है",
+    "unclaimed_other": "{{count}} Plates ले जानी हैं",
+    "distance": "पिकअप से Site {{km}} किमी",
+    "claim": "Claim करें",
+    "howMany": "आप कितनी Plates ले जा सकते हैं?",
+    "range": "{{min}}–{{max}} Plates Claim करें।",
+    "takeAll_one": "सिर्फ़ {{count}} Plate बची है: उसे Claim करें।",
+    "takeAll_other": "सिर्फ़ {{count}} Plates बची हैं: सभी Claim करें।",
+    "confirmClaim_one": "{{count}} Plate Claim करें",
+    "confirmClaim_other": "{{count}} Plates Claim करें",
+    "yourJob_one": "आपका Job: {{count}} Plate",
+    "yourJob_other": "आपका Job: {{count}} Plates",
+    "pickupAt": "{{place}} से उठाएँ",
+    "deliverTo": "{{place}} पहुँचाएँ",
+    "navigate": "रास्ता देखें",
+    "dropOut": "छोड़ें",
+    "dropReason": "आप Job क्यों छोड़ रहे हैं?",
+    "confirmDrop": "छोड़ें और मेरी Plates खाली करें",
+    "state": {
+      "ASSIGNED": "Assigned",
+      "PICKED_UP": "Site की ओर",
+      "HANDED_OVER": "Site की पुष्टि का इंतज़ार",
+      "DELIVERED": "पहुँचा दिया",
+      "REJECTED_AT_PICKUP": "पिकअप पर अस्वीकार",
+      "DISCARDED": "फेंका गया",
+      "CANCELLED": "रद्द"
+    }
   }
 }

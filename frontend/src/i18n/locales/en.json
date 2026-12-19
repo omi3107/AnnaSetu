@@ -502,5 +502,41 @@
     "reduceTo": "New number of Plates",
     "reduceSave": "Save",
     "reduceRange": "Choose 1 to {{max}} Plates."
+  },
+  "jobs": {
+    "needVolunteerRole": "Switch to your Volunteer role to see Jobs.",
+    "loading": "Loading Jobs…",
+    "failed": "Couldn't load or save. Nothing was lost.",
+    "turnOn": "Turn on Availability to get Jobs.",
+    "none": "No Jobs near you now.",
+    "taken": "Someone took these Plates. Here is the updated list.",
+    "route": "{{from}} → {{to}}",
+    "unclaimed_one": "{{count}} Plate needs carrying",
+    "unclaimed_other": "{{count}} Plates need carrying",
+    "distance": "{{km}} km pickup to Site",
+    "claim": "Claim",
+    "howMany": "How many Plates can you carry?",
+    "range": "Claim {{min}}–{{max}} Plates.",
+    "takeAll_one": "Only {{count}} Plate left: claim it.",
+    "takeAll_other": "Only {{count}} Plates left: claim all of them.",
+    "confirmClaim_one": "Claim {{count}} Plate",
+    "confirmClaim_other": "Claim {{count}} Plates",
+    "yourJob_one": "Your Job: {{count}} Plate",
+    "yourJob_other": "Your Job: {{count}} Plates",
+    "pickupAt": "Pick up at {{place}}",
+    "deliverTo": "Deliver to {{place}}",
+    "navigate": "Navigate",
+    "dropOut": "Drop out",
+    "dropReason": "Why are you dropping out?",
+    "confirmDrop": "Drop out and free my Plates",
+    "state": {
+      "ASSIGNED": "Assigned",
+      "PICKED_UP": "On the way to the Site",
+      "HANDED_OVER": "Waiting for the Site to confirm",
+      "DELIVERED": "Delivered",
+      "REJECTED_AT_PICKUP": "Rejected at pickup",
+      "DISCARDED": "Discarded",
+      "CANCELLED": "Cancelled"
+    }
   }
 }

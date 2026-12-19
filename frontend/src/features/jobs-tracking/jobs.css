@@ -1,0 +1,5 @@
+.jt-page { display: grid; gap: var(--as-space-md); padding: var(--as-space-lg); }
+.jt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--as-space-md); }
+.jt-card, .jt-sheet { border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-md); padding: var(--as-space-md); display: grid; gap: var(--as-space-sm); background: var(--as-color-surface); }
+.jt-notice { color: var(--as-color-verdict-caution); font-weight: var(--as-font-weight-bold); }
+.jt-page button, .jt-card button, .jt-sheet button { min-height: var(--as-size-touch-target); }

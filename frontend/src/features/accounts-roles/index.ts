@@ -6,7 +6,8 @@ export { createDonorApi, DonorApiContext, type DonorApi, type Place } from './do
 export { DonorSignUpPage } from './DonorSignUpPage';
 export { AdminApiContext, type AdminApi } from './adminApi';
 export { AdminPage } from './AdminPage';
-export { RoleSetupPage } from './RoleSetupPage';
+export { HYGIENE_RULES, RoleSetupPage } from './RoleSetupPage';
+export { AvailabilityToggle } from './AvailabilityToggle';
 export { SuspendedBanner } from './SuspendedBanner';
 export { RoleSwitcher } from './RoleSwitcher';
 export { createRolesApi, RolesApiContext, type RolesApi } from './rolesApi';
