@@ -3,7 +3,8 @@
 `GET /orgs/{orgId}/open-shares`, `POST /shares/{id}/claim`, `GET /jobs/{id}`,
 `POST /jobs/{id}/release`, `GET /volunteers/me/jobs`, `POST /jobs/{id}/start-trip`,
 `POST /jobs/{id}/positions`, `GET /jobs/{id}/position`, `GET /listings/{id}/jobs`,
-`GET /sites/{siteId}/jobs`, `POST /jobs/{id}/pickup`, `POST /jobs/{id}/split-proof`.
+`GET /sites/{siteId}/jobs`, `POST /jobs/{id}/pickup`, `POST /jobs/{id}/split-proof`,
+`POST /jobs/{id}/handover`, `POST /jobs/{id}/confirm-delivery`, `POST /jobs/{id}/discard`.
 """
 
 import os
@@ -43,6 +44,16 @@ def ports() -> jobs.JobsPorts:
     )
 
 
+# `POST /jobs/{id}/<step>` with a JSON body: (ports, job_id, who, actor, body, now).
+_JOB_STEPS = {
+    "/jobs/{id}/pickup": jobs.pickup,
+    "/jobs/{id}/split-proof": jobs.split_proof,
+    "/jobs/{id}/handover": jobs.handover,
+    "/jobs/{id}/confirm-delivery": jobs.confirm_delivery,
+    "/jobs/{id}/discard": jobs.discard,
+}
+
+
 @api_handler
 def handler(event: Event) -> Response:
     user_id = claims(event)["sub"]
@@ -52,6 +63,17 @@ def handler(event: Event) -> Response:
     actor = Actor(user_id, format_active_role(membership.as_active_role(user_id)))
     who = {"user_id": user_id, "membership": membership}
     route = (event.get("resource"), event.get("httpMethod"))
+    step = _JOB_STEPS.get(route[0] or "") if route[1] == "POST" else None
+    if step is not None:
+        out = step(
+            ports(),
+            path_param(event, "id"),
+            **who,
+            actor=actor,
+            body=json_body(event),
+            now=utc_now(),
+        )
+        return respond(200, out)
     match route:
         case ("/orgs/{orgId}/open-shares", "GET"):
             out = jobs.open_shares(ports(), path_param(event, "orgId"), **who)
@@ -84,24 +106,6 @@ def handler(event: Event) -> Response:
         case ("/jobs/{id}/positions", "POST"):
             out = jobs.post_positions(
                 ports(), path_param(event, "id"), **who, body=json_body(event), now=utc_now()
-            )
-        case ("/jobs/{id}/pickup", "POST"):
-            out = jobs.pickup(
-                ports(),
-                path_param(event, "id"),
-                **who,
-                actor=actor,
-                body=json_body(event),
-                now=utc_now(),
-            )
-        case ("/jobs/{id}/split-proof", "POST"):
-            out = jobs.split_proof(
-                ports(),
-                path_param(event, "id"),
-                **who,
-                actor=actor,
-                body=json_body(event),
-                now=utc_now(),
             )
         case ("/jobs/{id}/position", "GET"):
             out = jobs.get_position(ports(), path_param(event, "id"), **who, now=utc_now())
