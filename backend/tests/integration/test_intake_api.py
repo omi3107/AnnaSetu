@@ -387,3 +387,26 @@ def test_pickup_till_sets_the_window_end(ai, api_event):
     lid = draft(api_event)
     listing = say(api_event, ai, lid, CRITERION_1 + ", pickup till 11")
     assert listing["pickupWindow"]["end"][11:16] == "17:30"  # 23:00 IST
+
+
+def test_daily_turn_cap_is_429_and_saves_nothing(ai, api_event, monkeypatch):
+    """D110: past the per-user daily cap the Donor is told to fill the form themselves."""
+    from annasetu.adapters import wiring
+
+    lid = draft(api_event)
+    monkeypatch.setattr(wiring.spend_meter(), "_limits", _limits(voice_turns=1))
+    say(api_event, ai, lid, "dal")
+    status, out = turn(api_event, lid, {"text": "chawal"})
+    assert (status, out["error"]["code"]) == (429, "DAILY_LIMIT_REACHED")
+    assert out["error"]["details"]["fallback"] == "FILL_IN_MYSELF"
+    turns = get(api_event, lid)["intake"]["turns"]
+    assert [x["text"] for x in turns if "text" in x] == ["dal"]
+
+
+def _limits(**per_user):
+    from annasetu.config.loader import VersionedConfig, load_config
+    from annasetu.domain.spend import SpendLimits
+
+    base = load_config("spend_limits_v1")
+    data = {**base.data, "perUserDaily": per_user}
+    return SpendLimits.from_config(VersionedConfig(base.name, base.version, data))

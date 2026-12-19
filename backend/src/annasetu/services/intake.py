@@ -32,6 +32,7 @@ from annasetu.domain.onboarding import Field
 from annasetu.domain.permissions import Membership
 from annasetu.domain.roles import format_active_role
 from annasetu.domain.safety import SafetyRules
+from annasetu.domain.spend import SpendLimitReached
 from annasetu.domain.timefmt import iso_utc
 from annasetu.services import listings
 from annasetu.services.errors import ServiceError, validation_failed
@@ -80,8 +81,13 @@ def submit_turn(
     body: Mapping[str, Any],
     now: datetime,
     ai_config: Mapping[str, Any],
+    spend=None,
 ) -> dict[str, Any]:
-    """Save a typed (`text`) or recorded (`audioKey`) Turn; extraction runs async (202)."""
+    """Save a typed (`text`) or recorded (`audioKey`) Turn; extraction runs async (202).
+
+    `spend` (D110): per-user daily Turn cap + daily Transcribe cap, checked before saving;
+    over a cap → 429 and the Donor fills the form themselves.
+    """
     record, active = _own(accounts, store, listing_id, user_id, membership, now)
     intake = _intake(record)
     started = intake.get("updatedAt")
@@ -102,6 +108,19 @@ def submit_turn(
             raise validation_failed([Field("audioKey", "NOT_YOURS")])
         if media.size(audio_key) is None:
             raise validation_failed([Field("audioKey", "UPLOAD_MISSING")])
+
+    if spend is not None:
+        try:
+            spend.take("voice_turns", user=user_id)
+            if audio_key is not None:
+                spend.take("transcribe")
+        except SpendLimitReached as e:
+            raise ServiceError(
+                429,
+                "DAILY_LIMIT_REACHED",
+                "Voice listing is paused for today; fill in the form yourself",
+                {"meter": e.meter, "fallback": "FILL_IN_MYSELF"},
+            ) from None
 
     turns = list(intake.get("turns") or [])
     index = len(turns)

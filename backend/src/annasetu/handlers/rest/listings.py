@@ -119,6 +119,7 @@ def handler(event: Event) -> Response:
                 body=json_body(event),
                 now=now,
                 ai_config=wiring.intake_ai_config(),
+                spend=wiring.spend_meter(),
             )
             return respond(202, out)
         case ("/listings/{id}/voice-turns/skip", "POST"):
