@@ -324,6 +324,27 @@ def user_push():
     return lambda user_id, msg: push_to_user(store, sender, user_id, msg)
 
 
+def notification_templates():
+    from annasetu.config.loader import load_config
+    from annasetu.domain.notification_templates import Templates
+
+    name = os.environ.get("NOTIFICATION_TEMPLATES", "notification_templates_v1")
+    return Templates.from_config(load_config(name))
+
+
+def email_sender():
+    from annasetu.adapters.email import SnsEmailSender
+
+    return SnsEmailSender(client("sns"), topic_arn=env("EMAIL_TOPIC_ARN"))
+
+
 def notification_channels() -> dict:
-    """Email / Web Push adapters (notifications 03, 04); none configured → in-app only."""
-    return {}
+    """Email / Web Push for action-needed alerts; a channel without its env is off."""
+    channels: dict = {}
+    if os.environ.get("EMAIL_OUTBOX_URL"):
+        from annasetu.adapters.email import SqsEmailOutbox
+        from annasetu.services.notification_channels import EmailChannel
+
+        outbox = SqsEmailOutbox(client("sqs"), queue_url=env("EMAIL_OUTBOX_URL"))
+        channels["email"] = EmailChannel(outbox, notification_templates(), app_url=env("APP_URL"))
+    return channels
