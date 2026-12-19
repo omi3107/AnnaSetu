@@ -282,6 +282,7 @@ class ApiStack(Stack):
         self.route("jobs/{id}/position", ["GET"], jobs)
         self.route("listings/{id}/jobs", ["GET"], jobs)
         self.route("sites/{siteId}/jobs", ["GET"], jobs)
+        self.route("orgs/{orgId}/active-jobs", ["GET"], jobs)  # Org Admin map (D27)
         # Pickup: Reassessment reschedules Spoilage Clock alerts; matching ports (Closed →
         # cancel clock alerts) need the Offer timer env too.
         self.route("jobs/{id}/pickup", ["POST"], jobs)

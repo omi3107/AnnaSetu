@@ -5,7 +5,7 @@
 `POST /jobs/{id}/positions`, `GET /jobs/{id}/position`, `GET /listings/{id}/jobs`,
 `GET /sites/{siteId}/jobs`, `POST /jobs/{id}/pickup`, `POST /jobs/{id}/split-proof`,
 `POST /jobs/{id}/handover`, `POST /jobs/{id}/confirm-delivery`, `POST /jobs/{id}/discard`,
-`POST /jobs/{id}/site-outcome`.
+`POST /jobs/{id}/site-outcome`, `GET /orgs/{orgId}/active-jobs`.
 """
 
 import os
@@ -113,6 +113,8 @@ def handler(event: Event) -> Response:
             out = jobs.get_position(ports(), path_param(event, "id"), **who, now=utc_now())
         case ("/listings/{id}/jobs", "GET"):
             out = jobs.listing_jobs(ports(), path_param(event, "id"), **who, now=utc_now())
+        case ("/orgs/{orgId}/active-jobs", "GET"):
+            out = jobs.org_active_jobs(ports(), path_param(event, "orgId"), **who, now=utc_now())
         case ("/sites/{siteId}/jobs", "GET"):
             out = jobs.site_jobs(ports(), path_param(event, "siteId"), **who, now=utc_now())
         case _:

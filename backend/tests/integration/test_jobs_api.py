@@ -93,3 +93,8 @@ def test_delivery_steps_are_routed(api, jobs, step):
     _, job = api("POST", "/shares/{id}/claim", {"id": jobs.share_id}, {"plates": 40})
     status, body = api("POST", f"/jobs/{{id}}/{step}", {"id": job["jobId"]}, {"reason": "x"})
     assert status in (403, 409) and body["error"]["code"] != "NOT_FOUND"
+
+
+def test_org_active_jobs_is_routed(api, jobs):
+    status, body = api("GET", "/orgs/{orgId}/active-jobs", {"orgId": "O1"})
+    assert (status, body["error"]["code"]) == (403, "WRONG_ROLE")  # Volunteer, not Org Admin
