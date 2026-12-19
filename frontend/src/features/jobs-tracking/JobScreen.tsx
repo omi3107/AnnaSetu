@@ -1,7 +1,9 @@
 import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SpoilageClock } from '../food-safety';
+import { formatTime } from '../food-safety/format';
 import { type Job, JobsApiContext } from './jobsApi';
+import { useTracking } from './useTracking';
 
 export function mapsUrl(p: { lat: number; lng: number }): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
@@ -9,8 +11,10 @@ export function mapsUrl(p: { lat: number; lng: number }): string {
 
 /** The Volunteer's current Job (spec: Volunteer Job screen). */
 export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage ?? 'en';
   const jobsApi = useContext(JobsApiContext);
+  const tracking = useTracking(job);
   const [dropping, setDropping] = useState(false);
   const [reason, setReason] = useState('');
   const [failed, setFailed] = useState(false);
@@ -25,10 +29,32 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
     }
   }
 
+  async function startTrip() {
+    setFailed(false);
+    try {
+      await jobsApi.startTrip(job.jobId);
+      onChanged();
+    } catch {
+      setFailed(true);
+    }
+  }
+
   return (
     <section className="jt-page">
       <h1>{t('jobs.yourJob', { count: job.plates })}</h1>
       <p>{t(`jobs.state.${job.state}`)}</p>
+      {tracking === 'on' && <p role="status">{t('jobs.trackingOn')}</p>}
+      {tracking === 'paused' && (
+        <p role="alert" className="jt-notice">
+          {t('jobs.trackingPaused')}
+        </p>
+      )}
+      {job.expectedArrival && job.leg && <p>{t('jobs.arrival', { time: formatTime(job.expectedArrival, lang) })}</p>}
+      {job.state === 'ASSIGNED' && !job.tripStartedAt && (
+        <button type="button" onClick={() => void startTrip()}>
+          {t('jobs.startTrip')}
+        </button>
+      )}
       <SpoilageClock safeUntil={job.safeUntil} startedAt={job.assignedAt} />
       {job.pickupAddress && (
         <p>

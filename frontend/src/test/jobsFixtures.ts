@@ -31,6 +31,10 @@ export function job(over: Partial<Job> = {}): Job {
     platesActual: null,
     assignedAt: '2026-12-18T11:35:00Z',
     tripStartedAt: null,
+    leg: null,
+    expectedArrival: null,
+    arrivalCaution: false,
+    simulated: false,
     pickupArea: 'Connaught Place',
     siteArea: 'Sector 3',
     sensitive: true,
@@ -55,6 +59,10 @@ export function fakeJobsApi(over: Partial<JobsApi> = {}): JobsApi {
     claim: vi.fn(async () => job()),
     myJobs: vi.fn(async () => []),
     release: vi.fn(async () => undefined),
+    startTrip: vi.fn(async () => job({ tripStartedAt: '2026-12-18T11:40:00Z', leg: 'PICKUP' })),
+    postPositions: vi.fn(async () => ({ accepted: 1, expectedArrival: null })),
+    listingJobs: vi.fn(async () => []),
+    siteJobs: vi.fn(async () => []),
     ...over,
   } as JobsApi;
 }

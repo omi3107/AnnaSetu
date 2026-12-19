@@ -49,6 +49,12 @@ export interface Job {
   platesActual: number | null;
   assignedAt: string;
   tripStartedAt: string | null;
+  leg: 'PICKUP' | 'DELIVERY' | null;
+  expectedArrival: string | null;
+  arrivalCaution: boolean;
+  simulated: boolean;
+  /** Only for watchers of the current leg (D27). */
+  position?: { lat: number; lng: number; at: string; stale: boolean };
   pickupArea: string | null;
   siteArea: string | null;
   sensitive: boolean;
@@ -66,6 +72,17 @@ export interface JobsApi {
   claim(shareId: string, plates: number): Promise<Job>;
   myJobs(): Promise<Job[]>;
   release(jobId: string, reason: string): Promise<void>;
+  startTrip(jobId: string): Promise<Job>;
+  postPositions(jobId: string, positions: Fix[]): Promise<{ accepted: number; expectedArrival: string | null }>;
+  listingJobs(listingId: string): Promise<Job[]>;
+  siteJobs(siteId: string): Promise<Job[]>;
+}
+
+export interface Fix {
+  lat: number;
+  lng: number;
+  accuracyM?: number;
+  at: string;
 }
 
 const enc = encodeURIComponent;
@@ -78,6 +95,10 @@ export function createJobsApi(client: ApiClient = api): JobsApi {
     release: async (jobId, reason) => {
       await client.post(`/jobs/${enc(jobId)}/release`, { reason });
     },
+    startTrip: (jobId) => client.post<Job>(`/jobs/${enc(jobId)}/start-trip`, {}),
+    postPositions: (jobId, positions) => client.post(`/jobs/${enc(jobId)}/positions`, { positions }),
+    listingJobs: async (listingId) => (await client.get<{ items: Job[] }>(`/listings/${enc(listingId)}/jobs`)).items,
+    siteJobs: async (siteId) => (await client.get<{ items: Job[] }>(`/sites/${enc(siteId)}/jobs`)).items,
   };
 }
 
