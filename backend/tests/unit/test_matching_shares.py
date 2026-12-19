@@ -12,6 +12,7 @@ from annasetu.domain.matching import (
     InvalidTransition,
     MatchDish,
     MatchRules,
+    ShareTally,
     SiteSnapshot,
     TravelLeg,
     candidates,
@@ -246,7 +247,7 @@ def test_invalid_share_transitions(state, new):
 
 
 def sh(state, offered, accepted=None):
-    return {"state": state, "platesOffered": offered, "platesAccepted": accepted}
+    return ShareTally(state, accepted or 0)
 
 
 @pytest.mark.parametrize(

@@ -397,6 +397,17 @@ ACTIVE_SHARE_STATES = frozenset({OFFERED, ACCEPTED})
 PLACED_SHARE_STATES = frozenset({ACCEPTED, COMPLETED})
 ENDED_JOB_STATES = frozenset({"DELIVERED", "REJECTED_AT_PICKUP", "DISCARDED", "CANCELLED"})
 
+LISTING_OPEN, LISTING_PARTLY_MATCHED = "OPEN", "PARTLY_MATCHED"
+LISTING_MATCHED, LISTING_CLOSED, LISTING_WITHDRAWN = "MATCHED", "CLOSED", "WITHDRAWN"
+
+
+@dataclass(frozen=True)
+class ShareTally:
+    """What the Listing state needs from a Share: its state and accepted Plates."""
+
+    state: str
+    plates_accepted: int = 0
+
 
 class InvalidTransition(ValueError):
     code = "INVALID_TRANSITION"
@@ -410,7 +421,7 @@ def share_transition(state: str, new: str) -> str:
 
 def listing_state(
     plates: int,
-    shares: Sequence[Mapping[str, Any]],
+    shares: Sequence[ShareTally],
     job_states: Sequence[str],
     discarded_plates: int,
     *,
@@ -418,11 +429,11 @@ def listing_state(
 ) -> str:
     """Listing state from its Shares and Jobs (D75). Withdrawn is the Donor's act."""
     if withdrawn:
-        return "WITHDRAWN"
-    placed = sum(s.get("platesAccepted") or 0 for s in shares if s["state"] in PLACED_SHARE_STATES)
+        return LISTING_WITHDRAWN
+    placed = sum(s.plates_accepted for s in shares if s.state in PLACED_SHARE_STATES)
     if placed + discarded_plates >= plates:
-        ended = all(s["state"] not in ACTIVE_SHARE_STATES for s in shares) and all(
+        ended = all(s.state not in ACTIVE_SHARE_STATES for s in shares) and all(
             j in ENDED_JOB_STATES for j in job_states
         )
-        return "CLOSED" if ended else "MATCHED"
-    return "PARTLY_MATCHED" if placed else "OPEN"
+        return LISTING_CLOSED if ended else LISTING_MATCHED
+    return LISTING_PARTLY_MATCHED if placed else LISTING_OPEN

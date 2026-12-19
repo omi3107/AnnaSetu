@@ -10,7 +10,7 @@ import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 from annasetu.domain.matching import TravelLeg
 from annasetu.domain.timefmt import utc_now
@@ -18,6 +18,14 @@ from annasetu.domain.timefmt import utc_now
 Point = tuple[float, float]  # (lat, lng)
 TRAVEL_MODES = {"CAR": "Car", "SCOOTER": "Scooter"}
 TRAVEL_ESTIMATED = "TRAVEL_ESTIMATED"
+
+
+class TravelTimes(Protocol):
+    """Route time pickup → each Site; real (Routes v2) or fake (tests, no ROUTES_ENABLED)."""
+
+    def legs(
+        self, listing_id: str, origin: Point, sites: Mapping[str, Point], *, vehicle: str = "CAR"
+    ) -> "TravelResult": ...
 
 
 @dataclass(frozen=True)

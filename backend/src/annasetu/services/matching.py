@@ -13,9 +13,11 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
+from annasetu.adapters.clock_scheduler import ClockScheduler
 from annasetu.adapters.listing_store import ListingRecord, ListingStore, listing_key
 from annasetu.adapters.matching_store import MatchingStore, share_key
 from annasetu.adapters.offer_scheduler import OfferScheduler
+from annasetu.adapters.travel import TravelTimes
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
 from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
 from annasetu.domain.decision import ACCEPT, VerdictSnapshot, record_decision
@@ -24,6 +26,11 @@ from annasetu.domain.ids import new_ulid
 from annasetu.domain.matching import (
     ACCEPTED,
     CANCELLED,
+    LISTING_CLOSED,
+    LISTING_MATCHED,
+    LISTING_OPEN,
+    LISTING_PARTLY_MATCHED,
+    LISTING_WITHDRAWN,
     OFFERED,
     PLACED_SHARE_STATES,
     REJECTED,
@@ -34,6 +41,7 @@ from annasetu.domain.matching import (
     MatchDish,
     MatchRules,
     PlannedShare,
+    ShareTally,
     SiteSnapshot,
     candidates,
     listing_state,
@@ -50,7 +58,7 @@ from annasetu.services.errors import ServiceError
 
 log = logging.getLogger(__name__)
 
-MATCHABLE_STATES = ("OPEN", "PARTLY_MATCHED")
+MATCHABLE_STATES = (LISTING_OPEN, LISTING_PARTLY_MATCHED)
 
 
 @dataclass(frozen=True)
@@ -60,10 +68,10 @@ class MatchingPorts:
     uow: UnitOfWork
     listings: ListingStore
     store: MatchingStore
-    travel: Any  # adapters.travel.LocationTravel | FakeTravel
+    travel: TravelTimes
     offers: OfferScheduler
     rules: MatchRules
-    clock: Any = None  # adapters.clock_scheduler.ClockScheduler: cancelled on Closed/Withdrawn
+    clock: ClockScheduler | None = None  # Spoilage Clock alerts, cancelled on Closed/Withdrawn
 
 
 def _dt(value: Any) -> datetime | None:
@@ -485,7 +493,12 @@ def listing_state_after(
         if all(s["shareId"] != share_id for s in shares):
             shares.append(dict(fields))
     disc = int(record.meta.get("discardedPlates") or 0) if discarded is None else discarded
-    return listing_state(int(record.meta["plates"]), shares, [], disc)
+    return listing_state(int(record.meta["plates"]), tallies(shares), [], disc)
+
+
+def tallies(shares: Sequence[Mapping[str, Any]]) -> list[ShareTally]:
+    """Share items → what the domain's Listing state needs."""
+    return [ShareTally(s["state"], int(s.get("platesAccepted") or 0)) for s in shares]
 
 
 @dataclass(frozen=True)
@@ -1039,7 +1052,7 @@ def decide_remainder(
         "state": new_state,
         "matching": {**matching, "status": "DONE", "unplacedPlates": 0, "remainderAction": None},
     }
-    if new_state == "CLOSED":
+    if new_state == LISTING_CLOSED:
         fields["closedAt"] = iso_utc(now)
     ports.uow.commit(
         changes=[Update(key=listing_key(listing_id), expected_version=record.version, set=fields)],
@@ -1055,7 +1068,7 @@ def decide_remainder(
             )
         ],
     )
-    if new_state == "CLOSED":
+    if new_state == LISTING_CLOSED:
         cancel_clock(ports, listing_id)
     return {
         "listingId": listing_id,
@@ -1067,7 +1080,7 @@ def decide_remainder(
 
 # --- Donor: progress, withdraw, reduce Plates (D27, D75) -----------------------------
 
-WITHDRAWABLE_STATES = ("OPEN", "PARTLY_MATCHED", "MATCHED")
+WITHDRAWABLE_STATES = (LISTING_OPEN, LISTING_PARTLY_MATCHED, LISTING_MATCHED)
 
 
 def shares_view(store: MatchingStore, listing_id: str) -> list[dict[str, Any]]:
@@ -1095,7 +1108,9 @@ def shares_view(store: MatchingStore, listing_id: str) -> list[dict[str, Any]]:
     return out
 
 
-def _load_owned(ports, listing_id, user_id, membership) -> ListingRecord:
+def _load_owned(
+    ports: MatchingPorts, listing_id: str, user_id: str, membership: Membership
+) -> ListingRecord:
     record = ports.listings.load(listing_id)
     if record is None:
         raise ServiceError(404, "NOT_FOUND", "Listing not found")
@@ -1182,7 +1197,7 @@ def withdraw_listing(
             if s["state"] == OFFERED:
                 offered.append(s["shareId"])
     listing_set: dict[str, Any] = {
-        "state": "WITHDRAWN",
+        "state": LISTING_WITHDRAWN,
         "withdrawnAt": iso_utc(now),
         "withdrawReason": text,
     }
@@ -1200,7 +1215,7 @@ def withdraw_listing(
             actor=actor,
             rules_version=record.meta.get("rulesVersion"),
             from_state=record.meta.get("state"),
-            to_state="WITHDRAWN",
+            to_state=LISTING_WITHDRAWN,
             reason=text,
             now=now,
         )
@@ -1219,7 +1234,7 @@ def withdraw_listing(
     for share_id in offered:
         _cancel_timers(ports.offers, share_id)
     cancel_clock(ports, listing_id)
-    return {"listingId": listing_id, "state": "WITHDRAWN"}
+    return {"listingId": listing_id, "state": LISTING_WITHDRAWN}
 
 
 def reduce_plates(
@@ -1299,7 +1314,8 @@ def reduce_plates(
             409, "INVALID_TRANSITION", "Accepted Plates can't be removed; ask the Site to cancel"
         )
     # Only accepted Shares count as placed, and they never shrink here.
-    new_state = listing_state(plates, shares, [], int(record.meta.get("discardedPlates") or 0))
+    discarded = int(record.meta.get("discardedPlates") or 0)
+    new_state = listing_state(plates, tallies(shares), [], discarded)
     changes.insert(
         0,
         Update(
