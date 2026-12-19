@@ -10,6 +10,7 @@ from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_location as location
 from aws_cdk import aws_scheduler as scheduler
+from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sqs as sqs
 from aws_cdk.aws_apigatewayv2_authorizers import WebSocketLambdaAuthorizer
@@ -144,6 +145,16 @@ class ApiStack(Stack):
         self.route("notifications", ["GET"], inbox)
         self.route("notifications/{id}/read", ["POST"], inbox)
         self.route("notifications/read-all", ["POST"], inbox)
+        self.route("me/push-subscriptions", ["POST"], inbox)
+        self.route("me/push-subscriptions/{id}", ["DELETE"], inbox)
+
+        # VAPID keys for Web Push (D90): set the value to
+        # {"publicKey", "privateKey", "subject"} after deploy; push stays off until then.
+        vapid = secretsmanager.Secret(
+            self, "VapidKeys", description="Web Push VAPID key pair (JSON); set after deploy"
+        )
+        vapid.grant_read(notifier)
+        notifier.add_environment("VAPID_SECRET_ARN", vapid.secret_arn)
 
     def _email(self, notifier: lambda_.Function) -> None:
         """Email for action-needed alerts (D81): Notifier → SQS outbox → sender → SNS.
