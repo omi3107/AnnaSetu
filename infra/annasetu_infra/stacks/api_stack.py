@@ -83,6 +83,7 @@ class ApiStack(Stack):
         self._intake()
         self._donors()
         self._matching()
+        self._jobs()
 
     def _listings(self) -> None:
         """Draft create/edit/read, confirm, FSSAI Label (speak-to-list 02, food-safety)."""
@@ -225,6 +226,17 @@ class ApiStack(Stack):
             self.route(f"listings/{{id}}/{action}", ["POST"], offers)
         # PATCH /listings/{id} { plates } on a confirmed Listing shrinks Offers (D75).
         self.grant_offer_scheduling(self.listings_fn)
+
+    def _jobs(self) -> None:
+        """Jobs (jobs-tracking): open Shares, Claim, drop-out, Job view (D27, D88)."""
+        jobs = self.handler("Jobs", "annasetu.handlers.rest.jobs.handler")
+        self.jobs_fn = jobs
+        grant_state_changes(jobs, self.data, self.domain_events)
+        self.route("orgs/{orgId}/open-shares", ["GET"], jobs)
+        self.route("shares/{id}/claim", ["POST"], jobs)
+        self.route("jobs/{id}", ["GET"], jobs)
+        self.route("jobs/{id}/release", ["POST"], jobs)
+        self.route("volunteers/me/jobs", ["GET"], jobs)
 
     def grant_offer_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Offer timers (`wiring.offer_scheduler()`)."""
