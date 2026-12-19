@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { changeLanguage } from '../../i18n';
+import type { RealtimeClient, ServerEvent } from '../../lib/realtime';
 import { fakeAuth } from '../../test/fakeAuth';
 import { fakeJobsApi, job } from '../../test/jobsFixtures';
 import { AuthContext } from '../accounts-roles';
@@ -72,4 +73,28 @@ it('tapping a Job opens its detail', async () => {
   expect(row).toHaveAttribute('aria-expanded', 'false');
   await userEvent.click(row);
   expect(screen.getByText('Pickup in Connaught Place')).toBeInTheDocument();
+});
+
+it('refetches when a listed Job pushes a change (live positions)', async () => {
+  const subjects: unknown[] = [];
+  const listeners: ((e: ServerEvent) => void)[] = [];
+  const client = {
+    subscribe: (s: unknown, l: (e: ServerEvent) => void) => {
+      subjects.push(s);
+      listeners.push(l);
+      return () => undefined;
+    },
+    onStatus: () => () => {},
+    getStatus: () => 'open',
+  } as unknown as RealtimeClient;
+  const api = fakeJobsApi({ orgActiveJobs: vi.fn(async () => ({ sites: [SITE], items: [job({ jobId: 'J9' })] })) });
+  render(
+    <JobsApiContext.Provider value={api}>
+      <OrgJobsMap orgId="O1" client={client} />
+    </JobsApiContext.Provider>,
+  );
+  await waitFor(() => expect(subjects).toContainEqual({ jobId: 'J9' }));
+  const before = vi.mocked(api.orgActiveJobs).mock.calls.length;
+  await act(async () => listeners.forEach((l) => l({ type: 'job.changed', at: '', data: { jobId: 'J9' } } as ServerEvent)));
+  expect(vi.mocked(api.orgActiveJobs).mock.calls.length).toBeGreaterThan(before);
 });

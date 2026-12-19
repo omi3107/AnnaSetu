@@ -1,36 +1,36 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
+import { realtime, type RealtimeClient, useLiveResource } from '../../lib/realtime';
 import { SpoilageClock } from '../food-safety';
 import { useTranslation } from 'react-i18next';
 import { formatTime } from '../food-safety/format';
 import { JobsApiContext, type OrgActiveJobs } from './jobsApi';
 import { LiveMap, type MapPoint } from './LiveMap';
+import { useWatchJobs } from './useWatchJobs';
 
-const POLL_MS = 5_000; // WebSocket fallback until the Notifier pushes positions
+/** New Jobs may start without a notification to the Org Admin: sweep for them now and then. */
+const NEW_JOBS_SWEEP_MS = 30_000;
 
 /** Org Admin: all active Jobs of the Organization on one live map, with each
  *  Volunteer's leg and Expected Arrival (D27, D92). Embedded by the site-ops Org overview. */
-export function OrgJobsMap({ orgId }: { orgId: string }) {
+export function OrgJobsMap({ orgId, client = realtime }: { orgId: string; client?: RealtimeClient }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? 'en';
   const jobsApi = useContext(JobsApiContext);
-  const [data, setData] = useState<OrgActiveJobs | null>(null);
-  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    try {
-      setData(await jobsApi.orgActiveJobs(orgId));
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, [jobsApi, orgId]);
-
+  // Live: each active Job's changes and positions (`job.changed`) plus the inbox; polled
+  // every 5 s while the socket is down (D64).
+  const load = useCallback(() => jobsApi.orgActiveJobs(orgId), [jobsApi, orgId]);
+  const live = useLiveResource<OrgActiveJobs>({ inbox: true }, load, { client });
+  const data = live.data ?? null;
+  const failed = live.error !== undefined;
+  const { refresh, isLive } = live;
+  useWatchJobs(data ? data.items.map((j) => j.jobId) : [], client, refresh);
   useEffect(() => {
-    void refresh();
-    const id = setInterval(() => void refresh(), POLL_MS);
+    if (!isLive) return; // useLiveResource already polls
+    const id = setInterval(() => void refresh(), NEW_JOBS_SWEEP_MS);
     return () => clearInterval(id);
-  }, [refresh]);
+  }, [isLive, refresh]);
 
   if (!data) return failed ? <p role="alert">{t('jobs.failed')}</p> : <p aria-busy="true">{t('jobs.loading')}</p>;
   const area = (siteId: string) => data.sites.find((s) => s.siteId === siteId)?.area ?? siteId;
