@@ -49,6 +49,7 @@ class MatchRules:
     reply_fraction: float
     reply_floor: timedelta
     lost_timer_grace: timedelta
+    headcount_reminder_lead: timedelta = timedelta(hours=2)  # site-ops reminders (D92)
 
     @classmethod
     def from_config(cls, cfg: VersionedConfig) -> "MatchRules":
@@ -71,6 +72,7 @@ class MatchRules:
                 reply_fraction=float(reply["fractionOfTimeLeft"]),
                 reply_floor=timedelta(minutes=int(reply["floorMinutes"])),
                 lost_timer_grace=timedelta(seconds=int(d["lostTimerGraceSeconds"])),
+                headcount_reminder_lead=timedelta(hours=float(d["headcountReminderHoursBefore"])),
             )
         except (KeyError, TypeError, ValueError) as e:
             raise MatchRulesError(f"Match Rules {cfg.version}: missing or bad field ({e})") from e

@@ -67,12 +67,14 @@ class MatchingStore:
         return {o["orgId"]: o.get("verificationStatus", "PENDING") for o in orgs}
 
     def headcounts(self, site_id: str, since_date: str) -> list[dict[str, Any]]:
-        """Headcount items from `since_date` (ISO date) on."""
+        """Headcount items from `since_date` (ISO date) on (only `HC#…`: other items such
+        as reminder markers share the partition)."""
         return self._query(
-            KeyConditionExpression="pk = :pk AND sk >= :since",
+            KeyConditionExpression="pk = :pk AND sk BETWEEN :since AND :end",
             ExpressionAttributeValues={
                 ":pk": to_attr(f"SITE#{site_id}"),
                 ":since": to_attr(f"HC#{since_date}"),
+                ":end": to_attr("HC#~"),
             },
         )
 

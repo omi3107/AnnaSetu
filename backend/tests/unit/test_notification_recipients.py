@@ -260,3 +260,14 @@ def test_donor_holds_food_before_any_claim_and_nobody_after_discard():
         platform_admins=(),
     )
     assert current_holders(after) == []
+
+
+def test_headcount_reminder_goes_in_app_to_that_sites_incharge():
+    data = {"siteId": "site1", "orgId": "org1", "date": "2026-12-18", "mealServiceId": "ms-d",
+            "mealServiceName": "Dinner", "startsAt": "2026-12-18T13:30:00.000Z"}  # fmt: skip
+    (r,) = recipients(ev("HeadcountMissing", "site1", data), CTX)
+    assert (r.user_id, r.type, r.action_needed) == ("si1", "HEADCOUNT_REMINDER", False)
+    assert r.channels == {IN_APP}  # D90
+    assert r.dedupe_key == "HEADCOUNT_REMINDER#site1#2026-12-18#ms-d#si1"
+    assert r.deep_link == "/site?role=SITE_INCHARGE:site1"
+    assert r.params["mealServiceName"] == "Dinner"

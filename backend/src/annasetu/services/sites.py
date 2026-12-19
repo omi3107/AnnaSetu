@@ -5,11 +5,14 @@ Every change goes through the unit of work with its Audit entry and a domain eve
 for one of their Sites is recorded "on behalf of Site" (criterion 9).
 """
 
+import hashlib
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from annasetu.adapters.job_scheduler import JobScheduler
 from annasetu.adapters.matching_store import MatchingStore
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
 from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
@@ -31,6 +34,8 @@ from annasetu.domain.permissions import Membership, Resource, site_fields_denied
 from annasetu.domain.timefmt import iso_utc
 from annasetu.services.accounts import authorize
 from annasetu.services.errors import ServiceError, validation_failed
+
+log = logging.getLogger(__name__)
 
 HEADCOUNT_MAX = 5000
 STORAGE_MAX = 5000
@@ -79,13 +84,13 @@ def site_resource(site: Mapping[str, Any]) -> Resource:
     return Resource(site_ids={site["siteId"]}, org_ids={site["orgId"]})
 
 
-def _paused_until(site: Mapping[str, Any], now: datetime) -> datetime | None:
+def active_pause(site: Mapping[str, Any], now: datetime) -> datetime | None:
     raw = site.get("offersPausedUntil")
     until = datetime.fromisoformat(raw) if raw else None
     return until if is_paused(until, now) else None
 
 
-def _headcounts(store: MatchingStore, site_id: str, since: date) -> dict[tuple[str, str], dict]:
+def load_headcounts(store: MatchingStore, site_id: str, since: date) -> dict[tuple[str, str], dict]:
     out = {}
     for h in store.headcounts(site_id, since.isoformat()):
         _, day, ms_id = h["sk"].split("#", 2)
@@ -149,7 +154,7 @@ def site_view(
     """`GET /sites/{id}`: own Site, so the exact address is included (D27)."""
     keys = ("siteId", "orgId", "name", "area", "city", "location", "exactAddress", "purpose")
     out: dict[str, Any] = {k: site[k] for k in keys if site.get(k) is not None}
-    until = _paused_until(site, now)
+    until = active_pause(site, now)
     out.update(
         sensitive=bool(site.get("sensitive")),
         capacity=int(site.get("capacity") or 0),
@@ -172,7 +177,7 @@ def _view(ports: SitesPorts, site_id: str, now: datetime) -> dict[str, Any]:
     day = service_day(parse_meal_services(site.get("mealServices")), now)
     return site_view(
         site,
-        _headcounts(ports.store, site_id, day - timedelta(days=1)),
+        load_headcounts(ports.store, site_id, day - timedelta(days=1)),
         now=now,
         rules=ports.rules,
         pending_offers=len(ports.store.site_shares(site_id, "OFFERED")),
@@ -331,7 +336,7 @@ def set_pause(
         action, to_state, event = "SITE_PAUSED", "PAUSED", "SitePaused"
         data: dict[str, Any] = {"until": iso_utc(until)}
     else:
-        if _paused_until(site, now) is None:
+        if active_pause(site, now) is None:
             return _view(ports, site_id, now)  # nothing to resume
         change = Update(
             key=key, expected_version=version, remove=["offersPausedUntil", "pauseReason"]
@@ -523,3 +528,101 @@ def count_delivery(
             continue  # another Delivery or a Headcount change won; read again
         return "COUNTED"
     raise ConflictError("Plates received kept changing")
+
+
+# --- Headcount reminders (site-ops 04; D90, D92, criterion 7) -------------------------
+
+PLAN_REMINDERS = "PLAN_HEADCOUNT_REMINDERS"
+HEADCOUNT_REMINDER = "HEADCOUNT_REMINDER"
+
+
+def reminder_name(site_id: str, day: str, meal_service_id: str) -> str:
+    """Scheduler names allow 64 chars: hash the Site / date / Meal Service."""
+    digest = hashlib.sha1(f"{site_id}#{day}#{meal_service_id}".encode()).hexdigest()  # noqa: S324
+    return f"hc-{digest}"
+
+
+def plan_headcount_reminders(ports: SitesPorts, timers: JobScheduler, *, now: datetime) -> int:
+    """Daily: one timer per Meal Service starting today (IST), lead time before its start.
+    Times already past are skipped. Returns timers scheduled."""
+    day = now.astimezone(IST).date()
+    planned = 0
+    for site in ports.store.sites(ports.rules.default_city):
+        if site.get("active", True) is False:
+            continue
+        for ms in parse_meal_services(site.get("mealServices")):
+            at = datetime.combine(day, ms.start, IST) - ports.rules.headcount_reminder_lead
+            if at <= now:
+                continue
+            payload = {
+                "kind": HEADCOUNT_REMINDER,
+                "siteId": site["siteId"],
+                "date": day.isoformat(),
+                "mealServiceId": ms.meal_service_id,
+            }
+            try:
+                timers.schedule(
+                    reminder_name(site["siteId"], day.isoformat(), ms.meal_service_id), at, payload
+                )
+            except Exception:
+                log.exception("Headcount reminder not scheduled", extra={"siteId": site["siteId"]})
+                continue
+            planned += 1
+    return planned
+
+
+def headcount_reminder(
+    ports: SitesPorts, site_id: str, day: str, meal_service_id: str, *, now: datetime
+) -> str:
+    """Timer fired: remind the Site In-charge (in-app, D90) only if Headcount is still missing.
+    A marker item makes it one reminder per Meal Service per day."""
+    try:
+        site = load_site(ports.store, site_id)
+    except ServiceError:
+        return "SKIPPED"
+    services = {m.meal_service_id: m for m in parse_meal_services(site.get("mealServices"))}
+    ms = services.get(meal_service_id)
+    if ms is None:
+        return "SKIPPED"  # Meal Service removed meanwhile
+    record = ports.store.get(headcount_key(site_id, day, meal_service_id)) or {}
+    if record.get("headcount") is not None:
+        return "SET"
+    starts_at = datetime.combine(date.fromisoformat(day), ms.start, IST)
+    marker = {"pk": f"SITE#{site_id}", "sk": f"HCREMIND#{day}#{meal_service_id}"}
+    detail = {"date": day, "mealServiceId": meal_service_id}
+    try:
+        ports.uow.commit(
+            changes=[Create(key=marker, item={**marker, "sentAt": iso_utc(now)})],
+            audit=[_audit("HEADCOUNT_REMINDER_SENT", site, SYSTEM_ACTOR, now, snapshot=detail)],
+            events=[
+                _event(
+                    "HeadcountMissing",
+                    site,
+                    SYSTEM_ACTOR,
+                    now,
+                    **detail,
+                    mealServiceName=ms.name,
+                    startsAt=iso_utc(starts_at),
+                )
+            ],
+        )
+    except ConflictError:
+        return "DUPLICATE"
+    return "REMINDED"
+
+
+def handle_site_timer(
+    ports: SitesPorts, timers: JobScheduler, payload: Mapping[str, Any], *, now: datetime
+) -> str:
+    kind = payload.get("kind")
+    if kind == PLAN_REMINDERS:
+        return f"PLANNED {plan_headcount_reminders(ports, timers, now=now)}"
+    if kind == HEADCOUNT_REMINDER:
+        return headcount_reminder(
+            ports,
+            str(payload["siteId"]),
+            str(payload["date"]),
+            str(payload["mealServiceId"]),
+            now=now,
+        )
+    return "UNKNOWN"

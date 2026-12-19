@@ -320,6 +320,9 @@ def _rows(event: DomainEvent, ctx: ListingContext) -> list[_Row]:
         return [_Row("JOB_DELIVERED", donor + vol(job_vol) + oa)]
     if t == "JobDiscarded":
         return [_Row("JOB_DISCARDED", donor + si + vol(job_vol) + oa)]
+    if t == "HeadcountMissing":  # in-app only (D90); one per Meal Service per day
+        entity = f"{eid}#{d.get('date')}#{d.get('mealServiceId')}"
+        return [_Row("HEADCOUNT_REMINDER", si, dedupe_entity=entity)]
     if t == "SiteOutcomeReminder":
         return [_Row("SITE_OUTCOME_REMINDER", si, dedupe_entity=f"{eid}#{d.get('n')}")]
     return []
@@ -337,6 +340,8 @@ _PARAM_KEYS = (
     "expired",
     "round",
     "n",
+    "mealServiceName",
+    "startsAt",
 )
 
 

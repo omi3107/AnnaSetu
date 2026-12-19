@@ -299,6 +299,21 @@ def job_store():
     return JobStore(client("dynamodb"), core_table=env("CORE_TABLE"))
 
 
+def site_scheduler():
+    """Headcount reminder timers (site-ops 04, ADR 0004 pattern); set by infra `ApiStack._sites`."""
+    from annasetu.adapters.job_scheduler import EventBridgeJobScheduler, NoJobScheduler
+
+    group = os.environ.get("SITE_SCHEDULE_GROUP")
+    if not group:
+        return NoJobScheduler()
+    return EventBridgeJobScheduler(
+        client("scheduler"),
+        group=group,
+        target_arn=env("SITE_TIMER_TARGET_ARN"),
+        role_arn=env("SITE_SCHEDULER_ROLE_ARN"),
+    )
+
+
 def job_scheduler():
     """Job timers (ADR 0005); names set by infra `ApiStack.grant_job_scheduling`."""
     from annasetu.adapters.job_scheduler import EventBridgeJobScheduler, NoJobScheduler
