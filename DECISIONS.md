@@ -788,6 +788,7 @@ Made while building notifications 01–06. Extends D6, D34, D61, D90.
 - **Current holder** per Job: Donor while any portion is not picked up (Assigned Job, unclaimed Plates on a live Share, or nothing picked up yet), Volunteer while Picked Up, Site In-charge after Hand-over. Discarded → nobody.
 - **`JobDiscarded`** (not in the spec table) is told to the Donor, Site In-charge, Volunteer and Org Admin, as a reject Decision (D61).
 - Headcount reminder (D92) has no event yet (site-ops); no row until it exists.
+- **Email** (D81): Notifier → SQS outbox (no email address in it) → sender Lambda → one SNS topic; each user's email subscription filters on `userId`. 3 failed receives → DLQ + alarm. SNS subjects must be ASCII, so non-ASCII (Hindi) titles use the subject "AnnaSetu: action needed" and lead the body instead. Templates for email and push: `notification_templates_v1` (versioned config). Deep links use `APP_URL` (CDK context `appUrl`).
 
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
