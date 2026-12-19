@@ -306,3 +306,24 @@ def tracker():
     if not name:
         return FakeTracker()
     return LocationTracker(client("location"), tracker_name=name)
+
+
+def notification_store():
+    from annasetu.adapters.notification_store import NotificationStore
+
+    return NotificationStore(client("dynamodb"), core_table=env("CORE_TABLE"))
+
+
+def user_push():
+    """`(user_id, message)` → that user's WebSocket connections; no-op without WS_ENDPOINT."""
+    from annasetu.adapters.ws_push import push_to_user
+
+    if not os.environ.get("WS_ENDPOINT"):
+        return lambda _user_id, _msg: None
+    store, sender = connection_store(), ws_sender()
+    return lambda user_id, msg: push_to_user(store, sender, user_id, msg)
+
+
+def notification_channels() -> dict:
+    """Email / Web Push adapters (notifications 03, 04); none configured → in-app only."""
+    return {}
