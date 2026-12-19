@@ -694,6 +694,15 @@
     "decision": {
       "ACCEPT": "accepted",
       "REJECT": "rejected"
+    },
+    "push": {
+      "title": "Phone notifications",
+      "why": "Get a phone notification for urgent alerts, even when the app is closed.",
+      "allow": "Allow notifications",
+      "notNow": "Not now",
+      "ok": "OK",
+      "blocked": "Notifications are blocked. To get alerts, allow notifications for this site in your browser settings.",
+      "unsupported": "Your browser can't show notifications; install the app or use email."
     }
   }
 }

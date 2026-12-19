@@ -11,3 +11,5 @@
 .nt-toast { position: fixed; left: var(--as-space-md); right: var(--as-space-md); bottom: calc(var(--as-size-touch-target) + var(--as-space-lg)); z-index: 20; display: flex; align-items: center; border-radius: var(--as-radius-md); background: var(--as-color-surface); border: 1px solid var(--as-color-outline); box-shadow: 0 2px 8px rgb(0 0 0 / 20%); }
 .nt-toast--action { border: 2px solid var(--as-color-primary); font-weight: var(--as-font-weight-bold); }
 .nt-close { min-width: var(--as-size-touch-target); min-height: var(--as-size-touch-target); background: none; border: 0; font-size: 1.25rem; cursor: pointer; }
+.nt-prompt { border: 1px solid var(--as-color-primary); border-radius: var(--as-radius-md); padding: var(--as-space-md); display: grid; gap: var(--as-space-sm); justify-items: start; }
+.nt-prompt button { min-height: var(--as-size-touch-target); }

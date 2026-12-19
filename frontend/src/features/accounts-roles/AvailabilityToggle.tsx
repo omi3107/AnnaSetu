@@ -1,8 +1,10 @@
 import { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PushPrompt } from '../notifications/PushPrompt';
 import { RolesApiContext, type VolunteerProfile } from './rolesApi';
 
-/** Volunteer Availability on/off (D25), shown on the account page for the Volunteer role. */
+/** Volunteer Availability on/off (D25), shown on the account page for the Volunteer role.
+ * Turning it on is the moment to ask for push permission (notifications spec). */
 export function AvailabilityToggle() {
   const { t } = useTranslation();
   const rolesApi = useContext(RolesApiContext);
@@ -15,6 +17,7 @@ export function AvailabilityToggle() {
 
   if (!profile) return failed ? <p role="alert">{t('setup.failed')}</p> : null;
   return (
+    <>
     <label>
       <input
         type="checkbox"
@@ -32,5 +35,7 @@ export function AvailabilityToggle() {
       {t('setup.available')}
       {failed && <span className="auth-error"> {t('setup.failed')}</span>}
     </label>
+    {profile.available && <PushPrompt />}
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { formatTime } from '../food-safety/format';
 import { ReplyCountdown } from './ReplyCountdown';
 import { type Offer, OffersApiContext } from './offersApi';
 import './offers.css';
+import { PushPrompt } from '../notifications/PushPrompt';
 
 const POLL_MS = 5_000; // WebSocket fallback (D64)
 
@@ -102,6 +103,7 @@ export function OfferInboxPage() {
   return (
     <section className="mo-page">
       <h1>{t('pages.offers.title')}</h1>
+      <PushPrompt />
       {offers.length === 0 ? (
         <p>{t('offers.empty')}</p>
       ) : (
