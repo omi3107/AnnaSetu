@@ -11,11 +11,11 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | speak-to-list | 6 | 7 |
 | accounts-roles | 6 | 7 |
 | matching-offers | 7 | 7 |
-| jobs-tracking | 6 | 10 |
+| jobs-tracking | 9 | 10 |
 | notifications | 0 | 6 |
 | site-ops | 1 | 6 |
 | impact-dashboard | 0 | 7 |
-| **All Built** | **37** | **61** |
+| **All Built** | **40** | **61** |
 
 ## Progress so far
 
@@ -31,6 +31,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - 2026-12-19: code review of site-ops 01 + matching-offers: Need factor, serve buffer, travel cache TTL now required from config; default city moved into Match Rules; tickets 04/05/07 and matching spec reworded for ADR 0004 and 5 s polling; `main` pushed to GitHub.
 - 2026-12-19: review follow-ups: intake API tests pin the clock (flake fixed); matching ports typed (`TravelTimes`, `ClockScheduler`), `ShareTally` + Listing state constants; lost Offer TIMEOUT recovered when the Site inbox loads (`lostTimerGraceSeconds`, ADR 0004 note).
 - 2026-12-19: jobs-tracking 01–04, 06, 07 done; 05 partly (simulator built, Lambda + sign-in open). Claim/drop-out, alert loop on EventBridge Scheduler (ADR 0005), Start trip + Live Tracking (Amazon Location Tracker adapter, role-filtered views, Expected Arrival + Caution), Pickup Checklist + Reassessment + Listing close (`cancel_clock`), Split Proof, D103.
+- 2026-12-19: jobs-tracking 08–10 done. Hand-over (photo or Reason, tracking stops, 10-min reminder), Delivery Decision (actual Plates, Meal Service), discard by holder, Site Outcome + reminders (Safe-until, 09:00 IST), Org Admin active Jobs map (polled), D104.
 - Tests on `main`: backend 1023 (all pass), infra 59, frontend 192; ruff clean; `cdk synth` and `npm run build` pass.
 - Nothing deployed to AWS yet (deploy later, to save credits).
 - Review follow-up (deferred): split `services/matching.py` (~1,360 lines) into offers / Listing lifecycle modules once jobs-tracking stops editing around it (avoids breaking that session's imports).
@@ -38,8 +39,8 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 
 ## Next
 
-- Next: jobs-tracking 08 → 09 → 10 (Hand-over + Delivery, Site Outcome + reminders, Org Admin map); 05 needs a sign-in decision for the simulator Lambda. Then notifications (pushes `offer.new`, `matching.exhausted`, `share.stateChanged`). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
-- One session per spec, batch size set by the user. Unblocked now: jobs-tracking 08, 10, notifications 01, site-ops 02, site-ops 06, impact-dashboard 01.
+- Next: jobs-tracking 05 needs a sign-in decision for the simulator Lambda. Then notifications (pushes `offer.new`, `matching.exhausted`, `share.stateChanged`). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
+- One session per spec, batch size set by the user. Unblocked now: notifications 01, site-ops 02, site-ops 03, impact-dashboard 01 (site-ops 05 after 02; site-ops 06 waits for accounts-roles 07).
 
 ## foundation
 
@@ -109,9 +110,9 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | 05: Volunteer simulator | partly (Lambda + sign-in open) | 04; accounts-roles 07 |
 | 06: Pickup Checklist and pickup Decision | done | 02; food-safety 05 |
 | 07: Split duty and Split Proof | done | 06 |
-| 08: Hand-over and Delivery | ready-for-agent | 06; 04 |
-| 09: Site Outcome and reminders | ready-for-agent | 08 |
-| 10: Org Admin active Jobs map | ready-for-agent | 04 |
+| 08: Hand-over and Delivery | done | 06; 04 |
+| 09: Site Outcome and reminders | done | 08 |
+| 10: Org Admin active Jobs map | done (WebSocket + site-ops 05 embed open) | 04 |
 
 ## notifications
 
