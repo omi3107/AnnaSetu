@@ -4,6 +4,7 @@ import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { formatTime } from '../food-safety/format';
 import { ImpactApiContext, type Period, PERIODS } from './impactApi';
 import { FestiveCalendar, FunnelChart, HungerGapChart } from './charts';
+import { HotspotMap } from './HotspotMap';
 import { ImpactTiles } from './ImpactTiles';
 import { ViewSection } from './ViewSection';
 import { usePolled } from './usePolled';
@@ -71,6 +72,17 @@ export function ImpactDashboardPage({ now = () => Date.now() }: { now?: () => nu
         </>
       )}
       <div className="im-views">
+        <ViewSection
+          name="live-map"
+          period={period}
+          wide
+          title={t('impact.map.title')}
+          means={t('impact.map.means')}
+          isEmpty={(d) => d.hotspots.length === 0}
+          empty={t('impact.map.empty')}
+        >
+          {(d) => <HotspotMap hotspots={d.hotspots} />}
+        </ViewSection>
         <ViewSection
           name="hunger-gap"
           period={period}

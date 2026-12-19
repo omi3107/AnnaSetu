@@ -33,3 +33,6 @@
 .im-legend .im-cell { margin-inline: 1px; }
 .im-views { display: grid; gap: var(--as-space-md); }
 @media (min-width: 900px) { .im-views { grid-template-columns: 1fr 1fr; } .im-views > .im-wide { grid-column: 1 / -1; } }
+.im-map { width: 100%; height: 380px; border-radius: var(--as-radius-md); overflow: hidden; }
+.im-map--flat { height: auto; display: block; }
+.im-area-list { margin: 0; padding-inline-start: 1.2em; columns: 2; color: var(--as-color-on-surface); }
