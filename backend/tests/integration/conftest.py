@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -427,12 +428,25 @@ class FakeJobScheduler:
         self.active.pop(name, None)
 
 
+class FakeClockScheduler:
+    def __init__(self):
+        self.cancelled, self.scheduled = [], []
+
+    def schedule(self, listing_id, alerts, safe_until):
+        self.scheduled.append((listing_id, safe_until))
+        return []
+
+    def cancel(self, listing_id):
+        self.cancelled.append(listing_id)
+
+
 class JobsWorld:
     """A MatchingWorld with one accepted Share at S1 (Org O1) and trained Volunteers."""
 
     def __init__(self, world):
         self.w = world
         self.timers = FakeJobScheduler()
+        self.clock = FakeClockScheduler()
         from annasetu.adapters.tracker import FakeTracker
 
         self.tracker = FakeTracker()
@@ -508,7 +522,36 @@ class JobsWorld:
             tracker=self.tracker,
             travel=base.travel,
             serve_buffer=base.rules.serve_buffer,
+            safety_rules=self.safety_rules(),
+            matching=replace(base, clock=self.clock),
         )
+
+    @staticmethod
+    def safety_rules():
+        from annasetu.config.loader import load_config
+        from annasetu.domain.safety import SafetyRules
+
+        cfg = load_config("safety_rules_v1")
+        return SafetyRules.from_data(cfg.version, cfg.data)
+
+    def assess(self, cooked_minutes_ago=60, holding="HOT"):
+        """Give the Listing a real Assessment (cooked N minutes before NOW)."""
+        from annasetu.services.food_safety import _assess_record, _verdict_fields
+
+        cooked = self.NOW - timedelta(minutes=cooked_minutes_ago)
+        self.w.put(
+            {
+                **self.w.meta(),
+                "pk": f"LST#{self.LISTING}",
+                "sk": "META",
+                "cookedAt": cooked.isoformat(),
+                "holdingState": holding,
+            }
+        )
+        record = self.w.ports().listings.load(self.LISTING)
+        a = _assess_record(record, self.NOW, self.safety_rules())
+        self.w.put({**record.meta, "pk": f"LST#{self.LISTING}", "sk": "META", **_verdict_fields(a)})
+        return a
 
 
 @pytest.fixture

@@ -15,32 +15,45 @@ from typing import Any
 
 from annasetu.adapters.job_scheduler import JobScheduler, NoJobScheduler
 from annasetu.adapters.job_store import JobStore, job_key
-from annasetu.adapters.listing_store import ListingRecord, ListingStore
+from annasetu.adapters.listing_store import ListingRecord, ListingStore, listing_key
 from annasetu.adapters.matching_store import share_key
 from annasetu.adapters.tracker import FakeTracker, Position, Tracker
 from annasetu.adapters.travel import TravelTimes
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
 from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
+from annasetu.domain.decision import REJECT, DecisionError, VerdictSnapshot, record_decision
 from annasetu.domain.events import DomainEvent
 from annasetu.domain.ids import new_ulid
 from annasetu.domain.jobs import (
     ACTIVE_JOB_STATES,
     ASSIGNED,
     CANCELLED,
+    PICKED_UP,
+    REJECTED_AT_PICKUP,
+    ChecklistError,
     ClaimError,
     InvalidTransition,
     JobRules,
     arrival_caution,
     arrival_due,
     claim,
+    evaluate_checklist,
     job_transition,
     may_watch,
     realert_wait,
     share_progress,
     tracking_leg,
 )
-from annasetu.domain.matching import ACCEPTED
+from annasetu.domain.matching import (
+    ACCEPTED,
+    COMPLETED,
+    LISTING_CLOSED,
+    ShareTally,
+    listing_state,
+    share_transition,
+)
 from annasetu.domain.permissions import Membership, Resource
+from annasetu.domain.safety import SafetyRules
 from annasetu.domain.timefmt import epoch_ms, iso_utc
 from annasetu.services.accounts import authorize
 from annasetu.services.errors import ServiceError
@@ -56,6 +69,8 @@ class JobsPorts:
     tracker: Tracker = field(default_factory=FakeTracker)
     travel: TravelTimes | None = None  # Expected Arrival recompute (D87)
     serve_buffer: timedelta | None = None  # from Match Rules (D87)
+    safety_rules: SafetyRules | None = None  # Reassessment at pickup (D85)
+    matching: Any = None  # MatchingPorts: Spoilage Clock cancel on Closed (food-safety 04)
 
 
 log = logging.getLogger(__name__)
@@ -912,3 +927,293 @@ def site_jobs(
                 )
             )
     return {"items": items}
+
+
+# --- Pickup Checklist and Decision (D6, D10, D85, D89) ---------------------------------
+
+
+def _verdict(meta: Mapping[str, Any]) -> VerdictSnapshot:
+    return VerdictSnapshot(
+        verdict=str(meta.get("verdict")),
+        safe_until=datetime.fromisoformat(meta["safeUntil"]),
+        rules_version=str(meta.get("rulesVersion")),
+        expired=bool(meta.get("expired")),
+    )
+
+
+def _validation(field_name: str, code: str, message: str) -> ServiceError:
+    return ServiceError(
+        400, "VALIDATION_FAILED", message, {"fields": [{"field": field_name, "code": code}]}
+    )
+
+
+def _actual_plates(value: Any, plates: int, rejecting: bool) -> int | None:
+    if value is None and rejecting:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= plates:
+        raise _validation("platesActual", "OUT_OF_RANGE", f"platesActual must be 1–{plates}")
+    return value
+
+
+def _reassess(ports: JobsPorts, listing_id: str, holding_state: Any, actor: Actor, now: datetime):
+    """Reassessment at pickup (food-safety `reassess`): Safe-until only moves earlier."""
+    from annasetu.services.food_safety import reassess_listing
+
+    if not isinstance(holding_state, str) or not holding_state:
+        raise _validation("holdingState", "REQUIRED", "Choose the Holding State")
+    if ports.safety_rules is None:
+        raise RuntimeError("JobsPorts.safety_rules is required for pickup")
+    clock = getattr(ports.matching, "clock", None) or _NoClock()
+    return reassess_listing(
+        ports.uow,
+        ports.listings,
+        clock,
+        listing_id,
+        holding_state=holding_state,
+        actor=actor,
+        now=now,
+        rules=ports.safety_rules,
+    )
+
+
+class _NoClock:
+    """No Scheduler configured (local): Spoilage Clock alerts are not rescheduled."""
+
+    def schedule(self, listing_id: str, alerts: Any, safe_until: datetime) -> list[str]:
+        return []
+
+    def cancel(self, listing_id: str) -> None:
+        return None
+
+
+def other_volunteers(jobs: Sequence[Mapping[str, Any]], job_id: str) -> list[str]:
+    return sorted(
+        {j["volunteerId"] for j in jobs if j["jobId"] != job_id and j["state"] in ACTIVE_JOB_STATES}
+    )
+
+
+def pickup(
+    ports: JobsPorts,
+    job_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /jobs/{id}/pickup` (criteria 10, 11, 13): checklist + Holding State +
+    actual Plates + Decision. A "No" adds a Caution Reason; it never blocks."""
+    job = load_job(ports.store, job_id)
+    authorize(user_id, membership, "PICKUP_DECIDE", job_resource(job))
+    decision, reason = body.get("decision"), body.get("reason")
+    new = REJECTED_AT_PICKUP if decision == REJECT else PICKED_UP
+    try:
+        job_transition(job["state"], new)
+        reasons = evaluate_checklist(body.get("checklist") or {})
+    except InvalidTransition as e:
+        raise _invalid(e) from e
+    except ChecklistError as e:
+        raise _validation("checklist", "REQUIRED", str(e)) from e
+    if decision == REJECT and not str(reason or "").strip():
+        raise ServiceError(400, "REASON_REQUIRED", "A reject needs a Reason")
+    actual = _actual_plates(body.get("platesActual"), int(job["plates"]), decision == REJECT)
+    reassessed = _reassess(ports, job["listingId"], body.get("holdingState"), actor, now)
+    record = _listing(ports.listings, job["listingId"])  # fresh Verdict after Reassessment
+    try:
+        made = record_decision(
+            step="PICKUP",
+            listing_id=job["listingId"],
+            entity="JOB",
+            entity_id=job_id,
+            actor=actor,
+            decision=decision,
+            reason=reason,
+            snapshot=_verdict(record.meta),
+            now=now,
+        )
+    except DecisionError as e:
+        raise ServiceError(422 if e.code == "ACCEPT_REQUIRED" else 400, e.code, str(e)) from e
+    at = iso_utc(now)
+    checklist = {k: bool((body.get("checklist") or {})[k]) for k in body["checklist"]}
+    fields: dict[str, Any] = {
+        "state": new,
+        "checklist": checklist,
+        "checklistReasons": [r.to_dict() for r in reasons],
+        "holdingState": body["holdingState"],
+        **_job_index(job, new, at),
+    }
+    if actual is not None:
+        fields["platesActual"] = actual
+    if new == PICKED_UP:
+        fields["pickedUpAt"] = at
+    else:
+        fields["endedAt"] = at
+        fields["endReason"] = str(reason).strip()
+    others = other_volunteers(ports.store.jobs(job["listingId"]), job_id)
+    action = "JOB_PICKED_UP" if new == PICKED_UP else "JOB_REJECTED_AT_PICKUP"
+    event_type = "JobPickedUp" if new == PICKED_UP else "JobRejectedAtPickup"
+    data: dict[str, Any] = {
+        "volunteerId": job["volunteerId"],
+        "platesActual": actual,
+        "checklistReasons": fields["checklistReasons"],
+        "caution": bool(reasons),
+        "safeUntil": record.meta.get("safeUntil"),
+    }
+    if new == REJECTED_AT_PICKUP:
+        data["checkCarefully"] = others  # `job.checkCarefully` to the other Volunteers
+    try:
+        ports.uow.commit(
+            changes=[
+                Update(
+                    key=job_key(job["listingId"], job_id),
+                    expected_version=int(job["version"]),
+                    expect={"state": job["state"]},
+                    set=fields,
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=job["listingId"],
+                    entity="JOB",
+                    entity_id=job_id,
+                    action=action,
+                    actor=actor,
+                    rules_version=ports.rules.version,
+                    from_state=job["state"],
+                    to_state=new,
+                    reason=fields.get("endReason"),
+                    snapshot={
+                        "checklist": checklist,
+                        "checklistReasons": fields["checklistReasons"],
+                        "holdingState": body["holdingState"],
+                        "platesActual": actual,
+                        "safeUntilShortened": reassessed.shortened,
+                    },
+                    now=now,
+                ),
+                made.audit,
+            ],
+            events=[_job_event(job, event_type, actor, now, **data), made.event],
+        )
+    except ConflictError as e:
+        raise ServiceError(409, "VERSION_CONFLICT", "The Job changed meanwhile; try again") from e
+    if new == REJECTED_AT_PICKUP:
+        close_if_done(ports, job["listingId"], now=now)
+    fresh = {**job, **fields, "version": int(job["version"]) + 1}
+    out = job_view(fresh, record, ports.store.site(job["siteId"]) or {}, viewer=user_id)
+    out["checklistReasons"] = fields["checklistReasons"]
+    out["safeUntilShortened"] = reassessed.shortened
+    return out
+
+
+# --- Share Completed / Listing Closed (D75) --------------------------------------------
+
+
+def close_if_done(ports: JobsPorts, listing_id: str, *, now: datetime) -> str | None:
+    """After a Job ends: Shares whose Jobs all ended become Completed; once every Share and
+    Job ended the Listing is Closed and its Spoilage Clock alerts are cancelled."""
+    from annasetu.services import matching
+
+    for _attempt in range(3):
+        record = _listing(ports.listings, listing_id)
+        shares, jobs = ports.store.shares(listing_id), ports.store.jobs(listing_id)
+        at = iso_utc(now)
+        changes: list[Create | Update] = []
+        audit: list[AuditEntry] = []
+        events: list[DomainEvent] = []
+        tallies = []
+        for sh in shares:
+            state = sh["state"]
+            if state == ACCEPTED and share_progress(sh, jobs).completed:
+                state = share_transition(ACCEPTED, COMPLETED)
+                changes.append(
+                    Update(
+                        key=share_key(listing_id, sh["shareId"]),
+                        expected_version=int(sh["version"]),
+                        expect={"state": ACCEPTED},
+                        set={
+                            "state": COMPLETED,
+                            "completedAt": at,
+                            "gsi2sk": f"SHARE#{COMPLETED}#{at}",
+                        },
+                        remove=["gsi4pk", "gsi4sk"],
+                    )
+                )
+                audit.append(
+                    AuditEntry.create(
+                        listing_id=listing_id,
+                        entity="SHARE",
+                        entity_id=sh["shareId"],
+                        action="SHARE_COMPLETED",
+                        actor=SYSTEM_ACTOR,
+                        rules_version=ports.rules.version,
+                        from_state=ACCEPTED,
+                        to_state=COMPLETED,
+                        now=now,
+                    )
+                )
+                events.append(
+                    DomainEvent.create(
+                        type="ShareCompleted",
+                        listing_id=listing_id,
+                        entity_id=sh["shareId"],
+                        actor=SYSTEM_ACTOR,
+                        data={"siteId": sh["siteId"], "orgId": sh["orgId"]},
+                        now=now,
+                    )
+                )
+            tallies.append(ShareTally(state, int(sh.get("platesAccepted") or 0)))
+        state = listing_state(
+            int(record.meta["plates"]),
+            tallies,
+            [j["state"] for j in jobs],
+            int(record.meta.get("discardedPlates") or 0),
+        )
+        closing = state == LISTING_CLOSED and record.meta.get("state") != LISTING_CLOSED
+        if closing:
+            changes.append(
+                Update(
+                    key=listing_key(listing_id),
+                    expected_version=record.version,
+                    set={
+                        "state": LISTING_CLOSED,
+                        "closedAt": at,
+                        "gsi1sk": f"LST#{LISTING_CLOSED}#{record.meta.get('createdAt', '')}",
+                    },
+                )
+            )
+            audit.append(
+                AuditEntry.create(
+                    listing_id=listing_id,
+                    entity="LISTING",
+                    entity_id=listing_id,
+                    action="LISTING_CLOSED",
+                    actor=SYSTEM_ACTOR,
+                    rules_version=ports.rules.version,
+                    from_state=record.meta.get("state"),
+                    to_state=LISTING_CLOSED,
+                    now=now,
+                )
+            )
+            events.append(
+                DomainEvent.create(
+                    type="ListingClosed",
+                    listing_id=listing_id,
+                    entity_id=listing_id,
+                    actor=SYSTEM_ACTOR,
+                    data={},
+                    now=now,
+                )
+            )
+        if not changes:
+            return None
+        try:
+            ports.uow.commit(changes=changes, audit=audit, events=events)
+        except ConflictError:
+            continue
+        if closing and ports.matching is not None:
+            matching.cancel_clock(ports.matching, listing_id)
+        return state
+    log.warning("Listing close skipped after conflicts", extra={"listingId": listing_id})
+    return None

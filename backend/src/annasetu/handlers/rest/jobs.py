@@ -3,13 +3,14 @@
 `GET /orgs/{orgId}/open-shares`, `POST /shares/{id}/claim`, `GET /jobs/{id}`,
 `POST /jobs/{id}/release`, `GET /volunteers/me/jobs`, `POST /jobs/{id}/start-trip`,
 `POST /jobs/{id}/positions`, `GET /jobs/{id}/position`, `GET /listings/{id}/jobs`,
-`GET /sites/{siteId}/jobs`.
+`GET /sites/{siteId}/jobs`, `POST /jobs/{id}/pickup`.
 """
 
 from annasetu.adapters import wiring
 from annasetu.domain.audit import Actor
 from annasetu.domain.roles import format_active_role
 from annasetu.domain.timefmt import utc_now
+from annasetu.handlers.rest import offers
 from annasetu.handlers.rest.common import (
     Event,
     Response,
@@ -34,6 +35,8 @@ def ports() -> jobs.JobsPorts:
         tracker=wiring.tracker(),
         travel=wiring.travel(),
         serve_buffer=wiring.match_rules().serve_buffer,
+        safety_rules=wiring.safety_rules(),
+        matching=offers.ports(),
     )
 
 
@@ -78,6 +81,15 @@ def handler(event: Event) -> Response:
         case ("/jobs/{id}/positions", "POST"):
             out = jobs.post_positions(
                 ports(), path_param(event, "id"), **who, body=json_body(event), now=utc_now()
+            )
+        case ("/jobs/{id}/pickup", "POST"):
+            out = jobs.pickup(
+                ports(),
+                path_param(event, "id"),
+                **who,
+                actor=actor,
+                body=json_body(event),
+                now=utc_now(),
             )
         case ("/jobs/{id}/position", "GET"):
             out = jobs.get_position(ports(), path_param(event, "id"), **who, now=utc_now())
