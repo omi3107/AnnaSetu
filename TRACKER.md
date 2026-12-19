@@ -28,8 +28,10 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - 2026-12-18: speak-to-list 03–06 done with fakes (typed + voice Turns, Bedrock extraction with fallback, Follow-ups with Polly, Transcribe worker, transcripts in Audit Log, D99).
 - 2026-12-18: D100 (5 AI-written Follow-up rounds, unsure fields asked once), capture-screen photos, sound meter, upload Cancel; code-review gaps fixed; README credits DUSIB; `main` pushed to GitHub.
 - 2026-12-18: site-ops 01 (Meal Service + Need rules, D101); matching-offers 01–07 (candidates + Match Score, Share planning, Routes v2 travel adapter, Offer inbox + accept, reject/timeout/replan/top-up, Donor keep trying/discard, Donor progress/withdraw/lower Plates, D102, ADR 0004: Offer timers on EventBridge Scheduler); food-safety 04 closed (clock alerts cancelled on withdraw/close).
-- Tests on `main`: backend 815, infra 52, frontend 170 pass; ruff clean; `cdk synth` and `npm run build` pass.
-- Nothing deployed to AWS yet (needs user OK).
+- 2026-12-19: code review of site-ops 01 + matching-offers: Need factor, serve buffer, travel cache TTL now required from config; default city moved into Match Rules; tickets 04/05/07 and matching spec reworded for ADR 0004 and 5 s polling; `main` pushed to GitHub.
+- Tests on `main`: backend 815 (1 flaky: `test_confirm_writes_transcripts_to_audit_log` depends on wall-clock time), infra 52, frontend 170; ruff clean; `cdk synth` and `npm run build` pass.
+- Nothing deployed to AWS yet (deploy later, to save credits).
+- Review follow-ups (not done): split `services/matching.py` (1,337 lines); typed Share view and state constants; `Protocol` for travel/clock ports; no recovery for a lost Offer timeout schedule.
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 
 ## Next
