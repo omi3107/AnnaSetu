@@ -79,6 +79,18 @@ class ConnectionStore:
                     ids.append(item["connectionId"]["S"])
         return ids
 
+    def user_connections(self, user_id: str) -> list[str]:
+        """A user's open Connection ids (`byUser` GSI; gone ones are removed on send)."""
+        ids = []
+        for page in self._db.get_paginator("query").paginate(
+            TableName=self._table,
+            IndexName="byUser",
+            KeyConditionExpression="userId = :u",
+            ExpressionAttributeValues={":u": {"S": user_id}},
+        ):
+            ids += [i["connectionId"]["S"] for i in page["Items"]]
+        return ids
+
     def remove(self, connection_id: str) -> int:
         """Delete a Connection and all its Subscriptions. Returns rows deleted."""
         keys = []

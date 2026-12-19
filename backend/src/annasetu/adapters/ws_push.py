@@ -70,8 +70,21 @@ def push_to_subscribers(
     store: ConnectionStore, sender: Sender, subject: str, msg: Mapping[str, Any]
 ) -> PushResult:
     """Send `msg` to every connection subscribed to `subject` (`LST#…` / `JOB#…`)."""
+    return _send_all(store, sender, store.subscribers(subject), msg)
+
+
+def push_to_user(
+    store: ConnectionStore, sender: Sender, user_id: str, msg: Mapping[str, Any]
+) -> PushResult:
+    """Send `msg` to every open connection of one user (`notification.*`)."""
+    return _send_all(store, sender, store.user_connections(user_id), msg)
+
+
+def _send_all(
+    store: ConnectionStore, sender: Sender, connection_ids: list[str], msg: Mapping[str, Any]
+) -> PushResult:
     result = PushResult()
-    for connection_id in store.subscribers(subject):
+    for connection_id in connection_ids:
         try:
             delivered = sender.send(connection_id, msg)
         except Exception:
