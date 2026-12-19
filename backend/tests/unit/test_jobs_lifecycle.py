@@ -111,7 +111,7 @@ def test_claim_limits(unclaimed, plates, ok):
     else:
         with pytest.raises(ClaimError) as e:
             claim(unclaimed, plates, RULES)
-        assert e.value.code == "VALIDATION"
+        assert e.value.code == "VALIDATION_FAILED"
 
 
 @pytest.mark.parametrize(("unclaimed", "plates"), [(0, 10), (30, 40), (8, 9)])

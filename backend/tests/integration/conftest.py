@@ -410,3 +410,89 @@ def audit_log(ddb, audit_table):
 @pytest.fixture
 def events(drain, domain_bus):
     return lambda: [b["detail"] for b in drain(domain_bus["capture_url"])]
+
+
+class JobsWorld:
+    """A MatchingWorld with one accepted Share at S1 (Org O1) and trained Volunteers."""
+
+    def __init__(self, world):
+        self.w = world
+        self.NOW = world.NOW
+        self.LISTING = world.LISTING
+
+    def volunteer(self, user_id, *, org_id="O1", available=True, trained=True, plates=40):
+        item = {
+            "pk": f"ORG#{org_id}",
+            "sk": f"VOL#{user_id}",
+            "userId": user_id,
+            "orgId": org_id,
+            "vehicle": "SCOOTER",
+            "capacityPlates": plates,
+            "available": available,
+            "version": 1,
+        }
+        if trained:
+            item["trainingCompletedAt"] = "2026-12-01T00:00:00.000Z"
+        if available:
+            item["gsi5pk"], item["gsi5sk"] = f"ORG#{org_id}#AVAILABLE", f"VOL#{user_id}"
+        self.w.put(item)
+        return self.who(user_id, org_id)
+
+    @staticmethod
+    def who(user_id, org_id="O1"):
+        from annasetu.domain.audit import Actor
+        from annasetu.domain.permissions import Membership
+
+        return {
+            "user_id": user_id,
+            "membership": Membership("VOLUNTEER", org_id, "ACTIVE"),
+            "actor": Actor(user_id, f"VOLUNTEER:{org_id}"),
+        }
+
+    def accept(self, site_id="S1", plates=None):
+        from annasetu.domain.audit import Actor
+        from annasetu.domain.permissions import Membership
+        from annasetu.services.matching import accept_share, start_matching
+
+        if not self.w.shares():
+            start_matching(self.w.ports(), self.LISTING, now=self.NOW)
+        share = next(s for s in self.w.shares() if s["siteId"] == site_id)
+        accept_share(
+            self.w.ports(),
+            share["shareId"],
+            user_id=f"u-{site_id}",
+            membership=Membership("SITE_INCHARGE", site_id, "ACTIVE"),
+            actor=Actor(f"u-{site_id}", f"SITE_INCHARGE:{site_id}"),
+            decision=None,
+            reason=None,
+            plates=plates,
+            now=self.NOW + timedelta(minutes=1),
+        )
+        return share["shareId"]
+
+    def share(self, share_id):
+        return self.ports().store.entity(share_id)
+
+    def ports(self):
+        from annasetu.adapters.job_store import JobStore
+        from annasetu.config.loader import load_config
+        from annasetu.domain.jobs import JobRules
+        from annasetu.services.jobs import JobsPorts
+
+        base = self.w.ports()
+        return JobsPorts(
+            uow=base.uow,
+            listings=base.listings,
+            store=JobStore(self.w.ddb, core_table=self.w.table),
+            rules=JobRules.from_config(load_config("job_rules_v1")),
+        )
+
+
+@pytest.fixture
+def jobs(world):
+    """One Site S1 (Sensitive, need 150) and a 150-Plate Listing, matched and accepted."""
+    world.site("S1", 150, sensitive=True, name="Women's shelter Sector 3")
+    world.listing(150)
+    jw = JobsWorld(world)
+    jw.share_id = jw.accept("S1")
+    return jw

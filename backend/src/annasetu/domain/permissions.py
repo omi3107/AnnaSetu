@@ -94,6 +94,9 @@ PERMISSIONS: dict[str, dict[str, _Rule]] = {
     "JOB_ACCEPT": {"VOLUNTEER": _own_org},
     "PICKUP_DECIDE": {"VOLUNTEER": _own_job},
     "HAND_OVER": {"VOLUNTEER": _own_job},
+    # Drop out (D88) and Live Tracking (D89): only the Job's own Volunteer.
+    "JOB_RELEASE": {"VOLUNTEER": _own_job},
+    "TRIP_TRACK": {"VOLUNTEER": _own_job},
     "DELIVERY_CONFIRM": {"SITE_INCHARGE": _own_site},
     "AVAILABILITY_TOGGLE": {"VOLUNTEER": _self},
     # Verify Organization: Stubbed as a status change by Platform Admin (D14, D91).

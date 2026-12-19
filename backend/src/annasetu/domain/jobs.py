@@ -98,12 +98,14 @@ def share_progress(share: Mapping[str, Any], jobs: Sequence[Mapping[str, Any]]) 
 def claim(unclaimed: int, plates: int, rules: JobRules) -> int:
     """Validated Claim amount: min `min_claim_plates` unless fewer left, then all (D88)."""
     if plates <= 0:
-        raise ClaimError("VALIDATION", "Claim at least 1 Plate")
+        raise ClaimError("VALIDATION_FAILED", "Claim at least 1 Plate")
     if unclaimed <= 0 or plates > unclaimed:
         raise ClaimError("PLATES_ALREADY_CLAIMED", "Someone took these Plates")
     if unclaimed < rules.min_claim_plates:
         if plates != unclaimed:
-            raise ClaimError("VALIDATION", f"Only {unclaimed} Plates left: claim all of them")
+            raise ClaimError(
+                "VALIDATION_FAILED", f"Only {unclaimed} Plates left: claim all of them"
+            )
     elif plates < rules.min_claim_plates:
-        raise ClaimError("VALIDATION", f"Claim at least {rules.min_claim_plates} Plates")
+        raise ClaimError("VALIDATION_FAILED", f"Claim at least {rules.min_claim_plates} Plates")
     return plates
