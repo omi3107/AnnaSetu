@@ -779,6 +779,16 @@ Made while building jobs-tracking 08–10. Extends D46, D53, D75, D89, D92, D103
 - **Org Admin map:** `GET /orgs/{orgId}/active-jobs` (`ORG_JOBS_VIEW`: Org Admin own Org, Platform Admin) lists own Sites and active Jobs with leg, position and Expected Arrival; polled every 5 s until the Notifier pushes positions.
 - Reminder timings live in `job_rules_v1` (`handoverReminderMinutes`, `outcomeReminderHourIst`).
 
+### D105 · Notifications build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Made while building notifications 01–06. Extends D6, D34, D61, D90.
+- **Recipients** live only in `domain/notifications.py` (spec table v1). The person who caused an event is not notified of it. One notification per person per event; action-needed wins if a person is in two rows.
+- **Action-needed ⇔ email + push.** Re-alerts, Site Outcome reminders and info rows are in-app only.
+- **Dedupe key** `<type>#<entity>#<userId>`; entity is the event id for alerts that may repeat on the same entity (Matching exhausted after Keep trying, Safe-until shortened, Arrival Caution, Claim/release), the Audit Entry id for Decisions, `<shareId>#<round>` for Volunteer re-alerts and `<jobId>#<n>` for outcome reminders.
+- **Close-on-act** by close key (`SHARE#`, `JOB#`, `LST#`): Share answered/cancelled closes Offer alerts; last Claim (`platesUnclaimed` 0) or Share cancel closes Volunteer alerts; new Offer, Remainder discard, withdraw or close closes "No Site left"; Delivery or discard closes "Hand-over not confirmed"; recorded outcome closes outcome reminders; Listing end closes 15-min / passed clock alerts.
+- **Current holder** per Job: Donor while any portion is not picked up (Assigned Job, unclaimed Plates on a live Share, or nothing picked up yet), Volunteer while Picked Up, Site In-charge after Hand-over. Discarded → nobody.
+- **`JobDiscarded`** (not in the spec table) is told to the Donor, Site In-charge, Volunteer and Org Admin, as a reject Decision (D61).
+- Headcount reminder (D92) has no event yet (site-ops); no row until it exists.
+
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
 
