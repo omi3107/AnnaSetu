@@ -28,9 +28,9 @@ Tiers: **B** = Built · **S** = Stubbed · **D** = Designed (D58).
 |---|---|---|
 | 400 | Bad input | `VALIDATION_FAILED` with `details.fields: [{field, code}]`; field codes include `FSSAI_FORMAT_INVALID`, `LICENSED_CATERER_REQUIRED`, `REASON_REQUIRED`, `TERMS_NOT_CURRENT`. `REASON_REQUIRED` stays top-level on Decision routes |
 | 401 | No/expired token | `UNAUTHENTICATED` |
-| 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `ONBOARDING_REQUIRED`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95), `TERMS_UPDATE_REQUIRED` (D97) |
+| 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `ONBOARDING_REQUIRED`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95), `TERMS_UPDATE_REQUIRED` (D97), `TRAINING_REQUIRED`, `NOT_AVAILABLE` (D103) |
 | 404 | Not found or not visible to caller | `NOT_FOUND`, `DRAFT_EXPIRED` (D96) |
-| 409 | State changed meanwhile | `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT`, `ALREADY_DONOR` (D97), `ALREADY_ONBOARDED` |
+| 409 | State changed meanwhile | `ACTIVE_JOB_EXISTS`, `TRACKING_OFF`, `SPLIT_NOT_NEEDED` (D103), `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT`, `ALREADY_DONOR` (D97), `ALREADY_ONBOARDED` |
 | 422 | Allowed only with explicit Decision or missing record step | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) · `SPLIT_PROOF_REQUIRED` (D89) · `VALIDATION_FAILED` with `details.fields` when a draft can't be confirmed yet (D96) |
 | 429 | Throttled | `RATE_LIMITED` |
 | 5xx | Server | `INTERNAL` (with request id) |
@@ -125,6 +125,8 @@ Server checks the caller owns the Listing / Job, and content type + max size per
 | GET | `/orgs/{orgId}/open-shares` | VOLUNTEER (Available) | Accepted Shares with unclaimed Plates: areas, unclaimed Plates, distance, Spoilage Clock. No Sensitive Site address (D88) | B |
 | GET | `/volunteers/me` | VOLUNTEER | Own VolunteerProfile `{vehicle, capacityPlates, available, trainingCompletedAt}` | B |
 | GET | `/volunteers/me/jobs?state=` | VOLUNTEER | Own Jobs | B |
+| GET | `/listings/{id}/jobs` | DONOR (own), ORG_ADMIN, PLATFORM_ADMIN | Jobs of a Listing; `position` only on the caller's leg (D27, D103) | B |
+| GET | `/sites/{siteId}/jobs` | SITE_INCHARGE, ORG_ADMIN | Jobs coming to a Site; `position` only on the delivery leg | B |
 | GET | `/jobs/{id}` | on the Job | Job detail; pickup + Site address once Assigned (D27) | B |
 | POST | `/shares/{id}/claim` | VOLUNTEER | `{ plates }` (min 10 unless fewer left, ≤ unclaimed) → new Job, Assigned. `409 PLATES_ALREADY_CLAIMED` if not enough left. Blocked until training flag set (D20, D88) | B |
 | POST | `/jobs/{id}/start-trip` | VOLUNTEER | Turns Live Tracking on for this Job (D89) | B |
