@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from annasetu.adapters.dynamo_codec import to_item
+from annasetu.adapters.notification_store import member_index
 
 VEHICLE_PLATES = {"SCOOTER": 40, "CAR": 150}  # config/vehicles.json (D88)
 SEED_AT = "2026-12-18T00:00:00Z"
@@ -188,6 +189,7 @@ def apply(
                         "version": 1,
                         "status": "ACTIVE",
                         "onboardedAt": SEED_AT,
+                        **member_index(role, scope or None, sub),
                     }
                 ),
             )

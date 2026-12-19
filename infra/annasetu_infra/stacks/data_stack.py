@@ -10,7 +10,7 @@ from annasetu_infra.settings import Settings
 _S = dynamodb.AttributeType.STRING
 
 # core table GSIs (data-model §3.1). Attribute names: gsiNpk / gsiNsk.
-CORE_GSIS = [f"GSI{n}" for n in range(1, 8)]
+CORE_GSIS = [f"GSI{n}" for n in range(1, 9)]
 
 # Media prefixes deleted after 30 days (D33): voice, Polly audio, Transcribe output.
 EXPIRING_PREFIXES = ("audio/", "tts/", "transcribe/")

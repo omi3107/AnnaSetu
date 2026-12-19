@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 from annasetu.adapters.accounts import AccountStore, user_key
+from annasetu.adapters.notification_store import member_index
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
 from annasetu.domain.audit import Actor, AuditEntry
 from annasetu.domain.onboarding import Field, validate_site_incharge, validate_volunteer
@@ -113,7 +114,7 @@ def onboard(
         Update(
             key=membership_key(user_id, role, scope_id),
             expected_version=int(member["version"]),
-            set={"status": "ACTIVE", "onboardedAt": at},
+            set={"status": "ACTIVE", "onboardedAt": at, **member_index(role, scope_id, user_id)},
             expect={"status": "INVITED"},
         ),
         Update(key=user_key(user_id), expected_version=int(user["version"]), set=user_set),

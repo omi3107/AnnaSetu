@@ -1,6 +1,6 @@
 from aws_cdk.assertions import Match
 
-CORE_GSIS = [f"GSI{n}" for n in range(1, 8)]
+CORE_GSIS = [f"GSI{n}" for n in range(1, 9)]
 
 
 def _tables(template):

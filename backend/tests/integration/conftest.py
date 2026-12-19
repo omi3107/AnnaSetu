@@ -65,7 +65,7 @@ def ddb(aws):
 @pytest.fixture
 def core_table(ddb):
     """Same keys and GSIs as infra DataStack."""
-    gsis = [(f"GSI{n}", f"gsi{n}pk", f"gsi{n}sk") for n in range(1, 8)]
+    gsis = [(f"GSI{n}", f"gsi{n}pk", f"gsi{n}sk") for n in range(1, 9)]
     return _create_table(ddb, "core", gsis)
 
 

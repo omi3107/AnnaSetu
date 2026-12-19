@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from annasetu.adapters.accounts import AccountStore, user_key
+from annasetu.adapters.notification_store import member_index
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
 from annasetu.config.loader import VersionedConfig
 from annasetu.domain.audit import Actor, AuditEntry
@@ -108,7 +109,11 @@ def sign_up(
                 Create(key=donor_key(donor_id), item=profile),
                 Create(
                     key={"pk": f"USER#{user_id}", "sk": f"ROLE#DONOR#{donor_id}"},
-                    item={"status": "ACTIVE", "onboardedAt": at},
+                    item={
+                        "status": "ACTIVE",
+                        "onboardedAt": at,
+                        **member_index("DONOR", donor_id, user_id),
+                    },
                 ),
                 # Version check on the User: two parallel sign-ups can't both succeed.
                 Update(
