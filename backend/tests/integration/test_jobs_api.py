@@ -63,3 +63,25 @@ def test_start_trip_and_positions_over_rest(api, jobs):
     assert status == 200 and out["accepted"] == 1
     status, view = api("GET", "/jobs/{id}/position", {"id": job["jobId"]})
     assert status == 200 and view["position"]["lat"] == 28.6
+
+
+def test_split_proof_upload_kind_routes_to_jobs(
+    rest_env, jobs, media_bucket, put_membership, api_event
+):
+    from annasetu.handlers.rest import uploads
+    from annasetu.services.jobs import claim_share
+
+    v = jobs.volunteer("u-arjun")
+    job = claim_share(jobs.ports(), jobs.share_id, **v, plates=40, now=jobs.NOW)
+    put_membership("u-arjun", "VOLUNTEER", "O1")
+    body = {"kind": "SPLIT_PROOF", "jobId": job["jobId"], "contentType": "image/jpeg"}
+    event = api_event(
+        "POST",
+        resource="/uploads",
+        body=body,
+        sub="u-arjun",
+        headers={"X-Active-Role": "VOLUNTEER:O1"},
+    )
+    res = uploads.handler(event, None)
+    assert res["statusCode"] == 201
+    assert json.loads(res["body"])["key"].startswith(f"jobs/{job['jobId']}/SPLIT_PROOF/")

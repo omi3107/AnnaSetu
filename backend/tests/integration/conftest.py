@@ -440,6 +440,20 @@ class FakeClockScheduler:
         self.cancelled.append(listing_id)
 
 
+class FakeMedia:
+    def __init__(self):
+        self.uploaded: set[str] = set()
+
+    def presign_put(self, key, content_type):
+        return f"https://put/{key}"
+
+    def presign_get(self, key, expires_s=3600):
+        return f"https://get/{key}"
+
+    def size(self, key):
+        return 1000 if key in self.uploaded else None
+
+
 class JobsWorld:
     """A MatchingWorld with one accepted Share at S1 (Org O1) and trained Volunteers."""
 
@@ -447,6 +461,7 @@ class JobsWorld:
         self.w = world
         self.timers = FakeJobScheduler()
         self.clock = FakeClockScheduler()
+        self.media = FakeMedia()
         from annasetu.adapters.tracker import FakeTracker
 
         self.tracker = FakeTracker()
@@ -524,6 +539,7 @@ class JobsWorld:
             serve_buffer=base.rules.serve_buffer,
             safety_rules=self.safety_rules(),
             matching=replace(base, clock=self.clock),
+            media=self.media,
         )
 
     @staticmethod
@@ -562,3 +578,9 @@ def jobs(world):
     jw = JobsWorld(world)
     jw.share_id = jw.accept("S1")
     return jw
+
+
+@pytest.fixture
+def jobs_world(world):
+    """A bare JobsWorld: the test adds its own Sites, Listing and Shares."""
+    return JobsWorld(world)

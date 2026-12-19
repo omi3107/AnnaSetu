@@ -49,3 +49,8 @@ def test_jobs_lambda_can_reschedule_and_cancel_clock_alerts(templates):
     env = _fn_env(templates["api"], "annasetu.handlers.rest.jobs.handler")
     assert "CLOCK_SCHEDULE_GROUP" in env and "OFFER_SCHEDULE_GROUP" in env
     templates["api"].has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": "pickup"})
+
+
+def test_split_proof_route_and_media_read(templates):
+    templates["api"].has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": "split-proof"})
+    assert "MEDIA_BUCKET" in _fn_env(templates["api"], "annasetu.handlers.rest.jobs.handler")

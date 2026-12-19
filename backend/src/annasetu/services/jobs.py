@@ -42,6 +42,7 @@ from annasetu.domain.jobs import (
     may_watch,
     realert_wait,
     share_progress,
+    split_duty,
     tracking_leg,
 )
 from annasetu.domain.matching import (
@@ -71,6 +72,7 @@ class JobsPorts:
     serve_buffer: timedelta | None = None  # from Match Rules (D87)
     safety_rules: SafetyRules | None = None  # Reassessment at pickup (D85)
     matching: Any = None  # MatchingPorts: Spoilage Clock cancel on Closed (food-safety 04)
+    media: Any = None  # MediaStore: Split Proof / Hand-over photos (presigned GET, size check)
 
 
 log = logging.getLogger(__name__)
@@ -479,7 +481,10 @@ def get_job(ports: JobsPorts, job_id: str, *, user_id: str, membership: Membersh
     job = load_job(ports.store, job_id)
     record = _listing(ports.listings, job["listingId"])
     authorize(user_id, membership, "LISTING_VIEW", job_resource(job, record))
-    return job_view(job, record, ports.store.site(job["siteId"]) or {}, viewer=user_id)
+    out = job_view(job, record, ports.store.site(job["siteId"]) or {}, viewer=user_id)
+    if job["state"] == ASSIGNED and job["volunteerId"] == user_id:
+        out["split"] = split_view(ports, job)
+    return out
 
 
 def my_jobs(ports: JobsPorts, *, user_id: str, membership: Membership) -> dict[str, Any]:
@@ -494,7 +499,10 @@ def my_jobs(ports: JobsPorts, *, user_id: str, membership: Membership) -> dict[s
     for job in ports.store.volunteer_jobs(user_id):
         record = ports.listings.load(job["listingId"])
         if record is not None:
-            out.append(job_view(job, record, ports.store.site(job["siteId"]) or {}, viewer=user_id))
+            view = job_view(job, record, ports.store.site(job["siteId"]) or {}, viewer=user_id)
+            if job["state"] == ASSIGNED:
+                view["split"] = split_view(ports, job)
+            out.append(view)
     return {"items": out}
 
 
@@ -1018,6 +1026,10 @@ def pickup(
     if decision == REJECT and not str(reason or "").strip():
         raise ServiceError(400, "REASON_REQUIRED", "A reject needs a Reason")
     actual = _actual_plates(body.get("platesActual"), int(job["plates"]), decision == REJECT)
+    if decision != REJECT and _split(ports, job).duty:
+        raise ServiceError(
+            422, "SPLIT_PROOF_REQUIRED", "Divide the dish and upload Split Proof first"
+        )
     reassessed = _reassess(ports, job["listingId"], body.get("holdingState"), actor, now)
     record = _listing(ports.listings, job["listingId"])  # fresh Verdict after Reassessment
     try:
@@ -1217,3 +1229,135 @@ def close_if_done(ports: JobsPorts, listing_id: str, *, now: datetime) -> str | 
         return state
     log.warning("Listing close skipped after conflicts", extra={"listingId": listing_id})
     return None
+
+
+# --- Split Proof (D74, D79, D89) -------------------------------------------------------
+
+PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+JOB_PHOTO_KINDS = {"SPLIT_PROOF": "PICKUP_DECIDE", "HANDOVER": "HAND_OVER"}
+
+
+def _split(ports: JobsPorts, job: Mapping[str, Any]):
+    record = _listing(ports.listings, job["listingId"])
+    return split_duty(
+        record.dishes,
+        ports.store.shares(job["listingId"]),
+        ports.store.jobs(job["listingId"]),
+        job["jobId"],
+    )
+
+
+def split_view(ports: JobsPorts, job: Mapping[str, Any]) -> dict[str, Any] | None:
+    """What the pickup screen shows: duty, this Share's part, and the proof once taken."""
+    d = _split(ports, job)
+    if not d.applies:
+        return None
+    out: dict[str, Any] = {
+        "duty": d.duty and job["jobId"] != d.done_by,
+        "dishIds": list(d.dish_ids),
+        "myRatios": dict(d.my_ratios),
+        "ratios": {k: dict(v) for k, v in d.ratios.items()},
+        "doneBy": d.done_by,
+    }
+    if d.done_by:
+        proof = ports.store.job(d.done_by) or {}
+        out["cannotPhotographReason"] = proof.get("cannotPhotographReason")
+        if proof.get("splitProofKey") and ports.media is not None:
+            out["proofUrl"] = ports.media.presign_get(proof["splitProofKey"])
+    return out
+
+
+def create_job_upload(
+    ports: JobsPorts,
+    *,
+    user_id: str,
+    membership: Membership,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /uploads {kind: SPLIT_PROOF|HANDOVER, jobId, contentType}`: presigned PUT."""
+    kind = body.get("kind")
+    ext = PHOTO_TYPES.get(str(body.get("contentType", "")))
+    if kind not in JOB_PHOTO_KINDS or ext is None:
+        raise _validation(
+            "contentType" if kind in JOB_PHOTO_KINDS else "kind", "UNKNOWN_VALUE", "Bad photo"
+        )
+    job = load_job(ports.store, str(body.get("jobId") or ""))
+    authorize(user_id, membership, JOB_PHOTO_KINDS[kind], job_resource(job))
+    if job["state"] not in ACTIVE_JOB_STATES:
+        raise ServiceError(409, "INVALID_TRANSITION", "This Job has ended")
+    key = f"jobs/{job['jobId']}/{kind}/{new_ulid(now_ms=epoch_ms(now))}.{ext}"
+    return {
+        "key": key,
+        "url": ports.media.presign_put(key, body["contentType"]),
+        "expiresAt": iso_utc(now + timedelta(minutes=5)),
+    }
+
+
+def _uploaded(ports: JobsPorts, job_id: str, kind: str, key: Any) -> str:
+    if not isinstance(key, str) or not key.startswith(f"jobs/{job_id}/{kind}/"):
+        raise _validation("photoKey", "INVALID", "Upload the photo first")
+    if ports.media is not None and not ports.media.size(key):
+        raise _validation("photoKey", "NOT_UPLOADED", "The photo did not arrive; try again")
+    return key
+
+
+def split_proof(
+    ports: JobsPorts,
+    job_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /jobs/{id}/split-proof {photoKey | cannotPhotograph}` (criterion 12). A record
+    step, not a safety block; camera failure notifies the Org Admin (D89)."""
+    job = load_job(ports.store, job_id)
+    authorize(user_id, membership, "PICKUP_DECIDE", job_resource(job))
+    if job["state"] != ASSIGNED:
+        raise ServiceError(409, "INVALID_TRANSITION", "Split Proof is taken at pickup")
+    d = _split(ports, job)
+    if not d.duty:
+        raise ServiceError(409, "SPLIT_NOT_NEEDED", "No split needed, or already done")
+    cannot = body.get("cannotPhotograph")
+    if isinstance(cannot, str) and cannot.strip():
+        fields: dict[str, Any] = {"cannotPhotographReason": cannot.strip()[:200]}
+        action, event_type = "SPLIT_PROOF_SKIPPED", "SplitProofSkipped"
+        data: dict[str, Any] = {"reason": fields["cannotPhotographReason"], "notifyOrgAdmin": True}
+    else:
+        fields = {"splitProofKey": _uploaded(ports, job_id, "SPLIT_PROOF", body.get("photoKey"))}
+        action, event_type = "SPLIT_PROOF_UPLOADED", "SplitProofUploaded"
+        data = {"photoKey": fields["splitProofKey"]}
+    data["ratios"] = {k: dict(v) for k, v in d.ratios.items()}
+    data["otherVolunteers"] = other_volunteers(ports.store.jobs(job["listingId"]), job_id)
+    fields["splitAt"] = iso_utc(now)
+    try:
+        ports.uow.commit(
+            changes=[
+                Update(
+                    key=job_key(job["listingId"], job_id),
+                    expected_version=int(job["version"]),
+                    expect={"state": ASSIGNED},
+                    set=fields,
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=job["listingId"],
+                    entity="JOB",
+                    entity_id=job_id,
+                    action=action,
+                    actor=actor,
+                    rules_version=ports.rules.version,
+                    reason=fields.get("cannotPhotographReason"),
+                    snapshot={"ratios": data["ratios"], "photoKey": fields.get("splitProofKey")},
+                    now=now,
+                )
+            ],
+            events=[_job_event(job, event_type, actor, now, **data)],
+        )
+    except ConflictError as e:
+        raise ServiceError(409, "VERSION_CONFLICT", "The Job changed meanwhile; try again") from e
+    return {"jobId": job_id, **fields}

@@ -3,8 +3,10 @@
 `GET /orgs/{orgId}/open-shares`, `POST /shares/{id}/claim`, `GET /jobs/{id}`,
 `POST /jobs/{id}/release`, `GET /volunteers/me/jobs`, `POST /jobs/{id}/start-trip`,
 `POST /jobs/{id}/positions`, `GET /jobs/{id}/position`, `GET /listings/{id}/jobs`,
-`GET /sites/{siteId}/jobs`, `POST /jobs/{id}/pickup`.
+`GET /sites/{siteId}/jobs`, `POST /jobs/{id}/pickup`, `POST /jobs/{id}/split-proof`.
 """
+
+import os
 
 from annasetu.adapters import wiring
 from annasetu.domain.audit import Actor
@@ -37,6 +39,7 @@ def ports() -> jobs.JobsPorts:
         serve_buffer=wiring.match_rules().serve_buffer,
         safety_rules=wiring.safety_rules(),
         matching=offers.ports(),
+        media=wiring.media_store() if os.environ.get("MEDIA_BUCKET") else None,
     )
 
 
@@ -84,6 +87,15 @@ def handler(event: Event) -> Response:
             )
         case ("/jobs/{id}/pickup", "POST"):
             out = jobs.pickup(
+                ports(),
+                path_param(event, "id"),
+                **who,
+                actor=actor,
+                body=json_body(event),
+                now=utc_now(),
+            )
+        case ("/jobs/{id}/split-proof", "POST"):
+            out = jobs.split_proof(
                 ports(),
                 path_param(event, "id"),
                 **who,
