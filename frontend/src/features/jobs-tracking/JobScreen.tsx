@@ -36,6 +36,7 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
       <PickupSheet
         job={job}
         onBack={() => setAtPickup(false)}
+        onSplitRecorded={onChanged}
         onDone={() => {
           setAtPickup(false);
           onChanged();

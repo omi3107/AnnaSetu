@@ -577,6 +577,20 @@
       "plates": "Plates you are taking",
       "caution": "Caution: check carefully before you decide.",
       "finish": "Answer every question, the Holding State and the Plates to decide."
+    },
+    "split": {
+      "title": "You are first: divide the dish",
+      "part": "{{dish}}: your part {{pct}} %",
+      "instructions": "Divide it now. {{parts}}. Leave the rest covered and labelled, then take a photo.",
+      "takePhoto": "Take Split Proof photo",
+      "cannot": "Can't take photo",
+      "whyNoPhoto": "Why can't you take a photo?",
+      "sendReason": "Send Reason",
+      "recorded": "Split Proof recorded.",
+      "first": "Record Split Proof before you accept the food.",
+      "done": "Already divided by another Volunteer. {{parts}}. Check you have your part.",
+      "proofAlt": "Split Proof photo",
+      "noPhoto": "No photo: {{reason}}"
     }
   }
 }

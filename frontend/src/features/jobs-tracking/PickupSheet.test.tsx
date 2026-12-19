@@ -59,3 +59,54 @@ it('rejects at pickup with a Reason', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Reject with this Reason' }));
   expect(api.pickup).toHaveBeenCalledWith('j1', expect.objectContaining({ decision: 'REJECT', holdingState: 'HOT' }));
 });
+
+const SPLIT = { dishIds: ['k1'], dishNames: { k1: 'Kheer' }, myRatios: { k1: 0.75 }, doneBy: null };
+
+it('first Volunteer sees split instructions and uploads Split Proof', async () => {
+  const api = fakeJobsApi();
+  const recorded = vi.fn();
+  render(
+    <JobsApiContext.Provider value={api}>
+      <PickupSheet job={job({ split: { ...SPLIT, duty: true } })} onDone={() => undefined} onBack={() => undefined} onSplitRecorded={recorded} />
+    </JobsApiContext.Provider>,
+  );
+  expect(screen.getByText(/Kheer: your part 75 %/)).toBeInTheDocument();
+  expect(screen.getByText('Record Split Proof before you accept the food.')).toBeInTheDocument();
+  const file = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
+  await userEvent.upload(screen.getByLabelText('Take Split Proof photo'), file);
+  expect(api.uploadPhoto).toHaveBeenCalledWith('j1', 'SPLIT_PROOF', file);
+  expect(api.splitProof).toHaveBeenCalledWith('j1', { photoKey: 'jobs/j1/SPLIT_PROOF/p.jpg' });
+  expect(await screen.findByText('Split Proof recorded.')).toBeInTheDocument();
+  expect(recorded).toHaveBeenCalled();
+});
+
+it('camera failure sends a Reason instead', async () => {
+  const api = fakeJobsApi();
+  renderSheet({ ...api });
+  // no split on the default job: nothing shown
+  expect(screen.queryByText(/divide the dish/)).not.toBeInTheDocument();
+  const api2 = fakeJobsApi();
+  render(
+    <JobsApiContext.Provider value={api2}>
+      <PickupSheet job={job({ split: { ...SPLIT, duty: true } })} onDone={() => undefined} onBack={() => undefined} />
+    </JobsApiContext.Provider>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: "Can't take photo" }));
+  await userEvent.type(screen.getByLabelText("Why can't you take a photo?"), 'Camera broken');
+  await userEvent.click(screen.getByRole('button', { name: 'Send Reason' }));
+  expect(api2.splitProof).toHaveBeenCalledWith('j1', { cannotPhotograph: 'Camera broken' });
+});
+
+it('later Volunteer sees the proof and their part', () => {
+  render(
+    <JobsApiContext.Provider value={fakeJobsApi()}>
+      <PickupSheet
+        job={job({ split: { ...SPLIT, myRatios: { k1: 0.25 }, duty: false, doneBy: 'j0', proofUrl: 'https://get/p.jpg' } })}
+        onDone={() => undefined}
+        onBack={() => undefined}
+      />
+    </JobsApiContext.Provider>,
+  );
+  expect(screen.getByText(/Already divided.*Kheer: your part 25 %/)).toBeInTheDocument();
+  expect(screen.getByAltText('Split Proof photo')).toHaveAttribute('src', 'https://get/p.jpg');
+});

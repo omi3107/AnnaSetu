@@ -7,3 +7,4 @@
 .jt-marker { background: var(--as-color-primary); color: var(--as-color-on-primary); border-radius: var(--as-radius-md); padding: 2px 6px; font-size: 0.75rem; }
 .jt-tracking { display: grid; gap: var(--as-space-md); }
 .jt-tag { font-style: italic; color: var(--as-color-on-surface-muted); }
+.jt-photo { max-width: 100%; border-radius: var(--as-radius-md); }

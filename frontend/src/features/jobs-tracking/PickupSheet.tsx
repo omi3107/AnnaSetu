@@ -1,13 +1,24 @@
 import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DecisionSheet, type DecisionBody } from '../food-safety';
+import { SplitStep } from './SplitStep';
 import { CHECKLIST_ITEMS, type ChecklistItem, HOLDING_STATES, type Job, JobsApiContext } from './jobsApi';
 
 type Answers = Partial<Record<ChecklistItem, boolean>>;
 
 /** Pickup Checklist: 5 Yes/No + Holding State + actual Plates, then the Decision (D89).
  *  A "No" shows Caution with its Reason; it never blocks. */
-export function PickupSheet({ job, onDone, onBack }: { job: Job; onDone: () => void; onBack: () => void }) {
+export function PickupSheet({
+  job,
+  onDone,
+  onBack,
+  onSplitRecorded = onDone,
+}: {
+  job: Job;
+  onDone: () => void;
+  onBack: () => void;
+  onSplitRecorded?: () => void;
+}) {
   const { t } = useTranslation();
   const jobsApi = useContext(JobsApiContext);
   const [answers, setAnswers] = useState<Answers>({});
@@ -16,6 +27,8 @@ export function PickupSheet({ job, onDone, onBack }: { job: Job; onDone: () => v
   const answered = CHECKLIST_ITEMS.every((k) => answers[k] !== undefined);
   const noes = CHECKLIST_ITEMS.filter((k) => answers[k] === false);
   const platesOk = Number.isInteger(plates) && plates >= 1 && plates <= job.plates;
+  const [splitDone, setSplitDone] = useState(false);
+  const splitPending = !!job.split?.duty && !splitDone;
   const ready = answered && holding !== '' && platesOk;
 
   async function decide(body: DecisionBody) {
@@ -34,6 +47,16 @@ export function PickupSheet({ job, onDone, onBack }: { job: Job; onDone: () => v
         {t('offers.back')}
       </button>
       <h1>{t('jobs.pickup.title')}</h1>
+      {!splitDone && (
+        <SplitStep
+          job={job}
+          onRecorded={() => {
+            setSplitDone(true);
+            onSplitRecorded();
+          }}
+        />
+      )}
+      {splitDone && <p role="status">{t('jobs.split.recorded')}</p>}
       {CHECKLIST_ITEMS.map((k) => (
         <fieldset key={k}>
           <legend>{t(`jobs.pickup.items.${k}`)}</legend>
@@ -79,6 +102,7 @@ export function PickupSheet({ job, onDone, onBack }: { job: Job; onDone: () => v
           </ul>
         </div>
       )}
+      {splitPending && <p>{t('jobs.split.first')}</p>}
       {ready ? (
         <DecisionSheet verdict={job.verdict} expired={job.expired} onDecide={decide} onRefresh={onDone} />
       ) : (

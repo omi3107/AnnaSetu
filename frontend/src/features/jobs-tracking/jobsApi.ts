@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import { api, type ApiClient } from '../../lib/api';
 import type { DecisionBody, Reason, Verdict } from '../food-safety';
+import { compressImage } from '../speak-to-list/compressImage';
 
 /** An accepted Share still needing Volunteers (api.md §7; areas only, D27). */
 export interface OpenShare {
@@ -65,6 +66,18 @@ export interface Job {
   pickupAddress?: { lat: number; lng: number; area?: string; line1?: string; city?: string };
   siteName?: string;
   siteLocation?: { lat: number; lng: number };
+  /** Indivisible Dish split (D74, D79): only on the Volunteer's own Assigned Job. */
+  split?: SplitInfo | null;
+}
+
+export interface SplitInfo {
+  duty: boolean;
+  dishIds: string[];
+  dishNames: Record<string, string | null>;
+  myRatios: Record<string, number>;
+  doneBy: string | null;
+  proofUrl?: string;
+  cannotPhotographReason?: string | null;
 }
 
 export interface JobsApi {
@@ -77,6 +90,9 @@ export interface JobsApi {
   listingJobs(listingId: string): Promise<Job[]>;
   siteJobs(siteId: string): Promise<Job[]>;
   pickup(jobId: string, body: PickupBody): Promise<Job>;
+  /** Compress, get a presigned PUT, upload; returns the photo key. */
+  uploadPhoto(jobId: string, kind: 'SPLIT_PROOF' | 'HANDOVER', file: File): Promise<string>;
+  splitProof(jobId: string, body: { photoKey: string } | { cannotPhotograph: string }): Promise<void>;
 }
 
 export const CHECKLIST_ITEMS = ['looksOk', 'smellsOk', 'containersClean', 'dietsApart', 'fssaiLabel'] as const;
@@ -98,8 +114,18 @@ export interface Fix {
 
 const enc = encodeURIComponent;
 
-export function createJobsApi(client: ApiClient = api): JobsApi {
+export function createJobsApi(client: ApiClient = api, put: typeof fetch = (...a) => fetch(...a)): JobsApi {
   return {
+    async uploadPhoto(jobId, kind, file) {
+      const blob = await compressImage(file);
+      const slot = await client.post<{ key: string; url: string }>('/uploads', { kind, jobId, contentType: 'image/jpeg' });
+      const res = await put(slot.url, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+      return slot.key;
+    },
+    splitProof: async (jobId, body) => {
+      await client.post(`/jobs/${enc(jobId)}/split-proof`, body);
+    },
     openShares: (orgId) => client.get<OpenShares>(`/orgs/${enc(orgId)}/open-shares`),
     claim: (shareId, plates) => client.post<Job>(`/shares/${enc(shareId)}/claim`, { plates }),
     myJobs: async () => (await client.get<{ items: Job[] }>('/volunteers/me/jobs')).items,

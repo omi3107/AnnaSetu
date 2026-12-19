@@ -1255,6 +1255,11 @@ def split_view(ports: JobsPorts, job: Mapping[str, Any]) -> dict[str, Any] | Non
     out: dict[str, Any] = {
         "duty": d.duty and job["jobId"] != d.done_by,
         "dishIds": list(d.dish_ids),
+        "dishNames": {
+            str(x.get("dishId")): x.get("name")
+            for x in _listing(ports.listings, job["listingId"]).dishes
+            if str(x.get("dishId")) in d.dish_ids
+        },
         "myRatios": dict(d.my_ratios),
         "ratios": {k: dict(v) for k, v in d.ratios.items()},
         "doneBy": d.done_by,
