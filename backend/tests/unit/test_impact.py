@@ -355,3 +355,22 @@ def test_headcount_zero_is_real_and_missing_uses_need_factor():
     site = {"capacity": 100}
     assert _headcount({"headcount": 0}, site, RULES) == 0
     assert _headcount({}, site, RULES) == round(100 * RULES.need_factor)
+
+
+def test_trim_route_cuts_both_ends_so_addresses_stay_hidden():
+    from annasetu.domain.impact import _metres, trim_route
+
+    # ~1.1 km straight north line, points every ~111 m
+    line = [[77.2, 28.6 + i * 0.001] for i in range(11)]
+    out = trim_route(line, 300)
+    assert out is not None
+    assert _metres(line[0], out[0]) == pytest.approx(300, abs=2)
+    assert _metres(line[-1], out[-1]) == pytest.approx(300, abs=2)
+    assert all(28.6026 < p[1] < 28.6074 for p in out)
+
+
+def test_trim_route_too_short_is_none():
+    from annasetu.domain.impact import trim_route
+
+    assert trim_route([[77.2, 28.6], [77.2, 28.604]], 300) is None
+    assert trim_route([], 300) is None

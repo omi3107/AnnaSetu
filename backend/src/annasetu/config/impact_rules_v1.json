@@ -8,6 +8,7 @@
   "staleAfterSeconds": 120,
   "cacheSeconds": 60,
   "journeyLookbackDays": 7,
+  "journeyRouteTrimMeters": 300,
   "areas": [
     {"id": "rohini", "en": "Rohini", "hi": "रोहिणी", "lat": 28.7383, "lng": 77.0822, "aliases": ["rohini", "रोहिणी"]},
     {"id": "pitampura", "en": "Pitampura", "hi": "पीतमपुरा", "lat": 28.7033, "lng": 77.1322, "aliases": ["pitampura", "पीतमपुरा"]},

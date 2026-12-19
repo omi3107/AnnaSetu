@@ -57,6 +57,7 @@ class ImpactRules:
     stale_after_s: int
     cache_s: int
     journey_lookback_days: int
+    route_trim_m: int
     areas: tuple[Area, ...]
     need_factor: float = 0.7  # Match Rules estimatedNeedFactor (D87)
 
@@ -84,6 +85,7 @@ class ImpactRules:
             stale_after_s=int(d["staleAfterSeconds"]),
             cache_s=int(d["cacheSeconds"]),
             journey_lookback_days=int(d["journeyLookbackDays"]),
+            route_trim_m=int(d["journeyRouteTrimMeters"]),
             need_factor=float(need_factor),
             areas=tuple(
                 Area(
@@ -409,11 +411,48 @@ def _parse(value: Any) -> datetime | None:
         return None
 
 
+def _metres(a: Sequence[float], b: Sequence[float]) -> float:
+    """Great-circle distance between two [lng, lat] points."""
+    lng1, lat1, lng2, lat2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = (
+        math.sin((lat2 - lat1) / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
+    )
+    return 2 * 6_371_000 * math.asin(math.sqrt(h))
+
+
+def _cut_start(line: list[list[float]], trim_m: float) -> list[list[float]] | None:
+    walked = 0.0
+    for i in range(1, len(line)):
+        seg = _metres(line[i - 1], line[i])
+        if walked + seg > trim_m:
+            f = (trim_m - walked) / seg
+            a, b = line[i - 1], line[i]
+            start = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+            return [start, *line[i:]]
+        walked += seg
+    return None
+
+
+def trim_route(line: Sequence[Sequence[float]], trim_m: float) -> list[list[float]] | None:
+    """The road route with `trim_m` cut off each end, so neither the pickup spot nor the
+    Site's address shows (D27, D93). None when the route is too short to trim."""
+    pts = [[float(p[0]), float(p[1])] for p in line]
+    if len(pts) < 2:
+        return None
+    head = _cut_start(pts, trim_m)
+    if head is None:
+        return None
+    tail = _cut_start(head[::-1], trim_m)
+    return tail[::-1] if tail and len(tail) >= 2 else None
+
+
 def journey(
     listing: Mapping[str, Any],
     job: Mapping[str, Any],
     site: Mapping[str, Any],
     rules: ImpactRules,
+    route: Sequence[Sequence[float]] | None = None,
 ) -> dict[str, Any] | None:
     """Public-safe timeline of one confirmed Delivery: times, the Donor's food photo,
     Donor Type and areas. Never Hand-over / Split Proof photos, names or addresses."""
@@ -446,5 +485,9 @@ def journey(
         "timeToPlateMinutes": (
             int((delivered - cooked).total_seconds() // 60) if cooked and delivered else None
         ),
-        "route": [[pickup.lng, pickup.lat], [drop.lng, drop.lat]],
+        # Trimmed road route when one was stored; else a line between area centres.
+        "route": [list(p) for p in route]
+        if route
+        else [[pickup.lng, pickup.lat], [drop.lng, drop.lat]],
+        "routeKind": "ROAD" if route else "AREA",
     }
