@@ -282,6 +282,11 @@ class ApiStack(Stack):
         self.route("jobs/{id}/position", ["GET"], jobs)
         self.route("listings/{id}/jobs", ["GET"], jobs)
         self.route("sites/{siteId}/jobs", ["GET"], jobs)
+        # Pickup: Reassessment reschedules Spoilage Clock alerts; matching ports (Closed →
+        # cancel clock alerts) need the Offer timer env too.
+        self.route("jobs/{id}/pickup", ["POST"], jobs)
+        self.grant_clock_scheduling(jobs)
+        self.grant_offer_scheduling(jobs)
 
     def grant_job_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Job timers (`wiring.job_scheduler()`)."""

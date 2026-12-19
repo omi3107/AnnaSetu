@@ -43,3 +43,9 @@ def test_job_tracker_and_tracking_routes(templates):
         t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
     env = _fn_env(t, "annasetu.handlers.rest.jobs.handler")
     assert env["JOB_TRACKER_NAME"] == "annasetu-jobs-dev" and env["ROUTES_ENABLED"] == "1"
+
+
+def test_jobs_lambda_can_reschedule_and_cancel_clock_alerts(templates):
+    env = _fn_env(templates["api"], "annasetu.handlers.rest.jobs.handler")
+    assert "CLOCK_SCHEDULE_GROUP" in env and "OFFER_SCHEDULE_GROUP" in env
+    templates["api"].has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": "pickup"})
