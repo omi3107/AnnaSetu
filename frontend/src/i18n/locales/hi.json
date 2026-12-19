@@ -537,6 +537,23 @@
       "REJECTED_AT_PICKUP": "पिकअप पर अस्वीकार",
       "DISCARDED": "फेंका गया",
       "CANCELLED": "रद्द"
-    }
+    },
+    "mapLabel": "Volunteers का लाइव नक्शा",
+    "trackingOn": "ट्रैकिंग चालू: Hand-over तक आपकी लोकेशन साझा होगी।",
+    "trackingPaused": "ट्रैकिंग रुकी है। यह स्क्रीन खुली और GPS चालू रखें।",
+    "arrival": "अनुमानित पहुँच {{time}}",
+    "startTrip": "यात्रा शुरू करें",
+    "waitingVolunteers": "Volunteers का इंतज़ार।",
+    "plates_one": "{{count}} Plate",
+    "plates_other": "{{count}} Plates",
+    "simulated": "सिम्युलेटेड",
+    "lastSeen": "आख़िरी बार {{time}} पर दिखे",
+    "arrivalCaution": "परोसने के समय के बाद पहुँच सकते हैं।",
+    "incoming": "आपकी Site पर आ रहे Jobs",
+    "yourJob": "आपका Job: {{count}} Plates",
+    "unclaimed": "{{count}} Plates ले जानी हैं",
+    "takeAll": "सिर्फ़ {{count}} Plates बची हैं: सभी Claim करें।",
+    "confirmClaim": "{{count}} Plates Claim करें",
+    "plates": "{{count}} Plates"
   }
 }

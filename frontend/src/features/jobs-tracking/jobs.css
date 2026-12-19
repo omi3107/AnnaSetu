@@ -3,3 +3,7 @@
 .jt-card, .jt-sheet { border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-md); padding: var(--as-space-md); display: grid; gap: var(--as-space-sm); background: var(--as-color-surface); }
 .jt-notice { color: var(--as-color-verdict-caution); font-weight: var(--as-font-weight-bold); }
 .jt-page button, .jt-card button, .jt-sheet button { min-height: var(--as-size-touch-target); }
+.jt-map { height: 16rem; border-radius: var(--as-radius-md); overflow: hidden; }
+.jt-marker { background: var(--as-color-primary); color: var(--as-color-on-primary); border-radius: var(--as-radius-md); padding: 2px 6px; font-size: 0.75rem; }
+.jt-tracking { display: grid; gap: var(--as-space-md); }
+.jt-tag { font-style: italic; color: var(--as-color-on-surface-muted); }

@@ -4,6 +4,7 @@ import { ApiError } from '../../lib/api';
 import { AvailabilityToggle, HYGIENE_RULES, RolesApiContext, useAuth } from '../accounts-roles';
 import { SpoilageClock } from '../food-safety';
 import { JobScreen } from './JobScreen';
+import { TrackingList } from './TrackingList';
 import { ACTIVE_JOB_STATES, type Job, JobsApiContext, type OpenShare, type OpenShares } from './jobsApi';
 import './jobs.css';
 
@@ -11,8 +12,28 @@ const POLL_MS = 5_000; // WebSocket fallback, as matching does
 
 type Load = 'loading' | 'ready' | 'error';
 
-/** Volunteer home: open Shares, Claim, current Job (spec: docs/specs/jobs-tracking.md). */
+/** Jobs by role: Volunteer home, or Jobs coming to a Site (spec: docs/specs/jobs-tracking.md). */
 export function JobsPage() {
+  const { activeRole } = useAuth();
+  if (activeRole?.role === 'SITE_INCHARGE') return <SiteJobs siteId={activeRole.scopeId ?? ''} />;
+  return <VolunteerJobs />;
+}
+
+/** Site In-charge: Volunteers on the delivery leg and Jobs to confirm. */
+function SiteJobs({ siteId }: { siteId: string }) {
+  const { t } = useTranslation();
+  const jobsApi = useContext(JobsApiContext);
+  const load = useCallback(() => jobsApi.siteJobs(siteId), [jobsApi, siteId]);
+  return (
+    <section className="jt-page">
+      <h1>{t('jobs.incoming')}</h1>
+      <TrackingList load={load} />
+    </section>
+  );
+}
+
+/** Volunteer home: open Shares, Claim, current Job. */
+function VolunteerJobs() {
   const { t } = useTranslation();
   const { activeRole } = useAuth();
   const jobsApi = useContext(JobsApiContext);

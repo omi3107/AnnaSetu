@@ -537,6 +537,23 @@
       "REJECTED_AT_PICKUP": "Rejected at pickup",
       "DISCARDED": "Discarded",
       "CANCELLED": "Cancelled"
-    }
+    },
+    "mapLabel": "Live map of Volunteers",
+    "trackingOn": "Tracking on: your location is shared until Hand-over.",
+    "trackingPaused": "Tracking paused. Keep this screen open and GPS on.",
+    "arrival": "Expected arrival {{time}}",
+    "startTrip": "Start trip",
+    "waitingVolunteers": "Waiting for Volunteers.",
+    "plates_one": "{{count}} Plate",
+    "plates_other": "{{count}} Plates",
+    "simulated": "Simulated",
+    "lastSeen": "Last seen {{time}}",
+    "arrivalCaution": "May arrive after the serve buffer.",
+    "incoming": "Jobs coming to your Site",
+    "yourJob": "Your Job: {{count}} Plates",
+    "unclaimed": "{{count}} Plates need carrying",
+    "takeAll": "Only {{count}} Plates left: claim all of them.",
+    "confirmClaim": "Claim {{count}} Plates",
+    "plates": "{{count}} Plates"
   }
 }

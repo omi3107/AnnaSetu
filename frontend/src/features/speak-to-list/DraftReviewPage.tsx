@@ -17,6 +17,7 @@ import {
   type Listing,
   type Problem,
 } from './types';
+import { ListingTracking } from '../jobs-tracking';
 import { MatchingProgress } from '../matching-offers';
 import './speakToList.css';
 
@@ -181,6 +182,7 @@ export function DraftReviewPage() {
         <VerdictCard status="ready" assessment={load.assessment} />
         <p role="status">{t('listing.confirmed.findingSites')}</p>
         <MatchingProgress listingId={listingId} />
+        <ListingTracking listingId={listingId} />
       </section>
     );
   }
@@ -188,6 +190,7 @@ export function DraftReviewPage() {
     return (
       <section className="stl-page">
         <MatchingProgress listingId={listingId} />
+        <ListingTracking listingId={listingId} />
       </section>
     );
   }
