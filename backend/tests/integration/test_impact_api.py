@@ -284,6 +284,39 @@ def test_journey_is_public_safe_and_runs_between_area_centres(journeys):
         assert secret not in text
 
 
+class RoadStub:
+    """Stands in for Amazon Location: a ~2.2 km road line from the exact pickup."""
+
+    def __init__(self):
+        self.calls = []
+
+    def route(self, origin, dest, *, vehicle="CAR"):
+        self.calls.append((origin, dest))
+        lat, lng = origin
+        return [[lng, lat + i * 0.001] for i in range(21)]
+
+
+def test_journey_shows_trimmed_road_route_never_the_exact_ends(journeys, monkeypatch):
+    from annasetu.adapters import wiring
+
+    road = RoadStub()
+    monkeypatch.setattr(wiring, "travel", lambda: road)
+    send("JobDelivered", DELIVERED)
+    send("JobDelivered", DELIVERED)  # duplicate event: still one stored route
+    assert len(road.calls) <= 2 and road.calls[0][0] == (28.63, 77.21)
+    j = journey()
+    assert j["routeKind"] == "ROAD" and len(j["route"]) >= 2
+    start, end = j["route"][0], j["route"][-1]
+    assert start[1] > 28.63 + 0.0026  # ~300 m trimmed off the pickup end
+    assert end[1] < 28.65 - 0.0026  # and off the far end
+    assert "28.63," not in json.dumps(j)
+
+
+def test_journey_falls_back_to_area_line_without_road_data(journeys):
+    send("JobDelivered", DELIVERED)
+    assert journey()["routeKind"] == "AREA"
+
+
 def test_no_journey_before_the_first_delivery(journeys):
     assert journey() is None
 

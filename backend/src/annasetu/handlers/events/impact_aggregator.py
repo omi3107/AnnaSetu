@@ -19,6 +19,7 @@ def ports() -> impact.ImpactPorts:
         jobs=wiring.job_store(),
         accounts=wiring.account_store(),
         rules=wiring.impact_rules(),
+        travel=wiring.travel(),
     )
 
 

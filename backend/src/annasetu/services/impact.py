@@ -5,6 +5,7 @@ scopes). Public reads are area-level only (D27, D50) and never carry safety fiel
 (D51).
 """
 
+import json
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -46,6 +47,7 @@ class ImpactPorts:
     rules: ImpactRules
     media: Any = None  # MediaStore: presigned GET for the journey's food photo
     uow: Any = None  # UnitOfWork: hide a journey
+    travel: Any = None  # TravelTimes: road route for the journey replay
 
 
 def _dt(value: Any) -> datetime | None:
@@ -90,6 +92,31 @@ def context_for(ports: ImpactPorts, event: Mapping[str, Any]) -> ImpactContext:
     )
 
 
+def _point(loc: Mapping[str, Any] | None) -> tuple[float, float] | None:
+    if loc and loc.get("lat") is not None and loc.get("lng") is not None:
+        return float(loc["lat"]), float(loc["lng"])
+    return None
+
+
+def _journey_route(ports: ImpactPorts, event: Mapping[str, Any]) -> dict[str, str]:
+    """Road route pickup → Site, ends trimmed (D27); stored as JSON, never the raw ends.
+    One route call per Delivery; none when either point or the service is missing."""
+    if ports.travel is None:
+        return {}
+    record = ports.listings.load(str(event["listingId"]))
+    job = ports.jobs.job(str(event.get("entityId"))) or {}
+    site = ports.jobs.site(str(job.get("siteId"))) if job.get("siteId") else None
+    origin = _point((record.meta if record else {}).get("pickupAddress"))
+    dest = _point((site or {}).get("location"))
+    if origin is None or dest is None:
+        return {}
+    line = ports.travel.route(origin, dest)
+    trimmed = impact.trim_route(line, ports.rules.route_trim_m) if line else None
+    return (
+        {"route": json.dumps([[round(x, 5), round(y, 5)] for x, y in trimmed])} if trimmed else {}
+    )
+
+
 def aggregate(ports: ImpactPorts, event: Mapping[str, Any]) -> str:
     """APPLIED, DUPLICATE (event already counted) or IGNORED (nothing to count)."""
     if event.get("type") not in AGGREGATED_EVENTS:
@@ -107,6 +134,7 @@ def aggregate(ports: ImpactPorts, event: Mapping[str, Any]) -> str:
                 "listingId": event["listingId"],
                 "jobId": event.get("entityId"),
                 "deliveredAt": event.get("at"),
+                **_journey_route(ports, event),
             }
         )
     applied = ports.stats.apply(str(event["eventId"]), delta, puts)
@@ -269,7 +297,8 @@ def latest_journey(ports: ImpactPorts, now: datetime) -> dict[str, Any] | None:
         site = ports.jobs.site(str(job.get("siteId"))) if job.get("siteId") else None
         donor = ports.accounts.donor(str(record.meta.get("donorId"))) or {}
         listing = {**record.meta, "donorType": donor.get("donorType")}
-        out = impact.journey(listing, job, site or {}, ports.rules)
+        route = json.loads(entry["route"]) if entry.get("route") else None
+        out = impact.journey(listing, job, site or {}, ports.rules, route)
         if out is None:
             continue
         key = out.get("photoKey")

@@ -132,6 +132,24 @@ class LocationTravel:
             self._cache.put(key, result)
         return result
 
+    def route(
+        self, origin: Point, dest: Point, *, vehicle: str = "CAR"
+    ) -> list[list[float]] | None:
+        """Road line [lng, lat]… origin → dest (`CalculateRoutes`); None if the service fails."""
+        try:
+            out = self._client.calculate_routes(
+                Origin=[origin[1], origin[0]],
+                Destination=[dest[1], dest[0]],
+                TravelMode=TRAVEL_MODES[vehicle],
+                LegGeometryFormat="Simple",
+            )
+            line: list[list[float]] = []
+            for leg in out["Routes"][0]["Legs"]:
+                line.extend(leg["Geometry"]["LineString"])
+        except Exception:  # noqa: BLE001 — no road line → the journey keeps the area line
+            return None
+        return line or None
+
 
 class FakeTravel:
     """Straight-line estimates only: local runs and tests without AWS."""
@@ -144,3 +162,8 @@ class FakeTravel:
     ) -> TravelResult:
         legs = {s: self._fallback.leg(origin, p, vehicle) for s, p in sites.items()}
         return TravelResult(legs, frozenset(legs))
+
+    def route(
+        self, origin: Point, dest: Point, *, vehicle: str = "CAR"
+    ) -> list[list[float]] | None:
+        return None  # no road data without AWS
