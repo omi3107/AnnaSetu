@@ -408,3 +408,18 @@ def _push_channel():
         return None
     sender = VapidPushSender(private_key=vapid["privateKey"], subject=vapid["subject"])
     return PushChannel(sender, notification_store(), notification_templates())
+
+
+def stats_store():
+    from annasetu.adapters.stats_store import StatsStore
+
+    return StatsStore(client("dynamodb"), table=env("STATS_TABLE"))
+
+
+def impact_rules():
+    """The current Impact Rules (IMPACT_RULES env, default impact_rules_v1)."""
+    from annasetu.config.loader import load_config
+    from annasetu.domain.impact import ImpactRules
+
+    name = os.environ.get("IMPACT_RULES") or "impact_rules_v1"
+    return ImpactRules.from_config(load_config(name), intake_rules())
