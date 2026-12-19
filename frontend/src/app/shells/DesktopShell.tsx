@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 import { RoleSwitcher, SuspendedBanner } from '../../features/accounts-roles';
+import { NotificationBell, NotificationToast } from '../../features/notifications';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { NavLinks } from './NavLinks';
 
@@ -17,11 +18,13 @@ export function DesktopShell() {
         <header className="page-header">
           <span className="tagline">{t('app.tagline')}</span>
           <RoleSwitcher />
+          <NotificationBell />
           <LanguageSwitch />
         </header>
         <main className="shell__content">
           <SuspendedBanner />
           <Outlet />
+          <NotificationToast />
         </main>
       </div>
     </div>
