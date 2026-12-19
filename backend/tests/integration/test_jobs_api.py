@@ -87,7 +87,7 @@ def test_split_proof_upload_kind_routes_to_jobs(
     assert json.loads(res["body"])["key"].startswith(f"jobs/{job['jobId']}/SPLIT_PROOF/")
 
 
-@pytest.mark.parametrize("step", ["handover", "confirm-delivery", "discard"])
+@pytest.mark.parametrize("step", ["handover", "confirm-delivery", "discard", "site-outcome"])
 def test_delivery_steps_are_routed(api, jobs, step):
     jobs.volunteer("u-arjun")
     _, job = api("POST", "/shares/{id}/claim", {"id": jobs.share_id}, {"plates": 40})

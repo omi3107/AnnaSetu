@@ -4,7 +4,8 @@
 `POST /jobs/{id}/release`, `GET /volunteers/me/jobs`, `POST /jobs/{id}/start-trip`,
 `POST /jobs/{id}/positions`, `GET /jobs/{id}/position`, `GET /listings/{id}/jobs`,
 `GET /sites/{siteId}/jobs`, `POST /jobs/{id}/pickup`, `POST /jobs/{id}/split-proof`,
-`POST /jobs/{id}/handover`, `POST /jobs/{id}/confirm-delivery`, `POST /jobs/{id}/discard`.
+`POST /jobs/{id}/handover`, `POST /jobs/{id}/confirm-delivery`, `POST /jobs/{id}/discard`,
+`POST /jobs/{id}/site-outcome`.
 """
 
 import os
@@ -51,6 +52,7 @@ _JOB_STEPS = {
     "/jobs/{id}/handover": jobs.handover,
     "/jobs/{id}/confirm-delivery": jobs.confirm_delivery,
     "/jobs/{id}/discard": jobs.discard,
+    "/jobs/{id}/site-outcome": jobs.record_site_outcome,
 }
 
 

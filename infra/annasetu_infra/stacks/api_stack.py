@@ -286,7 +286,7 @@ class ApiStack(Stack):
         # cancel clock alerts) need the Offer timer env too.
         self.route("jobs/{id}/pickup", ["POST"], jobs)
         self.route("jobs/{id}/split-proof", ["POST"], jobs)
-        for step in ("handover", "confirm-delivery", "discard"):
+        for step in ("handover", "confirm-delivery", "discard", "site-outcome"):
             self.route(f"jobs/{{id}}/{step}", ["POST"], jobs)
         grant_media(jobs, self.data, read=True)  # Split Proof size check + presigned GET
         self.grant_clock_scheduling(jobs)

@@ -57,5 +57,5 @@ def test_split_proof_route_and_media_read(templates):
 
 
 def test_delivery_routes(templates):
-    for part in ("handover", "confirm-delivery", "discard"):
+    for part in ("handover", "confirm-delivery", "discard", "site-outcome"):
         templates["api"].has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
