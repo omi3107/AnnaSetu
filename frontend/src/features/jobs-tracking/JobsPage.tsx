@@ -5,6 +5,7 @@ import { AvailabilityToggle, HYGIENE_RULES, RolesApiContext, useAuth } from '../
 import { SpoilageClock } from '../food-safety';
 import { DeliveryCard } from './DeliveryCard';
 import { JobScreen } from './JobScreen';
+import { OrgJobsMap } from './OrgJobsMap';
 import { OutcomeCard } from './OutcomeCard';
 import { TrackingList } from './TrackingList';
 import { ACTIVE_JOB_STATES, type Job, JobsApiContext, type OpenShare, type OpenShares } from './jobsApi';
@@ -18,6 +19,13 @@ type Load = 'loading' | 'ready' | 'error';
 export function JobsPage() {
   const { activeRole } = useAuth();
   if (activeRole?.role === 'SITE_INCHARGE') return <SiteJobs siteId={activeRole.scopeId ?? ''} />;
+  if (activeRole?.role === 'ORG_ADMIN') {
+    return (
+      <section className="jt-page">
+        <OrgJobsMap orgId={activeRole.scopeId ?? ''} />
+      </section>
+    );
+  }
   return <VolunteerJobs />;
 }
 

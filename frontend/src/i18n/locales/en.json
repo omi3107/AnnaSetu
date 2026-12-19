@@ -635,6 +635,15 @@
         "DISCARDED_other": "Discarded",
         "DISCARDED": "Discarded"
       }
+    },
+    "org": {
+      "title": "Active Jobs",
+      "none": "No active Jobs right now.",
+      "toSite": "to {{area}}",
+      "leg": {
+        "PICKUP": "On the way to pickup",
+        "DELIVERY": "On the way to the Site"
+      }
     }
   }
 }
