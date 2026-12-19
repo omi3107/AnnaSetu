@@ -1,0 +1,17 @@
+{
+  "version": "spend_limits_v1",
+  "source": "D110 credit guard. Daily caps per paid AWS meter (IST day) and per user. Worst case about USD 12/day if every cap is hit; prices are estimates to check on the AWS pricing page.",
+  "timezone": "Asia/Kolkata",
+  "daily": {
+    "bedrock_main": 300,
+    "bedrock_fallback": 40,
+    "transcribe": 60,
+    "polly": 300,
+    "routes_matrix": 3000,
+    "routes": 500,
+    "places": 1000
+  },
+  "perUserDaily": {
+    "voice_turns": 25
+  }
+}
