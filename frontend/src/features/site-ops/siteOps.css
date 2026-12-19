@@ -1,0 +1,16 @@
+.so-page { display: grid; gap: var(--as-space-md); padding: var(--as-space-lg); }
+.so-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--as-space-md); }
+.so-card { border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-md); padding: var(--as-space-md); display: grid; gap: var(--as-space-sm); background: var(--as-color-surface); }
+.so-card--current { border-width: 2px; border-color: var(--as-color-primary); }
+.so-muted { color: var(--as-color-on-surface-muted); font-weight: normal; }
+.so-badge { display: inline-block; margin-inline-start: var(--as-space-sm); font-size: 0.85em; font-weight: var(--as-font-weight-bold); }
+.so-badge--estimated, .so-prompt { color: var(--as-color-verdict-caution); }
+.so-banner { border: 1px solid var(--as-color-verdict-caution); border-radius: var(--as-radius-md); padding: var(--as-space-md); }
+.so-numbers { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
+.so-numbers dd { margin: 0; font-size: 1.4em; font-weight: var(--as-font-weight-bold); }
+.so-stepper, .so-row { display: flex; gap: var(--as-space-sm); align-items: center; flex-wrap: wrap; }
+.so-stepper input { width: 6em; }
+.so-page button, .so-card button, .so-stepper input { min-height: var(--as-size-touch-target); }
+.so-table { width: 100%; border-collapse: collapse; }
+.so-table th, .so-table td { text-align: start; padding: var(--as-space-sm); border-bottom: 1px solid var(--as-color-outline); }
+.so-gap { outline: 2px solid var(--as-color-verdict-caution); }
