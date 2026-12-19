@@ -40,7 +40,7 @@ class Clock:
 
 
 def adapter(client, clock=None):
-    return LocationTravel(client, FALLBACK, now=clock or Clock())
+    return LocationTravel(client, FALLBACK, cache_ttl=timedelta(minutes=10), now=clock or Clock())
 
 
 def test_one_matrix_call_returns_minutes_per_site_and_vehicle():

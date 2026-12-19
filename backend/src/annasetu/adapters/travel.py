@@ -82,7 +82,7 @@ class LocationTravel:
         client: Any,
         fallback: Fallback,
         *,
-        cache_ttl: timedelta = timedelta(minutes=10),
+        cache_ttl: timedelta,
         now: Callable[[], datetime] = utc_now,
     ) -> None:
         self._client, self._fallback = client, fallback
