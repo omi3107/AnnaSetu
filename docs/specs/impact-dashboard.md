@@ -83,7 +83,7 @@ Donors see their own impact, Org Admins their Org's, and the Platform Admin ever
   - `journey(listing, job, audit)` → public-safe timeline: times, food photo key, Donor Type, areas; never Hand-over or Split Proof photos, names or addresses.
 - **Aggregator** (Lambda on DynamoDB Streams of the core table, D46; idempotent by stream record / event id) writes the Stats table.
 - **Public read API**: cached ~60 s (API Gateway cache or CloudFront); area-level only.
-- **Map**: MapLibre with Amazon Location map style; 3D = pitched camera + extruded area hotspots (fill-extrusion or heatmap with small radius); hotspot = area centroid with a small jitter radius (config, ~300 m). Journey replay = animated line between area centroids along an Amazon Location route between those centroids; time labels below.
+- **Map**: MapLibre with Amazon Location map style; 3D = pitched camera + extruded area hotspots (fill-extrusion or heatmap with small radius); hotspot = area centroid with a small jitter radius (config, ~300 m). Journey replay = animated line along the real road route pickup → Site with 300 m trimmed off each end (D109; falls back to the line between area centroids); time labels below.
 - **Accessibility**: colour-blind-safe palette (dataviz guidance), text alternatives for each chart, `prefers-reduced-motion` disables replay and extrusion animation.
 
 ### Periods (config)

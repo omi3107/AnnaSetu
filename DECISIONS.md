@@ -819,12 +819,17 @@ Made while building impact-dashboard 01–07. Extends D46, D51, D53, D73, D93.
 - **Scopes:** city, area, Site, Meal Service, Donor, Org and a new `VOL#<userId>` (Volunteer summary). Areas come from `config/impact_rules_v1.json` (18 Delhi localities, approximate public centres, alias match on the free-text area); an unknown area still counts in the city total but gets no hotspot or hunger-gap row.
 - **Estimated kg:** stated kg or litres (1 L ≈ 1 kg) shared by Plates, else Plates × grams per Plate from `intake.json` (one source, D48).
 - **Hunger gap:** Headcount records of the period (entered, or created by the delivery counter); no Headcount → capacity × 0.7 (D87). Days without any record are not shown, so winter does not show weeks before launch as 0 % fed.
-- **Hotspots:** area centre moved by a stable hash-based offset ≤ 300 m, 300 m radius, map max zoom 13. **Journey route** is a straight line between area centres (no Amazon Location route call: the centres are not real addresses, and it saves cost). Journeys come from a `JOURNEYS#delhi` index written in the aggregator's transaction; newest unhidden one within 7 days; the photo is a presigned GET of the Donor's first food photo only.
+- **Hotspots:** area centre moved by a stable hash-based offset ≤ 300 m, 300 m radius, map max zoom 13. **Journey route**: see D109 (supersedes the straight line). Journeys come from a `JOURNEYS#delhi` index written in the aggregator's transaction; newest unhidden one within 7 days; the photo is a presigned GET of the Donor's first food photo only.
 - **Caching:** `Cache-Control: public, max-age=60` plus a 60 s per-Lambda cache; no paid API Gateway cache. A journey hide shows within ~60 s.
 - **Role views:** `/impact/me` returns tiles + funnel counts for the active role's scope, Donor Listing outcomes (latest 10), Org per-Site / Meal Service table and Headcount trend, Platform Admin fairness by area. Safety numbers only from `/admin/safety-metrics` (D51); per-accept "who and why" stays in the Audit Log.
 - **Infra:** REST integrations use one invoke permission per Lambda for the whole API and none for console test-invoke, to stay under CloudFormation's 500-resource stack cap (Api stack now 431). New features should go in a new stack.
 
 
+
+### D109 · Journey replay follows the real road, ends trimmed — Decided (user, 2026-12-19) · Tier: Built
+- The public journey shows the real road route from the exact pickup to the exact Site (Amazon Location Routes v2 `CalculateRoutes`), with **300 m cut off each end** (`journeyRouteTrimMeters`), so neither the Donor's pickup spot nor the Site's address (D27, sensitive shelters) can be read from it.
+- Computed once per Delivery in the Impact aggregator, stored trimmed in the `JOURNEYS` index; the raw ends are never stored. Routes shorter than ~600 m, missing points or a failed call fall back to the line between area centres (`routeKind: AREA`).
+- Cost: one route call per Delivery (a rare duplicate event can make a second). It is a planned route, not the Volunteer's GPS path.
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
 

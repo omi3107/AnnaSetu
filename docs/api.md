@@ -176,7 +176,7 @@ Map tiles: MapLibre loads Amazon Location map style with a restricted Location A
 | GET | `/public/impact/views/{view}` | none | `hunger-gap`, `meal-journey`, `funnel`, `live-map`, `festive-calendar` (D53). Area-level only, no addresses | B |
 | GET | `/impact/me?period=` | any role | Own scope only (D27): `{role, period, from, to, totals, updatedAt}` + Donor `listings` outcomes, Org Admin `sites` + `trend`, Platform Admin `fairness`. Never safety fields (D51, D108) | B |
 
-Views: `hunger-gap` `{rows: [{areaId, areaName, mealService, headcount, fed, pctFed}]}` · `funnel` `{funnel: {listed, delivered, served, notRecorded, discarded}}` · `festive-calendar` `{from, to, days: [{date, mealsServed}]}` (always this winter) · `live-map` `{hotspots: [{areaId, areaName, lat, lng, radiusMeters, mealsServed}]}` · `meal-journey` `{journey: {listingId, donorType, plates, photoKey, photoUrl, pickupArea, siteArea, steps, timeToPlateMinutes, route} | null}`.
+Views: `hunger-gap` `{rows: [{areaId, areaName, mealService, headcount, fed, pctFed}]}` · `funnel` `{funnel: {listed, delivered, served, notRecorded, discarded}}` · `festive-calendar` `{from, to, days: [{date, mealsServed}]}` (always this winter) · `live-map` `{hotspots: [{areaId, areaName, lat, lng, radiusMeters, mealsServed}]}` · `meal-journey` `{journey: {listingId, donorType, plates, photoKey, photoUrl, pickupArea, siteArea, steps, timeToPlateMinutes, route, routeKind} | null}` (`route`: road line with 300 m trimmed off each end, `routeKind: ROAD`, or area-centre line, `AREA`; D109`.
 
 Public responses are cached ~60 s (`Cache-Control: public, max-age=60`, D108).
 
