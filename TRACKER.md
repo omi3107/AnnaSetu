@@ -1,6 +1,6 @@
 # Tracker
 
-Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/issues/`. Updated 2026-12-18.
+Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/issues/`. Updated 2026-12-19.
 
 ## Summary
 
@@ -11,15 +11,15 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | speak-to-list | 6 | 7 |
 | accounts-roles | 6 | 7 |
 | matching-offers | 7 | 7 |
-| jobs-tracking | 0 | 10 |
+| jobs-tracking | 6 | 10 |
 | notifications | 0 | 6 |
 | site-ops | 1 | 6 |
 | impact-dashboard | 0 | 7 |
-| **All Built** | **31** | **61** |
+| **All Built** | **37** | **61** |
 
 ## Progress so far
 
-- Docs complete: DECISIONS (D1–D102), GLOSSARY, personas, flow, architecture, data model, API, ADR 0001–0004, 8 Built specs.
+- Docs complete: DECISIONS (D1–D103), GLOSSARY, personas, flow, architecture, data model, API, ADR 0001–0005, 8 Built specs.
 - Foundation 01–05 merged on `main`: backend skeleton + config loader, frontend PWA shell (hi/en, tokens, API client), CDK base (Data, Events, Api stacks), Audit Log + domain events, WebSocket + polling fallback.
 - food-safety 01–06 merged on `main` (adds `services/` layer, ADR 0003, D94).
 - 2026-12-18 on `main` (not pushed): accounts-roles 01–02 (permissions table, email-code sign-in with Cognito Essentials, `/me`, active role, D95), speak-to-list 01–02 (intake rules, draft API + uploads, "Fill in myself" review form, D96), food-safety 02/03/06 route parts (preview on `PATCH`, confirm with `422` problems, label route).
@@ -30,15 +30,16 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - 2026-12-18: site-ops 01 (Meal Service + Need rules, D101); matching-offers 01–07 (candidates + Match Score, Share planning, Routes v2 travel adapter, Offer inbox + accept, reject/timeout/replan/top-up, Donor keep trying/discard, Donor progress/withdraw/lower Plates, D102, ADR 0004: Offer timers on EventBridge Scheduler); food-safety 04 closed (clock alerts cancelled on withdraw/close).
 - 2026-12-19: code review of site-ops 01 + matching-offers: Need factor, serve buffer, travel cache TTL now required from config; default city moved into Match Rules; tickets 04/05/07 and matching spec reworded for ADR 0004 and 5 s polling; `main` pushed to GitHub.
 - 2026-12-19: review follow-ups: intake API tests pin the clock (flake fixed); matching ports typed (`TravelTimes`, `ClockScheduler`), `ShareTally` + Listing state constants; lost Offer TIMEOUT recovered when the Site inbox loads (`lostTimerGraceSeconds`, ADR 0004 note).
-- Tests on `main`: backend 815+ (all pass), infra 52, frontend 170; ruff clean; `cdk synth` and `npm run build` pass.
+- 2026-12-19: jobs-tracking 01–04, 06, 07 done; 05 partly (simulator built, Lambda + sign-in open). Claim/drop-out, alert loop on EventBridge Scheduler (ADR 0005), Start trip + Live Tracking (Amazon Location Tracker adapter, role-filtered views, Expected Arrival + Caution), Pickup Checklist + Reassessment + Listing close (`cancel_clock`), Split Proof, D103.
+- Tests on `main`: backend 1023 (all pass), infra 59, frontend 192; ruff clean; `cdk synth` and `npm run build` pass.
 - Nothing deployed to AWS yet (deploy later, to save credits).
 - Review follow-up (deferred): split `services/matching.py` (~1,360 lines) into offers / Listing lifecycle modules once jobs-tracking stops editing around it (avoids breaking that session's imports).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
 
 ## Next
 
-- Next: jobs-tracking (Claims on accepted Shares) and notifications (pushes `offer.new`, `matching.exhausted`, `share.stateChanged`). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
-- One session per spec, batch size set by the user. Unblocked now: jobs-tracking 01, notifications 01, site-ops 02, site-ops 06, impact-dashboard 01.
+- Next: jobs-tracking 08 → 09 → 10 (Hand-over + Delivery, Site Outcome + reminders, Org Admin map); 05 needs a sign-in decision for the simulator Lambda. Then notifications (pushes `offer.new`, `matching.exhausted`, `share.stateChanged`). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
+- One session per spec, batch size set by the user. Unblocked now: jobs-tracking 08, 10, notifications 01, site-ops 02, site-ops 06, impact-dashboard 01.
 
 ## foundation
 
@@ -101,13 +102,13 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 
 | Ticket | Status | Blocked by |
 |---|---|---|
-| 01: Job lifecycle and Claim rules | ready-for-agent | foundation 01; matching-offers 02 |
-| 02: Open Shares, Claim and release | ready-for-agent | 01; matching-offers 04; accounts-roles 05 |
-| 03: Volunteer alert loop | ready-for-agent | 02 |
-| 04: Start trip and Live Tracking | ready-for-agent | 02; foundation 05; matching-offers 03 |
-| 05: Volunteer simulator | ready-for-agent | 04; accounts-roles 07 |
-| 06: Pickup Checklist and pickup Decision | ready-for-agent | 02; food-safety 05 |
-| 07: Split duty and Split Proof | ready-for-agent | 06 |
+| 01: Job lifecycle and Claim rules | done | foundation 01; matching-offers 02 |
+| 02: Open Shares, Claim and release | done | 01; matching-offers 04; accounts-roles 05 |
+| 03: Volunteer alert loop | done | 02 |
+| 04: Start trip and Live Tracking | done | 02; foundation 05; matching-offers 03 |
+| 05: Volunteer simulator | partly (Lambda + sign-in open) | 04; accounts-roles 07 |
+| 06: Pickup Checklist and pickup Decision | done | 02; food-safety 05 |
+| 07: Split duty and Split Proof | done | 06 |
 | 08: Hand-over and Delivery | ready-for-agent | 06; 04 |
 | 09: Site Outcome and reminders | ready-for-agent | 08 |
 | 10: Org Admin active Jobs map | ready-for-agent | 04 |
