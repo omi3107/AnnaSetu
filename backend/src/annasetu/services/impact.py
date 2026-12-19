@@ -314,3 +314,146 @@ def hide_journey(
         except ConflictError as e:
             raise ServiceError(409, "VERSION_CONFLICT", "Changed meanwhile; try again") from e
     return {"listingId": listing_id, "journeyHidden": True}
+
+
+# --- role impact views (impact-dashboard 06; D27, criterion 9) ---
+
+OUTCOME_LIMIT = 10
+
+
+def _counts(stats: Mapping[str, Any]) -> dict[str, Any]:
+    """Tiles + funnel counts; never safety fields (D51)."""
+    out = impact.tiles(stats)
+    for k in PUBLIC_FIELDS[2:]:
+        out[k] = int(stats.get(k) or 0)
+    return out
+
+
+def _listing_outcomes(ports: ImpactPorts, donor_id: str) -> list[dict[str, Any]]:
+    listings = [x for x in ports.jobs.donor_listings(donor_id) if x.get("state") != "DRAFT"]
+    listings.sort(key=lambda x: str(x.get("confirmedAt") or x.get("createdAt") or ""), reverse=True)
+    out = []
+    for meta in listings[:OUTCOME_LIMIT]:
+        jobs = ports.jobs.jobs(str(meta["listingId"]))
+        delivered = [j for j in jobs if j.get("state") == "DELIVERED"]
+        reasons = sorted(
+            {
+                str(r)
+                for j in jobs
+                for r in (
+                    j.get("outcomeReason"),
+                    j.get("reason") if j.get("state") == "DISCARDED" else None,
+                )
+                if r
+            }
+        )
+        out.append(
+            {
+                "listingId": meta["listingId"],
+                "confirmedAt": meta.get("confirmedAt"),
+                "state": meta.get("state"),
+                "plates": int(meta.get("plates") or 0),
+                "delivered": sum(int(j.get("platesDelivered") or 0) for j in delivered),
+                "served": sum(int(j.get("platesServed") or 0) for j in delivered),
+                "notRecorded": sum(
+                    int(j.get("platesDelivered") or 0)
+                    for j in delivered
+                    if not j.get("siteOutcome")
+                ),
+                "discarded": sum(int(j.get("platesOutcomeDiscarded") or 0) for j in delivered)
+                + sum(int(j.get("plates") or 0) for j in jobs if j.get("state") == "DISCARDED")
+                + int(meta.get("discardedPlates") or 0),
+                "reasons": reasons,
+            }
+        )
+    return out
+
+
+def _org_view(ports: ImpactPorts, org_id: str, start: date, end: date) -> dict[str, Any]:
+    rows, trend = [], {}
+    for site in ports.jobs.org_sites(org_id):
+        sid = str(site["siteId"])
+        meals = []
+        for ms in site.get("mealServices") or []:
+            mid = ms.get("mealServiceId")
+            got = impact.sum_rows(
+                ports.stats.rows(f"MEAL#{sid}#{mid}", start.isoformat(), end.isoformat())
+            )
+            meals.append(
+                {
+                    "mealServiceId": mid,
+                    "name": ms.get("name"),
+                    "mealsServed": int(got.get("mealsServed") or 0),
+                }
+            )
+        head = received = 0
+        for hc in ports.jobs.headcounts(sid, start.isoformat()):
+            day = str(hc["sk"]).split("#")[1]
+            if day > end.isoformat():
+                continue
+            h = int(hc.get("headcount") or round(float(site.get("capacity") or 0) * 0.7))
+            r = int(hc.get("platesReceived") or 0)
+            head, received = head + h, received + r
+            t = trend.setdefault(day, {"date": day, "headcount": 0, "platesReceived": 0})
+            t["headcount"] += h
+            t["platesReceived"] += r
+        site_stats = impact.sum_rows(
+            ports.stats.rows(f"SITE#{sid}", start.isoformat(), end.isoformat())
+        )
+        rows.append(
+            {
+                "siteId": sid,
+                "name": site.get("name"),
+                "area": site.get("area"),
+                "mealsServed": int(site_stats.get("mealsServed") or 0),
+                "mealServices": meals,
+                "headcount": head,
+                "platesReceived": received,
+            }
+        )
+    return {"sites": rows, "trend": [trend[d] for d in sorted(trend)]}
+
+
+def impact_me(
+    ports: ImpactPorts,
+    *,
+    user_id: str,
+    membership: Membership,
+    period: str | None,
+    now: datetime,
+) -> dict[str, Any]:
+    """`GET /impact/me`: only the active role's own scope (criterion 9, D27)."""
+    p = parse_period(period)
+    active = membership.as_active_role(user_id)
+    role, scope = active.role, active.scope_id
+    resource = {
+        "DONOR": Resource(donor_id=scope),
+        "SITE_INCHARGE": Resource(site_ids=frozenset({scope or ""})),
+        "VOLUNTEER": Resource(volunteer_ids=frozenset({user_id}), org_ids=frozenset({scope or ""})),
+        "ORG_ADMIN": Resource(org_ids=frozenset({scope or ""})),
+    }.get(role, Resource())
+    authorize(user_id, membership, "IMPACT_VIEW", resource)
+    stats_scope = {
+        "DONOR": f"DONOR#{scope}",
+        "SITE_INCHARGE": f"SITE#{scope}",
+        "VOLUNTEER": f"VOL#{user_id}",
+        "ORG_ADMIN": f"ORG#{scope}",
+        "PLATFORM_ADMIN": f"CITY#{ports.rules.city}",
+    }[role]
+    today = impact.ist_date(now)
+    stats, start, end = period_stats(ports, stats_scope, p, today)
+    out: dict[str, Any] = {
+        "role": role,
+        "period": p,
+        "from": start.isoformat(),
+        "to": end.isoformat(),
+        "totals": _counts(stats),
+        "updatedAt": iso_utc(now),
+    }
+    if role == "DONOR":
+        out["listings"] = _listing_outcomes(ports, str(scope))
+    elif role == "ORG_ADMIN":
+        out.update(_org_view(ports, str(scope), start, end))
+    elif role == "PLATFORM_ADMIN":
+        out["fairness"] = impact.hunger_gap(_hunger_rows(ports, start, end), ports.rules)
+    return out

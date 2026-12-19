@@ -76,6 +76,10 @@ class JobStore(MatchingStore):
         keys = self._index_keys("GSI2", f"SITE#{site_id}", "JOB#")
         return sorted(self._batch_get(keys), key=lambda j: j.get("assignedAt", ""), reverse=True)
 
+    def donor_listings(self, donor_id: str) -> list[dict[str, Any]]:
+        """A Donor's Listings (GSI1), any state; the caller filters and sorts."""
+        return self._batch_get(self._index_keys("GSI1", f"DONOR#{donor_id}", "LST#"))
+
     def set_fields(self, key: Mapping[str, str], fields: Mapping[str, Any]) -> None:
         """Non-state fields (latest position, Expected Arrival): no version bump, no Audit."""
         names = {f"#f{i}": k for i, k in enumerate(fields)}

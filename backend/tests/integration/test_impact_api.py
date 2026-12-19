@@ -293,7 +293,7 @@ def hide(put_membership, role="PLATFORM_ADMIN", sub="admin1"):
     event = {
         "httpMethod": "POST",
         "resource": "/admin/journeys/{listingId}/hide",
-        "headers": {"X-Active-Role": role if role == "PLATFORM_ADMIN" else f"{role}#d1"},
+        "headers": {"X-Active-Role": role if role == "PLATFORM_ADMIN" else f"{role}:d1"},
         "pathParameters": {"listingId": L},
         "body": None,
         "requestContext": {"authorizer": {"claims": {"sub": sub, "email": "a@x.in"}}},
@@ -344,3 +344,65 @@ def test_hidden_journey_gives_way_to_the_next_one(journeys, put_membership, audi
 def test_only_platform_admin_can_hide(journeys, put_membership):
     status, body = hide(put_membership, role="DONOR", sub="donor-user")
     assert status == 403
+
+
+# --- role impact views (impact-dashboard 06) ---
+
+
+def me(put_membership, sub, role, scope=None, period="today"):
+    put_membership(sub, role, scope)
+    event = {
+        "httpMethod": "GET",
+        "resource": "/impact/me",
+        "headers": {"X-Active-Role": f"{role}:{scope}" if scope else role},
+        "queryStringParameters": {"period": period},
+        "pathParameters": None,
+        "body": None,
+        "requestContext": {"authorizer": {"claims": {"sub": sub, "email": "a@x.in"}}},
+    }
+    res = impact_rest.handler(event, None)
+    return res["statusCode"], json.loads(res["body"])
+
+
+@pytest.fixture
+def delivered(impact_world, at_demo, monkeypatch):
+    monkeypatch.setattr(impact_rest, "utc_now", public_impact.utc_now)
+    send("ListingConfirmed", {"plates": 100, "verdict": "UNSAFE"}, event_id="e0", entity=L)
+    send("JobDelivered", DELIVERED)
+    return impact_world
+
+
+def test_donor_sees_only_their_own_listings(delivered, put_membership):
+    """Criterion 9."""
+    status, body = me(put_membership, "donor-user", "DONOR", "d1")
+    assert status == 200 and body["role"] == "DONOR", body
+    assert body["totals"]["mealsServed"] == 40 and body["totals"]["platesListed"] == 100
+    [listing] = body["listings"]
+    assert listing["listingId"] == L
+    assert (listing["delivered"], listing["served"], listing["notRecorded"]) == (40, 0, 40)
+    assert "verdictCounts" not in json.dumps(body) and "unsafeAccepted" not in json.dumps(body)
+    status, other = me(put_membership, "donor-2", "DONOR", "d2")
+    assert other["totals"]["mealsServed"] == 0 and other["listings"] == []
+
+
+def test_org_admin_sees_sites_meal_services_and_trend(delivered, put_membership):
+    status, body = me(put_membership, "org-user", "ORG_ADMIN", "O1")
+    assert body["totals"]["mealsServed"] == 40
+    [site] = body["sites"]
+    assert site["siteId"] == "S1" and site["mealsServed"] == 40
+    assert site["mealServices"] == [
+        {"mealServiceId": "ms-dinner", "name": "Dinner", "mealsServed": 40}
+    ]
+    assert body["trend"] == [{"date": "2026-12-18", "headcount": 100, "platesReceived": 0}]
+
+
+def test_site_and_volunteer_summaries(delivered, put_membership):
+    assert me(put_membership, "si-user", "SITE_INCHARGE", "S1")[1]["totals"]["mealsServed"] == 40
+    assert me(put_membership, "V1", "VOLUNTEER", "O1")[1]["totals"]["mealsServed"] == 40
+    assert me(put_membership, "V2", "VOLUNTEER", "O1")[1]["totals"]["mealsServed"] == 0
+
+
+def test_platform_admin_gets_city_totals_and_fairness(delivered, put_membership):
+    status, body = me(put_membership, "admin1", "PLATFORM_ADMIN")
+    assert body["totals"]["mealsServed"] == 40
+    assert body["fairness"][0]["areaId"] == "karol-bagh"
