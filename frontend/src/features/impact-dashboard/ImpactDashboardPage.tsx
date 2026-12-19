@@ -6,6 +6,7 @@ import { ImpactApiContext, type Period, PERIODS } from './impactApi';
 import { FestiveCalendar, FunnelChart, HungerGapChart } from './charts';
 import { HotspotMap } from './HotspotMap';
 import { ImpactTiles } from './ImpactTiles';
+import { JourneyReplay } from './JourneyReplay';
 import { ViewSection } from './ViewSection';
 import { usePolled } from './usePolled';
 import './impact.css';
@@ -82,6 +83,17 @@ export function ImpactDashboardPage({ now = () => Date.now() }: { now?: () => nu
           empty={t('impact.map.empty')}
         >
           {(d) => <HotspotMap hotspots={d.hotspots} />}
+        </ViewSection>
+        <ViewSection
+          name="meal-journey"
+          period={period}
+          wide
+          title={t('impact.journey.title')}
+          means={t('impact.journey.means')}
+          isEmpty={(d) => d.journey === null}
+          empty={t('impact.journey.empty')}
+        >
+          {(d, refresh) => d.journey && <JourneyReplay journey={d.journey} onHidden={() => void refresh()} />}
         </ViewSection>
         <ViewSection
           name="hunger-gap"

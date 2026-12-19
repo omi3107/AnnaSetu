@@ -10,7 +10,7 @@ interface Props<V extends ViewName> {
   means: string;
   isEmpty: (data: ViewResponses[V]) => boolean;
   empty: string;
-  children: (data: ViewResponses[V]) => ReactNode;
+  children: (data: ViewResponses[V], refresh: () => Promise<void>) => ReactNode;
   wide?: boolean;
 }
 
@@ -26,7 +26,7 @@ export function ViewSection<V extends ViewName>({ name, period, title, means, is
       <h2 id={id}>{title}</h2>
       <p className="im-means">{means}</p>
       {view.data ? (
-        isEmpty(view.data) ? <p>{empty}</p> : children(view.data)
+        isEmpty(view.data) ? <p>{empty}</p> : children(view.data, view.refresh)
       ) : view.error !== undefined ? (
         <div role="alert" className="im-error">
           <p>{t('impact.viewFailed')}</p>

@@ -84,6 +84,8 @@ export type ViewName = keyof ViewResponses;
 export interface ImpactApi {
   tiles(period: Period): Promise<PublicImpact>;
   view<V extends ViewName>(name: V, period: Period): Promise<ViewResponses[V]>;
+  /** Platform Admin only (D93). */
+  hideJourney(listingId: string): Promise<{ listingId: string; journeyHidden: true }>;
 }
 
 export function createImpactApi(client: ApiClient = api): ImpactApi {
@@ -91,6 +93,7 @@ export function createImpactApi(client: ApiClient = api): ImpactApi {
     tiles: (period) => client.get<PublicImpact>('/public/impact', { query: { city: 'delhi', period } }),
     view: (name, period) =>
       client.get(`/public/impact/views/${name}`, { query: { city: 'delhi', period } }),
+    hideJourney: (listingId) => client.post(`/admin/journeys/${encodeURIComponent(listingId)}/hide`, {}),
   };
 }
 
