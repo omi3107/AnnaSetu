@@ -347,3 +347,11 @@ def test_journey_without_outcome_or_cooked_time_skips_those_steps():
 def test_journey_discarded_outcome_is_not_served():
     j = journey(LISTING, {**JOB, "siteOutcome": "DISCARDED"}, SITE, RULES)
     assert "SERVED" not in [s["step"] for s in j["steps"]]
+
+
+def test_headcount_zero_is_real_and_missing_uses_need_factor():
+    from annasetu.services.impact import _headcount
+
+    site = {"capacity": 100}
+    assert _headcount({"headcount": 0}, site, RULES) == 0
+    assert _headcount({}, site, RULES) == round(100 * RULES.need_factor)

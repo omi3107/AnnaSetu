@@ -422,4 +422,6 @@ def impact_rules():
     from annasetu.domain.impact import ImpactRules
 
     name = os.environ.get("IMPACT_RULES") or "impact_rules_v1"
-    return ImpactRules.from_config(load_config(name), intake_rules())
+    return ImpactRules.from_config(
+        load_config(name), intake_rules(), match_rules().estimated_need_factor
+    )

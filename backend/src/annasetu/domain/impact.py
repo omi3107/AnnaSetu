@@ -58,9 +58,12 @@ class ImpactRules:
     cache_s: int
     journey_lookback_days: int
     areas: tuple[Area, ...]
+    need_factor: float = 0.7  # Match Rules estimatedNeedFactor (D87)
 
     @classmethod
-    def from_config(cls, cfg: VersionedConfig, intake: IntakeRules) -> "ImpactRules":
+    def from_config(
+        cls, cfg: VersionedConfig, intake: IntakeRules, need_factor: float = 0.7
+    ) -> "ImpactRules":
         d = cfg.data
         p = d["periods"]
 
@@ -81,6 +84,7 @@ class ImpactRules:
             stale_after_s=int(d["staleAfterSeconds"]),
             cache_s=int(d["cacheSeconds"]),
             journey_lookback_days=int(d["journeyLookbackDays"]),
+            need_factor=float(need_factor),
             areas=tuple(
                 Area(
                     id=a["id"],

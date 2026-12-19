@@ -115,9 +115,7 @@ def aggregate(ports: ImpactPorts, event: Mapping[str, Any]) -> str:
 
 # --- reads ---
 
-PUBLIC_FIELDS = (
-    "mealsServed",
-    "estimatedKg",
+FUNNEL_FIELDS = (
     "platesListed",
     "platesDelivered",
     "platesServed",
@@ -173,7 +171,7 @@ def public_impact(
 
 def _hunger_rows(ports: ImpactPorts, start: date, end: date) -> list[dict[str, Any]]:
     """Headcount records (entered, or created by a counted Delivery) in the period. With no
-    Headcount entered, capacity × 0.7 stands in (D87); a record-less day is not shown."""
+    Headcount entered, capacity × need factor stands in (D87); a record-less day is not shown."""
     rows: list[dict[str, Any]] = []
     for site in ports.jobs.sites(ports.rules.city):
         names = {m.get("mealServiceId"): m.get("name") for m in site.get("mealServices") or []}
@@ -182,9 +180,7 @@ def _hunger_rows(ports: ImpactPorts, start: date, end: date) -> list[dict[str, A
             _, day, ms = str(hc["sk"]).split("#", 2)
             if day > end.isoformat():
                 continue
-            head = hc.get("headcount")
-            if head is None:
-                head = round(float(site.get("capacity") or 0) * 0.7)
+            head = _headcount(hc, site, ports.rules)
             rows.append(
                 {
                     "area": area,
@@ -194,6 +190,14 @@ def _hunger_rows(ports: ImpactPorts, start: date, end: date) -> list[dict[str, A
                 }
             )
     return rows
+
+
+def _headcount(hc: Mapping[str, Any], site: Mapping[str, Any], rules: Any) -> int:
+    """Entered Headcount (0 is real), else capacity × need factor (D87)."""
+    head = hc.get("headcount")
+    if head is None:
+        return round(float(site.get("capacity") or 0) * rules.need_factor)
+    return int(head)
 
 
 def public_view(
@@ -324,7 +328,7 @@ OUTCOME_LIMIT = 10
 def _counts(stats: Mapping[str, Any]) -> dict[str, Any]:
     """Tiles + funnel counts; never safety fields (D51)."""
     out = impact.tiles(stats)
-    for k in PUBLIC_FIELDS[2:]:
+    for k in FUNNEL_FIELDS:
         out[k] = int(stats.get(k) or 0)
     return out
 
@@ -391,7 +395,7 @@ def _org_view(ports: ImpactPorts, org_id: str, start: date, end: date) -> dict[s
             day = str(hc["sk"]).split("#")[1]
             if day > end.isoformat():
                 continue
-            h = int(hc.get("headcount") or round(float(site.get("capacity") or 0) * 0.7))
+            h = _headcount(hc, site, ports.rules)
             r = int(hc.get("platesReceived") or 0)
             head, received = head + h, received + r
             t = trend.setdefault(day, {"date": day, "headcount": 0, "platesReceived": 0})
