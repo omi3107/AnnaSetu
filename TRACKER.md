@@ -14,8 +14,8 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | jobs-tracking | 9 | 10 |
 | notifications | 5 | 6 |
 | site-ops | 6 | 6 |
-| impact-dashboard | 0 | 7 |
-| **All Built** | **50** | **61** |
+| impact-dashboard | 7 | 7 |
+| **All Built** | **57** | **61** |
 
 ## Progress so far
 
@@ -35,6 +35,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - Tests on `main`: backend 1023 (all pass), infra 59, frontend 192; ruff clean; `cdk synth` and `npm run build` pass.
 - 2026-12-19: notifications 01–03, 05, 06 done; 04 built, waits for `pywebpush` + VAPID keys. Recipients table + current holder, Notifier (dedupe, close-on-act, inbox + WebSocket), GSI8 role holders, email (SQS outbox → SNS, DLQ alarm), Web Push (VAPID adapter, subscriptions, service worker, prompt), prefs API + settings, deep links with role switch, D105. Live screen updates (ids-only `listing.changed` / `job.changed`, positions included), matching + jobs screens on `useLiveResource`, D106.
 - 2026-12-19: site-ops 02–06 done. Site home + settings API/screens (Headcount stepper, "Same as yesterday", Pause Offers, field rules per role), Delivery counter on `JobDelivered`, Headcount reminders (daily Scheduler cron → one-time timers → `HeadcountMissing` → in-app), Org Admin overview (`/org`, embeds the jobs map), seed Meal Services + demo Headcounts (`--demo-date`), D107. Summary total fixed (was 40; rows add to 50 now).
+- 2026-12-19: impact-dashboard 01–07 done. Impact rules (`domain/impact.py`, `impact_rules_v1.json`), exactly-once aggregator → Stats, public tiles + 5 views (hunger gap, funnel, festive calendar, 3D hotspot map, Journey replay) with 60 s cache, Platform Admin hide, `/impact/me` per role (+ summary on Org overview and Site home), safety metrics, D108. Api stack trimmed to 431/500 resources.
 - Nothing deployed to AWS yet (deploy later, to save credits).
 - Review follow-up (deferred): split `services/matching.py` (~1,360 lines) into offers / Listing lifecycle modules once jobs-tracking stops editing around it (avoids breaking that session's imports).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
@@ -42,7 +43,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 ## Next
 
 - Next: jobs-tracking 05 needs a sign-in decision for the simulator Lambda. Notifications 04 needs `pywebpush` installed and VAPID keys (user). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
-- One session per spec, batch size set by the user. Unblocked now: impact-dashboard 01–07 (add the Org Impact summary to the Org overview there).
+- Built left: jobs-tracking 05, notifications 04, speak-to-list 07, accounts-roles 07. New infra should go in a new stack (Api stack near the 500 cap).
 
 ## foundation
 
@@ -87,7 +88,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | 04: Role switcher and first-time role details | done | 02 |
 | 05: Volunteer setup and training stub | done | 04 |
 | 06: Suspension and Platform Admin lists | done | 03 |
-| 07: Demo seed loader | ready-for-agent (all but real sign-in check) | 02 |
+| 07: Demo seed loader | done (all but real sign-in check) | 02 |
 
 ## matching-offers
 
@@ -142,10 +143,10 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 
 | Ticket | Status | Blocked by |
 |---|---|---|
-| 01: Impact rules | ready-for-agent | foundation 01 |
-| 02: Stats aggregator and public tiles | ready-for-agent | 01; foundation 03; jobs-tracking 08 |
-| 03: Hunger gap, funnel and festive calendar views | ready-for-agent | 02; jobs-tracking 09 |
-| 04: 3D live city map | ready-for-agent | 02 |
-| 05: Journey of a meal replay | ready-for-agent | 04; matching-offers 03 |
-| 06: Role impact views | ready-for-agent | 02; accounts-roles 02 |
-| 07: Platform Admin safety metrics | ready-for-agent | 02 |
+| 01: Impact rules | done | foundation 01 |
+| 02: Stats aggregator and public tiles | done | 01; foundation 03; jobs-tracking 08 |
+| 03: Hunger gap, funnel and festive calendar views | done | 02; jobs-tracking 09 |
+| 04: 3D live city map | done | 02 |
+| 05: Journey of a meal replay | done | 04; matching-offers 03 |
+| 06: Role impact views | done | 02; accounts-roles 02 |
+| 07: Platform Admin safety metrics | done | 02 |
