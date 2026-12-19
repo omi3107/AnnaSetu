@@ -292,7 +292,8 @@ All tables: on-demand capacity, encryption at rest, point-in-time recovery on (`
 |---|---|---|
 | User | `USER#<userId>` | `PROFILE` |
 | RoleMembership | `USER#<userId>` | `ROLE#<role>#<scopeId>` (`ROLE#PLATFORM_ADMIN` for the unscoped role) |
-| Notification | `USER#<userId>` | `NOTIF#<at>#<id>` |
+| Notification | `USER#<userId>` | `NOTIF#<notificationId>` (ULID: sorts by time) |
+| Notification dedupe marker | `USER#<userId>` | `NOTIFKEY#<dedupeKey>` (same transaction, D34) |
 | PushSubscription | `USER#<userId>` | `PUSH#<subscriptionId>` |
 | Donor | `DONOR#<donorId>` | `PROFILE` |
 | Organization | `ORG#<orgId>` | `PROFILE` |
@@ -318,6 +319,7 @@ Everything about one Listing (Dishes, Shares, Jobs, voice) is one item collectio
 | `GSI5` | `ORG#<orgId>#AVAILABLE` (sparse, only `available=true`) | `VOL#<userId>` | Available Volunteers to alert |
 | `GSI6` | `CITY#<city>#SITES` | `SITE#<siteId>` | Candidate Sites for matching |
 | `GSI7` | `ENTITY#<id>` (Share/Job id) | `META` | Look up a Share or Job by id alone (from workflows, APIs) |
+| `GSI8` | `MEMBERS#<role>[#<scopeId>]` on ACTIVE RoleMemberships; `CLOSE#<closeKey>` on open closable Notifications (removed on close) | `USER#<userId>` / `<type>#<userId>` | Notification recipients by role; close-on-act (D105) |
 
 Matching loads all Verified Sites in the city (tens, not thousands) and filters by distance in the domain. Production at larger scale: geohash-prefixed key (Designed).
 
