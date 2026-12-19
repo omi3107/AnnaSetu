@@ -51,7 +51,6 @@ from annasetu.services.errors import ServiceError
 log = logging.getLogger(__name__)
 
 MATCHABLE_STATES = ("OPEN", "PARTLY_MATCHED")
-DEFAULT_CITY = "delhi"
 
 
 @dataclass(frozen=True)
@@ -228,7 +227,7 @@ def plan_round(
     rules, meta, listing_id = ports.rules, record.meta, record.listing_id
     food = food_to_match(record)
     pickup = meta.get("pickupAddress") or {}
-    sites, locations = load_sites(ports.store, pickup.get("city") or DEFAULT_CITY, now, rules)
+    sites, locations = load_sites(ports.store, pickup.get("city") or rules.default_city, now, rules)
     travel = {}
     if "lat" in pickup and "lng" in pickup:
         origin = (float(pickup["lat"]), float(pickup["lng"]))

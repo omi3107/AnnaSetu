@@ -9,6 +9,7 @@
   "fairnessDays": 7,
   "minSharePlates": 20,
   "neverSplitUnderPlates": 40,
+  "defaultCity": "delhi",
   "maxSharesPerRound": 3,
   "replyWindow": {"maxMinutes": 10, "fractionOfTimeLeft": 0.15, "floorMinutes": 3},
   "travelCacheMinutes": 10,

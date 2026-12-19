@@ -43,6 +43,7 @@ class MatchRules:
     fairness_days: int
     min_share_plates: int
     never_split_under: int
+    default_city: str
     max_shares: int
     reply_max: timedelta
     reply_fraction: float
@@ -63,6 +64,7 @@ class MatchRules:
                 fairness_days=int(d["fairnessDays"]),
                 min_share_plates=int(d["minSharePlates"]),
                 never_split_under=int(d["neverSplitUnderPlates"]),
+                default_city=str(d["defaultCity"]),
                 max_shares=int(d["maxSharesPerRound"]),
                 reply_max=timedelta(minutes=int(reply["maxMinutes"])),
                 reply_fraction=float(reply["fractionOfTimeLeft"]),
