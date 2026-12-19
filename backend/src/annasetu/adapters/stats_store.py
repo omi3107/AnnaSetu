@@ -6,7 +6,7 @@ even if a write fails halfway or EventBridge redelivers.
 """
 
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -35,8 +35,13 @@ class StatsStore:
         self._table = table
         self._clock = clock
 
-    def apply(self, event_id: str, delta: Mapping[tuple[str, str], Mapping[str, float]]) -> bool:
-        """Add the counters once. False when this event was already applied."""
+    def apply(
+        self,
+        event_id: str,
+        delta: Mapping[tuple[str, str], Mapping[str, float]],
+        puts: Sequence[Mapping[str, Any]] = (),
+    ) -> bool:
+        """Add the counters (and put `puts` items) once. False when already applied."""
         items: list[dict[str, Any]] = [
             {
                 "Put": {
@@ -70,6 +75,7 @@ class StatsStore:
                     }
                 }
             )
+        items += [{"Put": {"TableName": self._table, "Item": to_item(i)}} for i in puts]
         if len(items) > _MAX_ITEMS:
             raise ValueError(f"One event touches too many Stats rows ({len(items) - 1})")
         try:
@@ -99,6 +105,17 @@ class StatsStore:
             if "LastEvaluatedKey" not in page:
                 return out
             kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+
+    def recent_journeys(self, city: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Newest confirmed Deliveries first (journey index, impact-dashboard 05)."""
+        page = self._db.query(
+            TableName=self._table,
+            KeyConditionExpression="pk = :pk",
+            ExpressionAttributeValues={":pk": to_attr(f"JOURNEYS#{city}")},
+            ScanIndexForward=False,
+            Limit=limit,
+        )
+        return [_plain(from_item(i)) for i in page.get("Items", [])]
 
     def total(self, scope: str) -> dict[str, Any]:
         item = self._db.get_item(

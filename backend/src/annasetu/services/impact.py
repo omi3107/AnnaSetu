@@ -13,11 +13,15 @@ from typing import Any
 
 from annasetu.adapters.accounts import AccountStore
 from annasetu.adapters.job_store import JobStore
-from annasetu.adapters.listing_store import ListingStore
+from annasetu.adapters.listing_store import ListingStore, listing_key
 from annasetu.adapters.stats_store import StatsStore
+from annasetu.adapters.unit_of_work import ConflictError, Update
 from annasetu.domain import impact
+from annasetu.domain.audit import Actor, AuditEntry
 from annasetu.domain.impact import ImpactContext, ImpactRules
+from annasetu.domain.permissions import Membership, Resource
 from annasetu.domain.timefmt import iso_utc
+from annasetu.services.accounts import authorize
 from annasetu.services.errors import ServiceError
 
 log = logging.getLogger(__name__)
@@ -40,6 +44,8 @@ class ImpactPorts:
     jobs: JobStore
     accounts: AccountStore
     rules: ImpactRules
+    media: Any = None  # MediaStore: presigned GET for the journey's food photo
+    uow: Any = None  # UnitOfWork: hide a journey
 
 
 def _dt(value: Any) -> datetime | None:
@@ -91,7 +97,20 @@ def aggregate(ports: ImpactPorts, event: Mapping[str, Any]) -> str:
     delta = impact.deltas(event, context_for(ports, event), ports.rules)
     if not delta:
         return "IGNORED"
-    return "APPLIED" if ports.stats.apply(str(event["eventId"]), delta) else "DUPLICATE"
+    puts = []
+    if event.get("type") == "JobDelivered" and event.get("listingId"):
+        # Journey index: newest confirmed Deliveries for the public replay (D93).
+        puts.append(
+            {
+                "pk": f"JOURNEYS#{ports.rules.city}",
+                "sk": f"{event.get('at')}#{event.get('entityId')}",
+                "listingId": event["listingId"],
+                "jobId": event.get("entityId"),
+                "deliveredAt": event.get("at"),
+            }
+        )
+    applied = ports.stats.apply(str(event["eventId"]), delta, puts)
+    return "APPLIED" if applied else "DUPLICATE"
 
 
 # --- reads ---
@@ -217,6 +236,8 @@ def public_view(
             "days": days,
             "updatedAt": updated,
         }
+    if view == "meal-journey":
+        return {"journey": latest_journey(ports, now), "updatedAt": updated}
     if view == "live-map":
         meals = {
             area.id: period_stats(ports, f"AREA#{area.id}", p, today)[0].get("mealsServed", 0)
@@ -224,3 +245,72 @@ def public_view(
         }
         return {"period": p, "hotspots": impact.hotspots(meals, ports.rules), "updatedAt": updated}
     raise ServiceError(404, "NOT_FOUND", f"No such view: {view}")
+
+
+# --- journey of a meal (D93) ---
+
+
+def latest_journey(ports: ImpactPorts, now: datetime) -> dict[str, Any] | None:
+    """The newest confirmed Delivery within the lookback that is not hidden and whose
+    areas are known. Only the Donor's food photo is public (criterion 5)."""
+    since = now - timedelta(days=ports.rules.journey_lookback_days)
+    for entry in ports.stats.recent_journeys(ports.rules.city):
+        delivered = _dt(entry.get("deliveredAt"))
+        if delivered is None or delivered < since:
+            break
+        record = ports.listings.load(str(entry["listingId"]))
+        if record is None or record.meta.get("journeyHidden"):
+            continue
+        job = ports.jobs.job(str(entry["jobId"])) or {}
+        site = ports.jobs.site(str(job.get("siteId"))) if job.get("siteId") else None
+        donor = ports.accounts.donor(str(record.meta.get("donorId"))) or {}
+        listing = {**record.meta, "donorType": donor.get("donorType")}
+        out = impact.journey(listing, job, site or {}, ports.rules)
+        if out is None:
+            continue
+        key = out.get("photoKey")
+        out["photoUrl"] = ports.media.presign_get(key) if key and ports.media else None
+        return out
+    return None
+
+
+def hide_journey(
+    ports: ImpactPorts,
+    listing_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /admin/journeys/{listingId}/hide`: Platform Admin only; audited (D93)."""
+    authorize(user_id, membership, "JOURNEY_HIDE", Resource())
+    record = ports.listings.load(listing_id)
+    if record is None:
+        raise ServiceError(404, "NOT_FOUND", "No such Listing")
+    if not record.meta.get("journeyHidden"):
+        try:
+            ports.uow.commit(
+                changes=[
+                    Update(
+                        key=listing_key(listing_id),
+                        expected_version=record.version,
+                        set={"journeyHidden": True},
+                    )
+                ],
+                audit=[
+                    AuditEntry.create(
+                        listing_id=listing_id,
+                        entity="LISTING",
+                        entity_id=listing_id,
+                        action="JOURNEY_HIDDEN",
+                        actor=actor,
+                        rules_version=ports.rules.version,
+                        snapshot={"journeyHidden": True},
+                        now=now,
+                    )
+                ],
+            )
+        except ConflictError as e:
+            raise ServiceError(409, "VERSION_CONFLICT", "Changed meanwhile; try again") from e
+    return {"listingId": listing_id, "journeyHidden": True}

@@ -8,8 +8,9 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from annasetu.adapters import wiring
 from annasetu.domain.timefmt import utc_now
-from annasetu.handlers.events.impact_aggregator import ports
+from annasetu.handlers.events import impact_aggregator
 from annasetu.handlers.rest.common import Event, Response, api_handler, respond
 from annasetu.services import impact
 from annasetu.services.errors import ServiceError
@@ -36,6 +37,12 @@ def _public(status: int, body: Any, ttl: int) -> Response:
     out = respond(status, body)
     out["headers"]["Cache-Control"] = f"public, max-age={ttl}"
     return out
+
+
+def ports() -> impact.ImpactPorts:
+    p = impact_aggregator.ports()
+    p.media = wiring.media_store()  # presigned GET for the journey's food photo only
+    return p
 
 
 @api_handler

@@ -1,10 +1,12 @@
-"""Stats aggregator + public tiles (impact-dashboard 02; criteria 1, 2, 7, 8)."""
+"""Impact aggregator, public views, journey + hide (impact-dashboard 02–05;
+criteria 1–8)."""
 
 import json
 
 import pytest
 
 from annasetu.handlers.events import impact_aggregator
+from annasetu.handlers.rest import impact as impact_rest
 from annasetu.handlers.rest import public_impact
 
 L = "01JLISTINGMATCH00000000000"
@@ -31,7 +33,7 @@ def stats_table(ddb, monkeypatch):
 
 
 @pytest.fixture
-def impact_world(rest_env, stats_table, world):
+def impact_world(rest_env, stats_table, media_bucket, world):
     world.site("S1", 100, area="Regharpura, Karol Bagh")
     world.listing(100, originalQuantity={"value": 40, "unit": "kg"})
     world.put(
@@ -236,3 +238,109 @@ def test_live_map_returns_area_hotspots_only(impact_world, at_demo):
     text = json.dumps(body)
     for secret in ("S1", "V1", "volunteer", "Regharpura", "location"):
         assert secret not in text
+
+
+# --- journey of a meal (impact-dashboard 05) ---
+
+
+@pytest.fixture
+def journeys(impact_world, at_demo):
+    impact_world.put(
+        {
+            "pk": "DONOR#d1",
+            "sk": "PROFILE",
+            "donorId": "d1",
+            "donorType": "CATERER",
+            "businessName": "Sharma Caterers",
+        }
+    )
+    impact_world.put(
+        {
+            **impact_world.meta(),
+            "confirmedAt": "2026-12-18T13:00:00+00:00",
+            "cookedAt": "2026-12-18T12:00:00+00:00",
+            "photoKeys": ["photos/food.jpg"],
+            "pickupAddress": {"text": "Sector 7", "lat": 28.63, "lng": 77.21, "area": "Rohini"},
+        }
+    )
+    return impact_world
+
+
+def journey():
+    public_impact._CACHE.clear()
+    return get("/x", None, view="meal-journey")[1]["journey"]
+
+
+def test_journey_is_public_safe_and_runs_between_area_centres(journeys):
+    """Criterion 5."""
+    send("JobDelivered", DELIVERED)
+    j = journey()
+    assert j["listingId"] == L and j["donorType"] == "CATERER" and j["plates"] == 40
+    assert j["pickupArea"]["id"] == "rohini" and j["siteArea"]["id"] == "karol-bagh"
+    assert j["route"] == [[77.0822, 28.7383], [77.1909, 28.6519]]
+    assert j["photoKey"] == "photos/food.jpg" and "photos/food.jpg" in j["photoUrl"]
+    text = json.dumps(j)
+    for secret in ("Sharma", "Sector 7", "V1", "Regharpura", "handover", "split"):
+        assert secret not in text
+
+
+def test_no_journey_before_the_first_delivery(journeys):
+    assert journey() is None
+
+
+def hide(put_membership, role="PLATFORM_ADMIN", sub="admin1"):
+    put_membership(sub, role, None if role == "PLATFORM_ADMIN" else "d1")
+    event = {
+        "httpMethod": "POST",
+        "resource": "/admin/journeys/{listingId}/hide",
+        "headers": {"X-Active-Role": role if role == "PLATFORM_ADMIN" else f"{role}#d1"},
+        "pathParameters": {"listingId": L},
+        "body": None,
+        "requestContext": {"authorizer": {"claims": {"sub": sub, "email": "a@x.in"}}},
+    }
+    res = impact_rest.handler(event, None)
+    return res["statusCode"], json.loads(res["body"])
+
+
+def test_hidden_journey_gives_way_to_the_next_one(journeys, put_membership, audit_log):
+    """Criterion 6."""
+    other = "01JLISTINGOTHER00000000000"
+    journeys.put({**journeys.meta(), "pk": f"LST#{other}", "listingId": other})
+    journeys.put(
+        {
+            "pk": f"LST#{other}",
+            "sk": "JOB#J0",
+            "jobId": "J0",
+            "listingId": other,
+            "siteId": "S1",
+            "orgId": "O1",
+            "state": "DELIVERED",
+            "plates": 10,
+            "deliveredAt": "2026-12-18T14:00:00+00:00",
+            "gsi7pk": "ENTITY#J0",
+            "gsi7sk": "META",
+        }
+    )
+    older = {
+        "detail": {
+            "eventId": "e0",
+            "type": "JobDelivered",
+            "at": "2026-12-18T14:00:00+00:00",
+            "listingId": other,
+            "entityId": "J0",
+            "data": {**DELIVERED, "plates": 10},
+        }
+    }
+    from annasetu.handlers.events import impact_aggregator
+
+    impact_aggregator.handler(older, None)
+    send("JobDelivered", DELIVERED)
+    assert journey()["listingId"] == L
+    assert hide(put_membership) == (200, {"listingId": L, "journeyHidden": True})
+    assert journey()["listingId"] == other
+    assert "JOURNEY_HIDDEN" in [e["action"] for e in audit_log()]
+
+
+def test_only_platform_admin_can_hide(journeys, put_membership):
+    status, body = hide(put_membership, role="DONOR", sub="donor-user")
+    assert status == 403
