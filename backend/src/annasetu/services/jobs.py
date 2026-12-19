@@ -1386,6 +1386,47 @@ def split_proof(
     return {"jobId": job_id, **fields}
 
 
+# --- Org Admin active Jobs map (D27, D92) ----------------------------------------------
+
+
+def org_active_jobs(
+    ports: JobsPorts, org_id: str, *, user_id: str, membership: Membership, now: datetime
+) -> dict[str, Any]:
+    """`GET /orgs/{orgId}/active-jobs`: own Sites and their active Jobs with each Volunteer's
+    leg, position and Expected Arrival. Filtered server-side to the caller's Organization."""
+    authorize(user_id, membership, "ORG_JOBS_VIEW", Resource(org_ids={org_id}))
+    sites = ports.store.org_sites(org_id)
+    items = []
+    for site in sites:
+        for job in ports.store.active_site_jobs(site["siteId"], sorted(ACTIVE_JOB_STATES)):
+            record = ports.listings.load(job["listingId"])
+            if record is None or job.get("orgId") != org_id:
+                continue
+            items.append(
+                tracking_view(
+                    job,
+                    record,
+                    site,
+                    membership=membership,
+                    user_id=user_id,
+                    rules=ports.rules,
+                    now=now,
+                )
+            )
+    return {
+        "sites": [
+            {
+                "siteId": x["siteId"],
+                "name": x.get("name"),
+                "area": x.get("area"),
+                "location": x.get("location"),
+            }
+            for x in sites
+        ],
+        "items": items,
+    }
+
+
 # --- Hand-over, Delivery Decision, discard (D46, D75, D89) -----------------------------
 
 HANDOVER_REMINDER = "HANDOVER_REMINDER"

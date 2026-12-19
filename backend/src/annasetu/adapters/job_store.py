@@ -5,7 +5,7 @@ an Organization come from the sparse GSI4, a Volunteer's Jobs from GSI3, the
 VolunteerProfile from `ORG#id / VOL#userId`.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from annasetu.adapters.dynamo_codec import to_attr, to_item
@@ -42,6 +42,20 @@ class JobStore(MatchingStore):
 
     def volunteer(self, org_id: str, user_id: str) -> dict[str, Any] | None:
         return self.get({"pk": f"ORG#{org_id}", "sk": f"VOL#{user_id}"})
+
+    def org_sites(self, org_id: str) -> list[dict[str, Any]]:
+        rows = self._query(
+            KeyConditionExpression="pk = :pk AND begins_with(sk, :sk)",
+            ExpressionAttributeValues={":pk": to_attr(f"ORG#{org_id}"), ":sk": to_attr("SITE#")},
+        )
+        return sorted(rows, key=lambda s: s["siteId"])
+
+    def active_site_jobs(self, site_id: str, states: Iterable[str]) -> list[dict[str, Any]]:
+        """Jobs to a Site in the given states (GSI2 `JOB#<state>#…`), oldest first."""
+        keys = [
+            k for st in states for k in self._index_keys("GSI2", f"SITE#{site_id}", f"JOB#{st}#")
+        ]
+        return sorted(self._batch_get(keys), key=lambda j: j.get("assignedAt", ""))
 
     def site(self, site_id: str) -> dict[str, Any] | None:
         return self.entity(site_id)
