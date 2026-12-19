@@ -3,7 +3,7 @@ import { type ActiveRole, formatActiveRole } from '../api/roles';
 type MaybePromise<T> = T | Promise<T>;
 
 /** What a screen watches live (docs/api.md §14). */
-export type Subject = { listingId: string } | { jobId: string };
+export type Subject = { listingId: string } | { jobId: string } | { inbox: true };
 
 /** Server push: `{ type, at, data }` plus `listingId` / `jobId` for subscriptions. */
 export interface ServerEvent {
@@ -29,10 +29,22 @@ export interface RealtimeOptions {
   pingIntervalMs?: number;
 }
 
-export const subjectKey = (s: Subject): string => ('listingId' in s ? `LST#${s.listingId}` : `JOB#${s.jobId}`);
+export const INBOX = 'INBOX';
 
+export const subjectKey = (s: Subject): string =>
+  'listingId' in s ? `LST#${s.listingId}` : 'jobId' in s ? `JOB#${s.jobId}` : INBOX;
+
+/** `notification.*` is pushed to the user's every connection (no server subscription). */
 const eventKey = (e: ServerEvent): string | null =>
-  e.listingId ? `LST#${e.listingId}` : e.jobId ? `JOB#${e.jobId}` : null;
+  e.type.startsWith('notification.')
+    ? INBOX
+    : e.listingId
+      ? `LST#${e.listingId}`
+      : e.jobId
+        ? `JOB#${e.jobId}`
+        : null;
+
+const serverSubscribe = (s: Subject): boolean => !('inbox' in s);
 
 type Listener = (event: ServerEvent) => void;
 
@@ -108,7 +120,9 @@ export function createRealtimeClient(options: RealtimeOptions) {
       if (gen !== generation) return;
       attempt = 0;
       setStatus('open');
-      subs.forEach(({ subject }) => send({ action: 'subscribe', ...subject }));
+      subs.forEach(({ subject }) => {
+        if (serverSubscribe(subject)) send({ action: 'subscribe', ...subject });
+      });
       pingTimer = setInterval(() => send({ action: 'ping' }), pingMs);
     };
     ws.onmessage = (msg: MessageEvent) => {
@@ -131,14 +145,14 @@ export function createRealtimeClient(options: RealtimeOptions) {
   }
 
   return {
-    /** Live events for a Listing/Job. Returns the unsubscribe function. */
+    /** Live events for a Listing/Job, or the user's inbox. Returns the unsubscribe function. */
     subscribe(subject: Subject, listener: Listener): () => void {
       const key = subjectKey(subject);
       let entry = subs.get(key);
       if (!entry) {
         entry = { subject, listeners: new Set() };
         subs.set(key, entry);
-        send({ action: 'subscribe', ...subject });
+        if (serverSubscribe(subject)) send({ action: 'subscribe', ...subject });
       }
       entry.listeners.add(listener);
       void connect();
@@ -148,7 +162,7 @@ export function createRealtimeClient(options: RealtimeOptions) {
         current.listeners.delete(listener);
         if (current.listeners.size > 0) return;
         subs.delete(key);
-        send({ action: 'unsubscribe', ...subject });
+        if (serverSubscribe(subject)) send({ action: 'unsubscribe', ...subject });
         if (subs.size === 0) {
           clearTimeout(reconnectTimer);
           reconnectTimer = undefined;

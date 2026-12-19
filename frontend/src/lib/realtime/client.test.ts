@@ -58,6 +58,20 @@ describe('realtime client', () => {
     expect(j1).toHaveBeenCalledTimes(1);
   });
 
+  it('routes notification pushes to the inbox without a server subscription', async () => {
+    const { client } = setup();
+    const inbox = vi.fn();
+    const off = client.subscribe({ inbox: true }, inbox);
+    await flush();
+    FakeSocket.last.open();
+    expect(FakeSocket.last.sent).toEqual([]);
+    FakeSocket.last.push({ type: 'notification.new', data: { notificationId: 'N1' } });
+    FakeSocket.last.push({ type: 'notification.closed', data: { notificationId: 'N1' } });
+    expect(inbox).toHaveBeenCalledTimes(2);
+    off();
+    expect(FakeSocket.last.sent).toEqual([]);
+  });
+
   it('shares one subscription per item and unsubscribes after the last listener', async () => {
     const { client } = setup();
     const offA = client.subscribe({ listingId: 'L1' }, () => {});
