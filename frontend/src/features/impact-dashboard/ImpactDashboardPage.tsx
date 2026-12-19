@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { formatTime } from '../food-safety/format';
 import { ImpactApiContext, type Period, PERIODS } from './impactApi';
+import { FestiveCalendar, FunnelChart, HungerGapChart } from './charts';
 import { ImpactTiles } from './ImpactTiles';
+import { ViewSection } from './ViewSection';
 import { usePolled } from './usePolled';
 import './impact.css';
 
@@ -68,6 +70,39 @@ export function ImpactDashboardPage({ now = () => Date.now() }: { now?: () => nu
           {stale && <p className="im-muted">{t('impact.updated', { time: formatTime(data.updatedAt, lang) })}</p>}
         </>
       )}
+      <div className="im-views">
+        <ViewSection
+          name="hunger-gap"
+          period={period}
+          title={t('impact.hungerGap.title')}
+          means={t('impact.hungerGap.means')}
+          isEmpty={(d) => d.rows.length === 0}
+          empty={t('impact.hungerGap.empty')}
+        >
+          {(d) => <HungerGapChart rows={d.rows} />}
+        </ViewSection>
+        <ViewSection
+          name="funnel"
+          period={period}
+          title={t('impact.funnel.title')}
+          means={t('impact.funnel.means')}
+          isEmpty={(d) => d.funnel.listed + d.funnel.delivered + d.funnel.discarded === 0}
+          empty={t('impact.funnel.empty')}
+        >
+          {(d) => <FunnelChart funnel={d.funnel} />}
+        </ViewSection>
+        <ViewSection
+          name="festive-calendar"
+          period={period}
+          wide
+          title={t('impact.calendar.title')}
+          means={t('impact.calendar.means')}
+          isEmpty={(d) => d.days.every((x) => x.mealsServed === 0)}
+          empty={t('impact.calendar.empty')}
+        >
+          {(d) => <FestiveCalendar days={d.days} />}
+        </ViewSection>
+      </div>
     </section>
   );
 }

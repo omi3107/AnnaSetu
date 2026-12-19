@@ -16,9 +16,7 @@ export function publicImpact(over: Partial<PublicImpact> = {}): PublicImpact {
 export function fakeImpactApi(over: Partial<ImpactApi> = {}): ImpactApi {
   return {
     tiles: vi.fn(async () => publicImpact()),
-    view: vi.fn(async () => {
-      throw new Error('not stubbed');
-    }) as ImpactApi['view'],
+    view: vi.fn(() => new Promise(() => {})) as ImpactApi['view'],
     ...over,
   };
 }
