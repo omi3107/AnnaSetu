@@ -831,6 +831,35 @@
       "kgMeans": "From what donors listed; about 400 g per plate when no weight was given.",
       "safe": "Served within safe time",
       "safeMeans": "Share of delivered plates that arrived before their safe-until time."
-    }
+    },
+    "viewFailed": "This view couldn't load.",
+    "hungerGap": {
+      "title": "Hunger gap closed",
+      "means": "How much of each area's shelter headcount got a meal from rescued food.",
+      "empty": "Headcounts appear once shelters enter them.",
+      "area": "Area · meal",
+      "fed": "Fed",
+      "detail": "{{fed}} of {{headcount}} people"
+    },
+    "funnel": {
+      "title": "Food saved vs lost",
+      "means": "What happened to listed food: delivered, eaten, not yet reported, or thrown away.",
+      "empty": "Nothing listed in this period yet.",
+      "listed": "Listed",
+      "delivered": "Delivered",
+      "served": "Served",
+      "notRecorded": "Not recorded yet",
+      "discarded": "Discarded"
+    },
+    "calendar": {
+      "title": "Festive calendar",
+      "means": "Meals served each day this winter; darker means more meals.",
+      "empty": "Days light up after the first delivery.",
+      "less": "Fewer",
+      "more": "More",
+      "cell": "{{date}}: {{n}} meals"
+    },
+    "plates": "{{n}} plates",
+    "viewLoading": "Loading this view"
   }
 }
