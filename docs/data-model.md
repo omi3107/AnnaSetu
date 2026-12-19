@@ -117,6 +117,7 @@ erDiagram
 | siteId, date, mealServiceId | | Date = IST date the Meal Service starts |
 | headcount | int | Set by Site In-charge |
 | platesReceived | int | Updated on each Delivery counted for this Meal Service; Need = headcount − platesReceived |
+| estimated, countedJobs | bool, [jobId] | Created by a Delivery before any Headcount; Jobs already counted (D107) |
 
 **VolunteerProfile** — Built.
 | Field | Type | Notes |
@@ -300,6 +301,7 @@ All tables: on-demand capacity, encryption at rest, point-in-time recovery on (`
 | Site | `ORG#<orgId>` | `SITE#<siteId>` |
 | VolunteerProfile | `ORG#<orgId>` | `VOL#<userId>` |
 | Headcount | `SITE#<siteId>` | `HC#<date>#<mealServiceId>` |
+| Headcount reminder sent (marker, D107) | `SITE#<siteId>` | `HCREMIND#<date>#<mealServiceId>` |
 | Listing | `LST#<listingId>` | `META` |
 | Dish | `LST#<listingId>` | `DISH#<dishId>` |
 | VoiceTurn | `LST#<listingId>` | `VOICE#<turnNo>` |
