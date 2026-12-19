@@ -1,0 +1,31 @@
+{
+  "version": "impact_rules_v1",
+  "source": "impact-dashboard spec, D46, D48, D53, D73, D92, D93. Grams per Plate and unit words come from intake.json (one source, D48). Area centres are approximate public locality centres (our estimate), never a Site's address.",
+  "city": "delhi",
+  "periods": {"weekDays": 7, "winterStart": "11-01", "winterEnd": "02-28"},
+  "hotspotJitterMeters": 300,
+  "hotspotRadiusMeters": 300,
+  "staleAfterSeconds": 120,
+  "cacheSeconds": 60,
+  "journeyLookbackDays": 7,
+  "areas": [
+    {"id": "rohini", "en": "Rohini", "hi": "रोहिणी", "lat": 28.7383, "lng": 77.0822, "aliases": ["rohini", "रोहिणी"]},
+    {"id": "pitampura", "en": "Pitampura", "hi": "पीतमपुरा", "lat": 28.7033, "lng": 77.1322, "aliases": ["pitampura", "पीतमपुरा"]},
+    {"id": "dwarka", "en": "Dwarka", "hi": "द्वारका", "lat": 28.5921, "lng": 77.046, "aliases": ["dwarka", "द्वारका"]},
+    {"id": "janakpuri", "en": "Janakpuri", "hi": "जनकपुरी", "lat": 28.6219, "lng": 77.0878, "aliases": ["janakpuri", "जनकपुरी"]},
+    {"id": "shahdara", "en": "Shahdara", "hi": "शाहदरा", "lat": 28.6849, "lng": 77.2815, "aliases": ["shahdara", "शाहदरा"]},
+    {"id": "laxmi-nagar", "en": "Laxmi Nagar", "hi": "लक्ष्मी नगर", "lat": 28.6304, "lng": 77.2773, "aliases": ["laxmi nagar", "lakshmi nagar", "लक्ष्मी नगर"]},
+    {"id": "mayur-vihar", "en": "Mayur Vihar", "hi": "मयूर विहार", "lat": 28.6077, "lng": 77.2938, "aliases": ["mayur vihar", "मयूर विहार"]},
+    {"id": "karol-bagh", "en": "Karol Bagh", "hi": "करोल बाग", "lat": 28.6519, "lng": 77.1909, "aliases": ["karol bagh", "करोल बाग"]},
+    {"id": "subzi-mandi", "en": "Subzi Mandi", "hi": "सब्ज़ी मंडी", "lat": 28.668, "lng": 77.205, "aliases": ["subzi mandi", "sabzi mandi", "सब्ज़ी मंडी", "सब्जी मंडी"]},
+    {"id": "kashmere-gate", "en": "Kashmere Gate", "hi": "कश्मीरी गेट", "lat": 28.6675, "lng": 77.228, "aliases": ["kashmere gate", "kashmiri gate", "कश्मीरी गेट"]},
+    {"id": "chandni-chowk", "en": "Chandni Chowk", "hi": "चांदनी चौक", "lat": 28.6506, "lng": 77.2303, "aliases": ["chandni chowk", "चांदनी चौक"]},
+    {"id": "paharganj", "en": "Paharganj", "hi": "पहाड़गंज", "lat": 28.6448, "lng": 77.2167, "aliases": ["paharganj", "पहाड़गंज"]},
+    {"id": "connaught-place", "en": "Connaught Place", "hi": "कनॉट प्लेस", "lat": 28.6315, "lng": 77.2167, "aliases": ["connaught place", "कनॉट प्लेस"]},
+    {"id": "nizamuddin", "en": "Nizamuddin", "hi": "निज़ामुद्दीन", "lat": 28.5918, "lng": 77.2486, "aliases": ["nizamuddin", "निज़ामुद्दीन", "निजामुद्दीन"]},
+    {"id": "lajpat-nagar", "en": "Lajpat Nagar", "hi": "लाजपत नगर", "lat": 28.5677, "lng": 77.2433, "aliases": ["lajpat nagar", "लाजपत नगर"]},
+    {"id": "okhla", "en": "Okhla", "hi": "ओखला", "lat": 28.5355, "lng": 77.27, "aliases": ["okhla", "ओखला"]},
+    {"id": "saket", "en": "Saket", "hi": "साकेत", "lat": 28.5245, "lng": 77.2066, "aliases": ["saket", "साकेत"]},
+    {"id": "vasant-kunj", "en": "Vasant Kunj", "hi": "वसंत कुंज", "lat": 28.52, "lng": 77.158, "aliases": ["vasant kunj", "वसंत कुंज"]}
+  ]
+}
