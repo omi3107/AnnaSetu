@@ -1,6 +1,6 @@
 # Tracker
 
-Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/issues/`. Updated 2026-12-19.
+Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/issues/`. Updated 2026-12-19 (site-ops session).
 
 ## Summary
 
@@ -13,9 +13,9 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | matching-offers | 7 | 7 |
 | jobs-tracking | 9 | 10 |
 | notifications | 5 | 6 |
-| site-ops | 1 | 6 |
+| site-ops | 6 | 6 |
 | impact-dashboard | 0 | 7 |
-| **All Built** | **40** | **61** |
+| **All Built** | **50** | **61** |
 
 ## Progress so far
 
@@ -34,6 +34,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 - 2026-12-19: jobs-tracking 08–10 done. Hand-over (photo or Reason, tracking stops, 10-min reminder), Delivery Decision (actual Plates, Meal Service), discard by holder, Site Outcome + reminders (Safe-until, 09:00 IST), Org Admin active Jobs map (polled), D104.
 - Tests on `main`: backend 1023 (all pass), infra 59, frontend 192; ruff clean; `cdk synth` and `npm run build` pass.
 - 2026-12-19: notifications 01–03, 05, 06 done; 04 built, waits for `pywebpush` + VAPID keys. Recipients table + current holder, Notifier (dedupe, close-on-act, inbox + WebSocket), GSI8 role holders, email (SQS outbox → SNS, DLQ alarm), Web Push (VAPID adapter, subscriptions, service worker, prompt), prefs API + settings, deep links with role switch, D105. Live screen updates (ids-only `listing.changed` / `job.changed`, positions included), matching + jobs screens on `useLiveResource`, D106.
+- 2026-12-19: site-ops 02–06 done. Site home + settings API/screens (Headcount stepper, "Same as yesterday", Pause Offers, field rules per role), Delivery counter on `JobDelivered`, Headcount reminders (daily Scheduler cron → one-time timers → `HeadcountMissing` → in-app), Org Admin overview (`/org`, embeds the jobs map), seed Meal Services + demo Headcounts (`--demo-date`), D107. Summary total fixed (was 40; rows add to 50 now).
 - Nothing deployed to AWS yet (deploy later, to save credits).
 - Review follow-up (deferred): split `services/matching.py` (~1,360 lines) into offers / Listing lifecycle modules once jobs-tracking stops editing around it (avoids breaking that session's imports).
 - Designed specs (7) not written yet: Pre-Pledge, AI Org verification, impact card, late-volunteer reassign + cross-org re-match, complaints, festive alert mode, learning from feedback.
@@ -41,7 +42,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 ## Next
 
 - Next: jobs-tracking 05 needs a sign-in decision for the simulator Lambda. Notifications 04 needs `pywebpush` installed and VAPID keys (user). speak-to-list 07 and accounts-roles 07 wait for the real-AWS pass.
-- One session per spec, batch size set by the user. Unblocked now: site-ops 02, site-ops 04 (after 02), site-ops 03, impact-dashboard 01 (site-ops 05 after 02; site-ops 06 waits for accounts-roles 07).
+- One session per spec, batch size set by the user. Unblocked now: impact-dashboard 01–07 (add the Org Impact summary to the Org overview there).
 
 ## foundation
 
@@ -113,7 +114,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | 07: Split duty and Split Proof | done | 06 |
 | 08: Hand-over and Delivery | done | 06; 04 |
 | 09: Site Outcome and reminders | done | 08 |
-| 10: Org Admin active Jobs map | done (live over WebSocket; site-ops 05 embed open) | 04 |
+| 10: Org Admin active Jobs map | done | 04 |
 
 ## notifications
 
@@ -131,11 +132,11 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | Ticket | Status | Blocked by |
 |---|---|---|
 | 01: Meal Service and Need rules | done | foundation 01 |
-| 02: Headcount, pause and Site settings | ready-for-agent | 01; foundation 04; accounts-roles 02 |
-| 03: Delivery counter | ready-for-agent | 01; foundation 04; jobs-tracking 08 |
-| 04: Headcount reminders | ready-for-agent | 02; notifications 02 |
-| 05: Org Admin overview | ready-for-agent | 02; jobs-tracking 10 |
-| 06: Seed Meal Services and Headcounts | ready-for-agent | accounts-roles 07 |
+| 02: Headcount, pause and Site settings | done | 01; foundation 04; accounts-roles 02 |
+| 03: Delivery counter | done | 01; foundation 04; jobs-tracking 08 |
+| 04: Headcount reminders | done | 02; notifications 02 |
+| 05: Org Admin overview | done | 02; jobs-tracking 10 |
+| 06: Seed Meal Services and Headcounts | done | accounts-roles 07 |
 
 ## impact-dashboard
 
