@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { changeLanguage } from '../../i18n';
 import { type ApiClient, type ActiveRole, formatActiveRole, session } from '../../lib/api';
+import { forgetPushDevice } from '../../lib/push';
 import type { AuthStore } from './authStore';
 import { parseActiveRole } from './authStore';
 import type { CognitoAuth, Tokens } from './cognito';
@@ -111,6 +112,8 @@ export function AuthProvider({ cognito, store, api, children }: ProviderProps) {
         void api.patch('/me', { lastActiveRole: formatActiveRole(role) }).catch(() => undefined);
       },
       async signOut() {
+        // While still signed in: stop pushes to this device (notifications criterion 9).
+        await forgetPushDevice(api).catch(() => undefined);
         await store.signOut();
         session.setActiveRole(null);
         setMe(null);
