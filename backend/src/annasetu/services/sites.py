@@ -12,7 +12,7 @@ from typing import Any
 
 from annasetu.adapters.matching_store import MatchingStore
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
-from annasetu.domain.audit import Actor, AuditEntry
+from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
 from annasetu.domain.events import DomainEvent
 from annasetu.domain.ids import new_ulid
 from annasetu.domain.matching import MatchRules
@@ -466,3 +466,60 @@ def update_settings(
         events=[_event("SiteSettingsChanged", site, actor, now, fields=changed)],
     )
     return _view(ports, site_id, now)
+
+
+# --- Delivery counter (site-ops 03; D92, criteria 1, 2, 11) ---------------------------
+
+COUNT_RETRIES = 3
+
+
+def count_delivery(
+    ports: SitesPorts, data: Mapping[str, Any], job_id: str, *, now: datetime
+) -> str:
+    """On `JobDelivered`: add the actual Plates to the Headcount record of the Meal Service
+    the Delivery counts for (in progress at confirmation, else next; set by jobs-tracking).
+    No Headcount yet → the record is created flagged estimated. Each Job counts once."""
+    site_id, ms_id, day = data.get("siteId"), data.get("mealServiceId"), data.get("mealServiceDate")
+    plates = int(data.get("plates") or 0)
+    if not (site_id and ms_id and day) or plates <= 0:
+        return "SKIPPED"  # Site without Meal Services, or nothing delivered
+    site = load_site(ports.store, str(site_id))
+    key = headcount_key(site["siteId"], day, ms_id)
+    for _ in range(COUNT_RETRIES):
+        existing = ports.store.get(key)
+        counted = list((existing or {}).get("countedJobs") or [])
+        if job_id in counted:
+            return "DUPLICATE"
+        received = int((existing or {}).get("platesReceived") or 0) + plates
+        fields = {"platesReceived": received, "countedJobs": [*counted, job_id]}
+        if existing is None:
+            change: Create | Update = Create(
+                key=key,
+                item={**key, "siteId": site["siteId"], "date": day, "mealServiceId": ms_id,
+                      "estimated": True, **fields},
+            )  # fmt: skip
+        else:
+            change = Update(key=key, expected_version=int(existing["version"]), set=fields)
+        try:
+            ports.uow.commit(
+                changes=[change],
+                audit=[
+                    _audit(
+                        "PLATES_RECEIVED_COUNTED",
+                        site,
+                        SYSTEM_ACTOR,
+                        now,
+                        to_state=str(received),
+                        snapshot={
+                            "date": day,
+                            "mealServiceId": ms_id,
+                            "jobId": job_id,
+                            "plates": plates,
+                        },
+                    )  # fmt: skip
+                ],
+            )
+        except ConflictError:
+            continue  # another Delivery or a Headcount change won; read again
+        return "COUNTED"
+    raise ConflictError("Plates received kept changing")
