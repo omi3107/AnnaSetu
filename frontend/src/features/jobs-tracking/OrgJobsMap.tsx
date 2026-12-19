@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
+import { SpoilageClock } from '../food-safety';
 import { useTranslation } from 'react-i18next';
 import { formatTime } from '../food-safety/format';
 import { JobsApiContext, type OrgActiveJobs } from './jobsApi';
@@ -14,6 +15,7 @@ export function OrgJobsMap({ orgId }: { orgId: string }) {
   const jobsApi = useContext(JobsApiContext);
   const [data, setData] = useState<OrgActiveJobs | null>(null);
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -49,10 +51,16 @@ export function OrgJobsMap({ orgId }: { orgId: string }) {
         <ul className="jt-list">
           {data.items.map((j) => (
             <li key={j.jobId} className="jt-card">
-              <p>
+              <button type="button" className="jt-row" aria-expanded={open === j.jobId} onClick={() => setOpen(open === j.jobId ? null : j.jobId)}>
                 {t('jobs.plates', { count: j.plates })} · {t('jobs.org.toSite', { area: area(j.siteId) })} · {t(`jobs.state.${j.state}`)}
                 {j.simulated && <span className="jt-tag"> {t('jobs.simulated')}</span>}
-              </p>
+              </button>
+              {open === j.jobId && (
+                <div className="jt-detail">
+                  <p>{t('jobs.org.from', { area: j.pickupArea ?? '' })}</p>
+                  <SpoilageClock safeUntil={j.safeUntil} startedAt={j.assignedAt} />
+                </div>
+              )}
               {j.leg && <p>{t(`jobs.org.leg.${j.leg}`)}</p>}
               {j.leg && j.expectedArrival && <p>{t('jobs.arrival', { time: formatTime(j.expectedArrival, lang) })}</p>}
               {j.position?.stale && <p>{t('jobs.lastSeen', { time: formatTime(j.position.at, lang) })}</p>}

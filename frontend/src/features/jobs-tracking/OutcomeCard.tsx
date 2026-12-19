@@ -47,7 +47,7 @@ export function OutcomeCard({ job, onChanged }: { job: Job; onChanged: () => voi
       <h3>{t('jobs.outcome.title')}</h3>
       <p className="jt-notice">{t('jobs.outcome.pending', { count: plates })}</p>
       <div className="jt-choices">
-        {(['SERVED', 'PARTLY_SERVED', 'DISCARDED'] as const).map((o) => (
+        {(plates > 1 ? (['SERVED', 'PARTLY_SERVED', 'DISCARDED'] as const) : (['SERVED', 'DISCARDED'] as const)).map((o) => (
           <button key={o} type="button" aria-pressed={choice === o} onClick={() => setChoice(o)}>
             {t(`jobs.outcome.choice.${o}`)}
           </button>

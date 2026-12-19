@@ -15,7 +15,7 @@ export function DeliveryCard({ job, onChanged }: { job: Job; onChanged: () => vo
       {job.handoverPhotoUrl ? (
         <img src={job.handoverPhotoUrl} alt={t('jobs.delivery.photoAlt')} className="jt-photo" />
       ) : (
-        job.handoverNoPhotoReason && <p>{t('jobs.split.noPhoto', { reason: job.handoverNoPhotoReason })}</p>
+        job.handoverNoPhotoReason && <p>{t('jobs.delivery.noPhoto', { reason: job.handoverNoPhotoReason })}</p>
       )}
       <p>{t('jobs.plates', { count: job.platesActual ?? job.plates })}</p>
       <SpoilageClock safeUntil={job.safeUntil} startedAt={job.assignedAt} />

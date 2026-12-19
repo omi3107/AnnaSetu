@@ -45,7 +45,7 @@ export function HandoverStep({ job, onDone }: { job: Job; onDone: () => void }) 
             {t('jobs.discard.confirm')}
           </button>
           <button type="button" onClick={() => setDiscarding(false)}>
-            {t('offers.back')}
+            {t('jobs.back')}
           </button>
         </div>
       ) : (

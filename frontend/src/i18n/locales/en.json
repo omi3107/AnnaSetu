@@ -606,7 +606,8 @@
     },
     "delivery": {
       "title": "Confirm Delivery",
-      "photoAlt": "Hand-over photo"
+      "photoAlt": "Hand-over photo",
+      "noPhoto": "No photo: {{reason}}"
     },
     "thanks_one": "Thank you! {{count}} meal delivered.",
     "thanks_other": "Thank you! {{count}} meals delivered.",
@@ -643,7 +644,9 @@
       "leg": {
         "PICKUP": "On the way to pickup",
         "DELIVERY": "On the way to the Site"
-      }
-    }
+      },
+      "from": "Pickup in {{area}}"
+    },
+    "back": "Back"
   }
 }

@@ -64,3 +64,12 @@ it('Org Admin opens the map from the Jobs page', async () => {
   );
   expect(await screen.findByRole('region', { name: 'Active Jobs' })).toBeInTheDocument();
 });
+
+it('tapping a Job opens its detail', async () => {
+  const { default: userEvent } = await import('@testing-library/user-event');
+  renderMap(fakeJobsApi({ orgActiveJobs: vi.fn(async () => ({ sites: [SITE], items: [job()] })) }));
+  const row = await screen.findByRole('button', { name: /to Sector 3/ });
+  expect(row).toHaveAttribute('aria-expanded', 'false');
+  await userEvent.click(row);
+  expect(screen.getByText('Pickup in Connaught Place')).toBeInTheDocument();
+});

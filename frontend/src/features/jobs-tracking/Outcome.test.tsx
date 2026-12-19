@@ -62,3 +62,8 @@ it('shows nothing before Delivery', () => {
   renderCard(fakeJobsApi(), job({ state: 'HANDED_OVER' }));
   expect(screen.queryByRole('region')).not.toBeInTheDocument();
 });
+
+it('hides Partly served when only 1 Plate was delivered', () => {
+  renderCard(fakeJobsApi(), job({ state: 'DELIVERED', platesDelivered: 1, siteOutcome: 'NOT_RECORDED' }));
+  expect(screen.queryByRole('button', { name: 'Partly served' })).not.toBeInTheDocument();
+});

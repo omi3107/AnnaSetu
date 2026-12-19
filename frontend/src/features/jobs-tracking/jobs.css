@@ -11,3 +11,4 @@
 .jt-delivery { display: grid; gap: var(--as-space-sm); border-top: 1px solid var(--as-color-outline); padding-top: var(--as-space-sm); }
 .jt-choices { display: flex; flex-wrap: wrap; gap: var(--as-space-sm); }
 .jt-choices button[aria-pressed='true'] { outline: 2px solid var(--as-color-primary); }
+.jt-row { text-align: start; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
