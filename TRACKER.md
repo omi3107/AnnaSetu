@@ -88,7 +88,7 @@ Build progress per ticket. Source of truth for each ticket: `.scratch/<feature>/
 | 04: Role switcher and first-time role details | done | 02 |
 | 05: Volunteer setup and training stub | done | 04 |
 | 06: Suspension and Platform Admin lists | done | 03 |
-| 07: Demo seed loader | done (all but real sign-in check) | 02 |
+| 07: Demo seed loader | ready-for-agent (all but real sign-in check) | 02 |
 
 ## matching-offers
 
