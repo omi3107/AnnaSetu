@@ -789,6 +789,16 @@ Made while building notifications 01–06. Extends D6, D34, D61, D90.
 - **`JobDiscarded`** (not in the spec table) is told to the Donor, Site In-charge, Volunteer and Org Admin, as a reject Decision (D61).
 - Headcount reminder (D92) has no event yet (site-ops); no row until it exists.
 - **Email** (D81): Notifier → SQS outbox (no email address in it) → sender Lambda → one SNS topic; each user's email subscription filters on `userId`. 3 failed receives → DLQ + alarm. SNS subjects must be ASCII, so non-ASCII (Hindi) titles use the subject "AnnaSetu: action needed" and lead the body instead. Templates for email and push: `notification_templates_v1` (versioned config). Deep links use `APP_URL` (CDK context `appUrl`).
+- **Web Push** (D90): VAPID keys in the `VapidKeys` secret (`publicKey`, `privateKey`, `subject`); push stays off (logged) until `pywebpush` is installed and the secret is set. One subscription per browser endpoint (`sha256(endpoint)` id); sign-out deletes this device's. The prompt shows only on the Offer inbox and when Availability is on; "Not now" is remembered per device.
+- **Prefs**: `PUT /me/notification-prefs` needs both `email` and `push` booleans; audited with the values only.
+- **Deep links**: `?role=` is applied in `RequireAuth` (held ACTIVE/SUSPENDED role → switch, then strip the param; else a safe message, the screen is not opened). Sign-in returns to the in-app path the person was going to.
+
+### D106 · Live screen updates: ids-only pushes — Decided (our defaults, low-risk, changeable) · Tier: Built
+Extends D64, D27.
+- A `LiveUpdates` Lambda on the same events as the Notifier pushes `listing.changed` to the Listing's subscribers and `job.changed` to the Job's (when the entity isn't the Listing). Each position post does the same from the Jobs API.
+- Messages carry ids and the event type only; screens refetch over REST, which applies need-to-know (D27). Subscriptions are already authorized at subscribe time.
+- Screens: Donor progress and tracking watch the Listing; Offer inbox and Volunteer home refetch on inbox notifications; Site tracking and the Org map also watch each listed Job. The 5 s poll stays while the socket is down; the Org map sweeps for new Jobs every 30 s while live.
+- No idempotency store: a repeated push only causes one extra refetch.
 
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.

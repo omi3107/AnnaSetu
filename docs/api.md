@@ -214,12 +214,16 @@ Public responses are cached ~60 s.
 
 **Server → client** (every event: `{ type, at, data }`; pushes for a subscription also carry `listingId` or `jobId` at the top level so the PWA can route them; the PWA refetches the item on each event and after a reconnect). Replies to actions: `subscribed` / `unsubscribed` `{ listingId | jobId }`, `pong`, or `error` `{ code: NOT_FOUND | VALIDATION_FAILED }`. A Listing/Job the active role may not see gets `NOT_FOUND`, same as one that does not exist (D27).
 
-Code: backend `handlers/websocket/`, push helper `adapters/ws_push.py`; PWA `frontend/src/lib/realtime/` (`useLiveResource`).
+Built today: `listing.extracted`/`followUp`/`voiceError`, `listing.changed`, `job.changed`, `notification.new`/`closed`; the finer-grained rows below are Designed (screens refetch on the ids-only pushes instead).
+
+Code: backend `handlers/websocket/`, `handlers/events/live_updates.py`, push helper `adapters/ws_push.py`; PWA `frontend/src/lib/realtime/` (`useLiveResource`).
 | Type | To | Data |
 |---|---|---|
 | `listing.extracted` | Donor | Filled fields + confidence |
 | `listing.followUp` | Donor | `{ questionText, audioUrl }` (Polly) |
 | `listing.voiceError` | Donor | Transcription / extraction failed, retry hint |
+| `listing.changed` | Listing subscribers | `{ event, listingId }` ids only: refetch (Built, D106) |
+| `job.changed` | Job subscribers | `{ event, jobId }` ids only, also on each position (Built, D106) |
 | `listing.stateChanged` | everyone on Listing | `{ listingId, state }` |
 | `offer.new` | Site In-charge | Offer summary + `replyBy` |
 | `offer.reminder` | Site In-charge | Half the Reply Window gone (D87) |
