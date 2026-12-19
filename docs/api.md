@@ -182,7 +182,7 @@ Public responses are cached ~60 s.
 
 | Method | Path | Role | Does | Tier |
 |---|---|---|---|---|
-| GET | `/orgs/{orgId}/overview` | ORG_ADMIN | Sites, Volunteers (Available), active Jobs, Escalations | B |
+| GET | `/orgs/{orgId}/overview` | ORG_ADMIN | `{orgId, sites: [{siteId, name, area, sensitive, paused, offersPausedUntil, today, next, pendingOffers, gaps: {missingHeadcount, unansweredOffers}}], volunteers: [{userId, name, vehicle, status: ON_JOB \| AVAILABLE \| OFF}], activeJobs, feed: [notification]}`; own Organization only; Org part cached 15 s (D107). Map: `/orgs/{orgId}/active-jobs` | B |
 | GET | `/admin/orgs?status=` | PLATFORM_ADMIN | Organizations by Verification Status `{items: [{orgId, name, orgType, fssaiNumber?, status, statusReason}]}` (spec "Detail": licence numbers) | S |
 | GET | `/admin/donors?status=` | PLATFORM_ADMIN | Donors by status (D91) | S |
 | POST | `/admin/orgs/{orgId}/status` | PLATFORM_ADMIN | `{ status: VERIFIED \| SUSPENDED, reason }` (D14, D91) | S |
