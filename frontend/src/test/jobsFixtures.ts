@@ -66,6 +66,9 @@ export function fakeJobsApi(over: Partial<JobsApi> = {}): JobsApi {
     uploadPhoto: vi.fn(async () => 'jobs/j1/SPLIT_PROOF/p.jpg'),
     splitProof: vi.fn(async () => undefined),
     pickup: vi.fn(async () => job({ state: 'PICKED_UP', leg: 'DELIVERY' })),
+    handover: vi.fn(async () => job({ state: 'HANDED_OVER' })),
+    confirmDelivery: vi.fn(async () => job({ state: 'DELIVERED', platesDelivered: 40 })),
+    discard: vi.fn(async () => job({ state: 'DISCARDED' })),
     ...over,
   } as JobsApi;
 }

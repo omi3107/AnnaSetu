@@ -68,7 +68,17 @@ export interface Job {
   siteLocation?: { lat: number; lng: number };
   /** Indivisible Dish split (D74, D79): only on the Volunteer's own Assigned Job. */
   split?: SplitInfo | null;
+  handedOverAt?: string | null;
+  deliveredAt?: string | null;
+  /** Meals Served counted by Delivery (D46). */
+  platesDelivered?: number | null;
+  endReason?: string | null;
+  /** Only for the Site In-charge while Handed Over. */
+  handoverPhotoUrl?: string;
+  handoverNoPhotoReason?: string | null;
 }
+
+export type PhotoOrReason = { photoKey: string } | { cannotPhotograph: string };
 
 export interface SplitInfo {
   duty: boolean;
@@ -92,7 +102,10 @@ export interface JobsApi {
   pickup(jobId: string, body: PickupBody): Promise<Job>;
   /** Compress, get a presigned PUT, upload; returns the photo key. */
   uploadPhoto(jobId: string, kind: 'SPLIT_PROOF' | 'HANDOVER', file: File): Promise<string>;
-  splitProof(jobId: string, body: { photoKey: string } | { cannotPhotograph: string }): Promise<void>;
+  splitProof(jobId: string, body: PhotoOrReason): Promise<void>;
+  handover(jobId: string, body: PhotoOrReason): Promise<Job>;
+  confirmDelivery(jobId: string, body: DecisionBody): Promise<Job>;
+  discard(jobId: string, reason: string): Promise<Job>;
 }
 
 export const CHECKLIST_ITEMS = ['looksOk', 'smellsOk', 'containersClean', 'dietsApart', 'fssaiLabel'] as const;
@@ -136,6 +149,9 @@ export function createJobsApi(client: ApiClient = api, put: typeof fetch = (...a
     postPositions: (jobId, positions) => client.post(`/jobs/${enc(jobId)}/positions`, { positions }),
     listingJobs: async (listingId) => (await client.get<{ items: Job[] }>(`/listings/${enc(listingId)}/jobs`)).items,
     pickup: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/pickup`, body),
+    handover: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/handover`, body),
+    confirmDelivery: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/confirm-delivery`, body),
+    discard: (jobId, reason) => client.post<Job>(`/jobs/${enc(jobId)}/discard`, { reason }),
     siteJobs: async (siteId) => (await client.get<{ items: Job[] }>(`/sites/${enc(siteId)}/jobs`)).items,
   };
 }
