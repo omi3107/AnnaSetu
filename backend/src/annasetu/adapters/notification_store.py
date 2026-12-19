@@ -6,6 +6,7 @@
 - Dedupe marker: `USER#<userId>` / `NOTIFKEY#<dedupeKey>`, written in the same
   transaction as the Notification with `attribute_not_exists` (D34).
 - Role holders: RoleMemberships carry GSI8 `MEMBERS#<role>[#<scopeId>]` / `USER#<id>`.
+- PushSubscription: `USER#<userId>` / `PUSH#<subscriptionId>` (D90).
 """
 
 from collections.abc import Mapping, Sequence
@@ -155,3 +156,26 @@ class NotificationStore(MatchingStore):
             ConditionExpression="attribute_exists(pk)",
             ExpressionAttributeValues={":at": to_attr(at)},
         )
+
+    # --- Push subscriptions ------------------------------------------------------------
+
+    def save_push(self, item: Mapping[str, Any]) -> None:
+        row = {"pk": f"USER#{item['userId']}", "sk": f"PUSH#{item['subscriptionId']}", **item}
+        self._db.put_item(TableName=self._table, Item=to_item(row))
+
+    def push_subscriptions(self, user_id: str) -> list[dict[str, Any]]:
+        return self._query(
+            KeyConditionExpression="pk = :pk AND begins_with(sk, :sk)",
+            ExpressionAttributeValues={
+                ":pk": to_attr(f"USER#{user_id}"),
+                ":sk": to_attr("PUSH#"),
+            },
+        )
+
+    def delete_push(self, user_id: str, subscription_id: str) -> bool:
+        out = self._db.delete_item(
+            TableName=self._table,
+            Key=to_item({"pk": f"USER#{user_id}", "sk": f"PUSH#{subscription_id}"}),
+            ReturnValues="ALL_OLD",
+        )
+        return "Attributes" in out
