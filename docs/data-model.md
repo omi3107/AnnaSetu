@@ -263,7 +263,7 @@ erDiagram
 **Stats** — Built (D46, D73).
 | Field | Type | Notes |
 |---|---|---|
-| scope | `CITY#delhi` \| `SITE#…` \| `MEAL#<siteId>#<mealServiceId>` \| `AREA#…` \| `DONOR#…` \| `ORG#…` | Meal Service scope (D92) |
+| scope | `CITY#delhi` \| `SITE#…` \| `MEAL#<siteId>#<mealServiceId>` \| `AREA#…` \| `DONOR#…` \| `ORG#…` \| `VOL#<userId>` | Meal Service scope (D92); area ids from `impact_rules_v1.json` (D108) |
 | period | `DAY#2026-12-19` \| `TOTAL` | |
 | mealsServed, estimatedKg | number | Confirmed Deliveries only |
 | platesListed, platesDelivered, platesServed, platesDiscarded | int | D53 funnel |
@@ -335,7 +335,7 @@ App IAM roles get `PutItem` only, never `UpdateItem` / `DeleteItem` (D80).
 | PK | SK |
 |---|---|
 | `<scope>` | `<period>` |
-Updated by the Streams aggregator with atomic `ADD`. Idempotent: the aggregator records processed event IDs (stream record sequence numbers) to avoid double counting.
+Updated by the impact aggregator (domain events on the bus, D108) with atomic `ADD`. Idempotent: each event's updates and an `EVT#<eventId>` / `APPLIED` marker (TTL 7 days) are one transaction. Map counters (`verdictCounts`, `…ByReason`) are stored as flat `map.key` attributes and folded on read. Journey index: `JOURNEYS#<city>` / `<deliveredAt>#<jobId>` → `{listingId, jobId, deliveredAt}`.
 
 ### 3.4 `connections` table (ADR 0002)
 | Item | PK | SK |

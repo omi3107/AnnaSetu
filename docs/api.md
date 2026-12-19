@@ -174,9 +174,11 @@ Map tiles: MapLibre loads Amazon Location map style with a restricted Location A
 |---|---|---|---|---|
 | GET | `/public/impact?city=delhi&period=TODAY\|WEEK\|WINTER` | none | Meals Served, estimated kg, % served within safe time (D50, D51, D73) | B |
 | GET | `/public/impact/views/{view}` | none | `hunger-gap`, `meal-journey`, `funnel`, `live-map`, `festive-calendar` (D53). Area-level only, no addresses | B |
-| GET | `/impact/me` | any role | Own scope: Donor / Site / Org; Platform Admin: all + safety metrics | B |
+| GET | `/impact/me?period=` | any role | Own scope only (D27): `{role, period, from, to, totals, updatedAt}` + Donor `listings` outcomes, Org Admin `sites` + `trend`, Platform Admin `fairness`. Never safety fields (D51, D108) | B |
 
-Public responses are cached ~60 s.
+Views: `hunger-gap` `{rows: [{areaId, areaName, mealService, headcount, fed, pctFed}]}` · `funnel` `{funnel: {listed, delivered, served, notRecorded, discarded}}` · `festive-calendar` `{from, to, days: [{date, mealsServed}]}` (always this winter) · `live-map` `{hotspots: [{areaId, areaName, lat, lng, radiusMeters, mealsServed}]}` · `meal-journey` `{journey: {listingId, donorType, plates, photoKey, photoUrl, pickupArea, siteArea, steps, timeToPlateMinutes, route} | null}`.
+
+Public responses are cached ~60 s (`Cache-Control: public, max-age=60`, D108).
 
 ## 12. Org Admin and Platform Admin
 
@@ -189,7 +191,7 @@ Public responses are cached ~60 s.
 | POST | `/admin/donors/{donorId}/status` | PLATFORM_ADMIN | `{ status: ACTIVE \| SUSPENDED, reason }` (D91) | S |
 | POST | `/admin/orgs/{orgId}/verify` | PLATFORM_ADMIN | Decision body → Verified / rejected (D14, D16) | D |
 | GET | `/admin/alerts` | PLATFORM_ADMIN | Unsafe/Expired accepted, unconfirmed hand-overs | S |
-| GET | `/admin/safety-metrics?period=` | PLATFORM_ADMIN | Verdict mix, Unsafe/Expired accepted, rejections and discards by Reason, outcomes not recorded, fairness by area (D51, D93) | B |
+| GET | `/admin/safety-metrics?period=` | PLATFORM_ADMIN | `{verdictCounts, unsafeAccepted, rejections: [{step, reason, count}], discards: [{reason, count}], outcomeNotRecorded}` (D51, D93); fairness by area is in `/impact/me` | B |
 | POST | `/admin/journeys/{listingId}/hide` | PLATFORM_ADMIN | Hide a public Journey of a meal (D93) | B |
 
 ## 13. Designed-only groups
