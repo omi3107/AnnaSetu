@@ -23,6 +23,39 @@ from annasetu_infra.stacks.events_stack import EventsStack
 API_STAGE = "v1"  # docs/api.md §1: path version
 
 
+# Events the Notifier listens to: rows and close rules in `domain/notifications.py`.
+NOTIFIER_EVENTS = [
+    "ShareOffered",
+    "OfferReminder",
+    "ShareAccepted",
+    "ShareRejected",
+    "ShareTimedOut",
+    "ShareCancelled",
+    "ShareWithdrawn",
+    "MatchingExhausted",
+    "RemainderDiscarded",
+    "ListingWithdrawn",
+    "ListingClosed",
+    "ListingReassessed",
+    "ShareNeedsVolunteers",
+    "JobAssigned",
+    "JobReleased",
+    "DecisionMade",
+    "ClockAlert",
+    "JobArrivalCaution",
+    "JobPickedUp",
+    "JobRejectedAtPickup",
+    "SplitProofUploaded",
+    "SplitProofSkipped",
+    "JobHandedOver",
+    "HandoverNotConfirmed",
+    "JobDelivered",
+    "JobDiscarded",
+    "SiteOutcomeReminder",
+    "SiteOutcomeRecorded",
+]
+
+
 class ApiStack(Stack):
     def __init__(
         self,
@@ -84,6 +117,24 @@ class ApiStack(Stack):
         self._donors()
         self._matching()
         self._jobs()
+        self._notifications()
+
+    def _notifications(self) -> None:
+        """Notifier on the bus + in-app inbox (notifications spec, D34, D84, D90)."""
+        notifier = self.handler("Notifier", "annasetu.handlers.events.notifier.handler")
+        self.notifier_fn = notifier
+        self.data.core.grant_read_write_data(notifier)  # notifications, role holders, Listing
+        notifier.add_environment("CORE_TABLE", self.data.core.table_name)
+        grant_event_consumer(notifier, self.data)
+        self.grant_push(notifier)
+        self.domain_events.subscribe("NotifierRule", notifier, NOTIFIER_EVENTS)
+
+        inbox = self.handler("Notifications", "annasetu.handlers.rest.notifications.handler")
+        self.data.core.grant_read_write_data(inbox)
+        inbox.add_environment("CORE_TABLE", self.data.core.table_name)
+        self.route("notifications", ["GET"], inbox)
+        self.route("notifications/{id}/read", ["POST"], inbox)
+        self.route("notifications/read-all", ["POST"], inbox)
 
     def _listings(self) -> None:
         """Draft create/edit/read, confirm, FSSAI Label (speak-to-list 02, food-safety)."""
