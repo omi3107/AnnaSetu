@@ -800,6 +800,14 @@ Extends D64, D27.
 - Screens: Donor progress and tracking watch the Listing; Offer inbox and Volunteer home refetch on inbox notifications; Site tracking and the Org map also watch each listed Job. The 5 s poll stays while the socket is down; the Org map sweeps for new Jobs every 30 s while live.
 - No idempotency store: a repeated push only causes one extra refetch.
 
+### D107 · Site operations build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Made while building site-ops 02–06. Extends D92, D101.
+- **Site home "today"** = the Meal Service day of the Meal Service in progress, else the next one (00:30 after Dinner 19:00–01:00 still shows that Dinner). Each row carries yesterday's Headcount for "Same as yesterday".
+- **Headcount** is a whole number 0–5000, settable from yesterday to 7 days ahead; changing it later in the evening just overwrites (audited each time).
+- **Site settings fields:** Site In-charge only `storagePlates`; anything else → `403 FIELD_NOT_ALLOWED` with the fields. Org Admin also `mealServices` (new ones get an id from the server), `diets`, `canReheat`, `sensitive`, `exactAddress`, `location` (inside India). Unknown fields → `400`.
+- **Audit:** an Org Admin acting for a Site is recorded with `evidence.onBehalfOfSite`. Settings changes record which fields changed with before/after values, except the exact address and location (only "changed"), so the Audit Log never copies where vulnerable people sleep (D27).
+- **Resume** of an unpaused Site is a no-op; a pause can carry an optional Reason (≤ 500 chars). Auto-resume needs no job: matching compares `offersPausedUntil` with now.
+
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
 

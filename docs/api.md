@@ -28,7 +28,7 @@ Tiers: **B** = Built · **S** = Stubbed · **D** = Designed (D58).
 |---|---|---|
 | 400 | Bad input | `VALIDATION_FAILED` with `details.fields: [{field, code}]`; field codes include `FSSAI_FORMAT_INVALID`, `LICENSED_CATERER_REQUIRED`, `REASON_REQUIRED`, `TERMS_NOT_CURRENT`. `REASON_REQUIRED` stays top-level on Decision routes |
 | 401 | No/expired token | `UNAUTHENTICATED` |
-| 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `ONBOARDING_REQUIRED`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95), `TERMS_UPDATE_REQUIRED` (D97), `TRAINING_REQUIRED`, `NOT_AVAILABLE` (D103) |
+| 403 | Role or ownership | `ROLE_NOT_HELD`, `WRONG_ROLE`, `ONBOARDING_REQUIRED`, `NOT_YOURS`, `ORG_NOT_VERIFIED`, `SUSPENDED` (D91, D95), `TERMS_UPDATE_REQUIRED` (D97), `TRAINING_REQUIRED`, `NOT_AVAILABLE` (D103), `FIELD_NOT_ALLOWED` (Site settings field per role, D107) |
 | 404 | Not found or not visible to caller | `NOT_FOUND`, `DRAFT_EXPIRED` (D96) |
 | 409 | State changed meanwhile | `ACTIVE_JOB_EXISTS`, `TRACKING_OFF`, `SPLIT_NOT_NEEDED` (D103), `OUTCOME_ALREADY_RECORDED` (D104), `SHARE_NOT_OFFERED`, `PLATES_ALREADY_CLAIMED`, `INVALID_TRANSITION`, `VERSION_CONFLICT`, `ALREADY_DONOR` (D97), `ALREADY_ONBOARDED` |
 | 422 | Allowed only with explicit Decision or missing record step | `ACCEPT_REQUIRED` (Unsafe/Expired food needs `decision: ACCEPT` + reason, D10) · `SPLIT_PROOF_REQUIRED` (D89) · `VALIDATION_FAILED` with `details.fields` when a draft can't be confirmed yet (D96) |
@@ -112,7 +112,7 @@ Server checks the caller owns the Listing / Job, and content type + max size per
 
 | Method | Path | Role | Does | Tier |
 |---|---|---|---|---|
-| GET | `/sites/{siteId}` | SITE_INCHARGE, ORG_ADMIN | Site profile (exact address per D27) | B |
+| GET | `/sites/{siteId}` | SITE_INCHARGE, ORG_ADMIN | Site profile (exact address per D27), `paused`, `offersPausedUntil`, `pendingOffers`, `today: [{mealServiceId, name, start, end, date, headcount, platesReceived, need, estimated, current, inProgress, yesterdayHeadcount}]` (D107) | B |
 | PUT | `/sites/{siteId}/headcount/{date}/{mealServiceId}` | SITE_INCHARGE, ORG_ADMIN | `{ headcount }` for that Meal Service (D92) | B |
 | POST | `/sites/{siteId}/pause` | SITE_INCHARGE, ORG_ADMIN | `{ paused: bool, reason? }` Pause Offers; auto-resumes (D92) | B |
 | PATCH | `/sites/{siteId}` | SITE_INCHARGE (storagePlates), ORG_ADMIN (also mealServices, diets, canReheat, sensitive, address) | Site settings (D92) | B |
