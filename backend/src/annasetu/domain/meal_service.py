@@ -11,8 +11,6 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
-DEFAULT_ESTIMATE_FRACTION = 0.7
-DEFAULT_SERVE_BUFFER = timedelta(minutes=30)
 _DAY = 24 * 60
 
 
@@ -76,7 +74,7 @@ def need(
     headcount: int | None,
     plates_received: int,
     capacity: int,
-    estimate_fraction: float = DEFAULT_ESTIMATE_FRACTION,
+    estimate_fraction: float,
 ) -> Need:
     """Headcount − Plates received (never below 0); estimated when Headcount is missing."""
     if headcount is None:
@@ -89,7 +87,7 @@ def target_meal_service(
     *,
     expected_arrival: datetime,
     safe_until: datetime,
-    serve_buffer: timedelta = DEFAULT_SERVE_BUFFER,
+    serve_buffer: timedelta,
 ) -> MealServiceSlot | None:
     """In progress at arrival, else the next starting before Safe-until − buffer, else None."""
     slot = meal_service_at(services, expected_arrival)

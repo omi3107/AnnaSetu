@@ -85,7 +85,12 @@ def test_slot_window_crosses_midnight():
     ],
 )
 def test_need(headcount, received, capacity, expected):
-    result = need(headcount=headcount, plates_received=received, capacity=capacity)
+    result = need(
+        headcount=headcount,
+        plates_received=received,
+        capacity=capacity,
+        estimate_fraction=0.7,
+    )
     assert (result.need, result.estimated) == expected
 
 
@@ -114,7 +119,12 @@ def test_need_estimate_fraction_comes_from_rules():
     ],
 )
 def test_target_meal_service(services, arrival, safe_until, expected):
-    slot = target_meal_service(services, expected_arrival=arrival, safe_until=safe_until)
+    slot = target_meal_service(
+        services,
+        expected_arrival=arrival,
+        safe_until=safe_until,
+        serve_buffer=timedelta(minutes=30),
+    )
     got = None if slot is None else (slot.meal_service.meal_service_id, slot.date)
     assert got == expected
 
