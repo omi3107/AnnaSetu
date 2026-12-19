@@ -173,6 +173,14 @@ class ApiStack(Stack):
         public.add_environment("STATS_TABLE", self.data.stats.table_name)
         self.public_route("public/impact", public)
         self.public_route("public/impact/views/{view}", public)
+        grant_media(public, self.data, read=True)  # presigned GET of the journey's food photo only
+        # Signed-in: hide a journey, own impact, safety metrics (Platform Admin, D51).
+        fn = self.handler("Impact", "annasetu.handlers.rest.impact.handler")
+        self.impact_fn = fn
+        grant_state_changes(fn, self.data, self.domain_events)
+        self.data.stats.grant_read_data(fn)
+        fn.add_environment("STATS_TABLE", self.data.stats.table_name)
+        self.route("admin/journeys/{listingId}/hide", ["POST"], fn)
 
     def _notifications(self) -> None:
         """Notifier on the bus + in-app inbox (notifications spec, D34, D84, D90)."""
