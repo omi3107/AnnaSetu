@@ -221,6 +221,23 @@ def listing_push():
     return notify
 
 
+def subject_push():
+    """push(subject kwargs, type, data) to a Listing's or Job's subscribers (no-op without
+    WebSocket env)."""
+    from annasetu.adapters.connections import subject_key
+    from annasetu.adapters.ws_push import message, push_to_subscribers
+
+    if not os.environ.get("WS_ENDPOINT"):
+        return lambda subject, type_, data: None
+
+    def push(subject, type_, data):
+        push_to_subscribers(
+            connection_store(), ws_sender(), subject_key(**subject), message(type_, data, **subject)
+        )
+
+    return push
+
+
 @functools.cache
 def match_rules():
     """The current Match Rules (MATCH_RULES env, default match_rules_v1)."""
