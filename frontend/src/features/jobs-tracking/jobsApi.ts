@@ -76,6 +76,17 @@ export interface Job {
   /** Only for the Site In-charge while Handed Over. */
   handoverPhotoUrl?: string;
   handoverNoPhotoReason?: string | null;
+  /** After Delivery; NOT_RECORDED never counts as Served (D53). */
+  siteOutcome?: SiteOutcome | 'NOT_RECORDED' | null;
+  platesServed?: number | null;
+  outcomeReason?: string | null;
+}
+
+export type SiteOutcome = 'SERVED' | 'PARTLY_SERVED' | 'DISCARDED';
+export interface OutcomeBody {
+  outcome: SiteOutcome;
+  platesServed?: number;
+  reason?: string;
 }
 
 export type PhotoOrReason = { photoKey: string } | { cannotPhotograph: string };
@@ -106,6 +117,7 @@ export interface JobsApi {
   handover(jobId: string, body: PhotoOrReason): Promise<Job>;
   confirmDelivery(jobId: string, body: DecisionBody): Promise<Job>;
   discard(jobId: string, reason: string): Promise<Job>;
+  siteOutcome(jobId: string, body: OutcomeBody): Promise<Job>;
 }
 
 export const CHECKLIST_ITEMS = ['looksOk', 'smellsOk', 'containersClean', 'dietsApart', 'fssaiLabel'] as const;
@@ -152,6 +164,7 @@ export function createJobsApi(client: ApiClient = api, put: typeof fetch = (...a
     handover: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/handover`, body),
     confirmDelivery: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/confirm-delivery`, body),
     discard: (jobId, reason) => client.post<Job>(`/jobs/${enc(jobId)}/discard`, { reason }),
+    siteOutcome: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/site-outcome`, body),
     siteJobs: async (siteId) => (await client.get<{ items: Job[] }>(`/sites/${enc(siteId)}/jobs`)).items,
   };
 }
