@@ -761,6 +761,16 @@ Made while building matching-offers. Extends D21, D87, D92.
 
 ---
 
+### D103 · Jobs build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Details in `docs/specs/jobs-tracking.md`. Extends D27, D74, D75, D88, D89; ADR 0005.
+- **Job Rules** in `config/job_rules_v1.json`: min Claim 10 Plates, re-alert every 5 min / 15 % of time left / floor 1 min, Expected Arrival recompute every 2 min, position "last seen" after 60 s. Serve buffer comes from Match Rules.
+- **Claim needs:** hygiene training (`403 TRAINING_REQUIRED`), Availability on (`403 NOT_AVAILABLE`), and no other active Job (`409 ACTIVE_JOB_EXISTS`; multi-drop is Designed, D74). Race: optimistic lock on the Share version + expected `platesUnclaimed`; the loser re-reads and gets `409 PLATES_ALREADY_CLAIMED`.
+- **Addresses (D27):** exact pickup address and Site name + location go only to the Job's own Volunteer while the Job is active; everyone else sees areas.
+- **Live Tracking:** positions accepted on the pickup leg (Assigned after Start trip) and the delivery leg (Picked Up); refused before Start trip and from Hand-over (`409 TRACKING_OFF`). Latest position kept on the Job without an Audit entry (not a state change); positions are not domain events (cost). Watchers poll `GET /listings/{id}/jobs`, `GET /sites/{siteId}/jobs`, `GET /jobs/{id}/position` every 5 s until the Notifier pushes `job.position`. `simulated: true` from the simulator shows "Simulated".
+- **Alerts** are `ShareNeedsVolunteers` events (recipients = Available Volunteers of the Site's Org) + `VOLUNTEERS_ALERTED` Audit; the Notifier turns them into pushes.
+- **Pickup:** all 5 checklist answers required (Yes/No); Reassessment runs before the Decision; a reject never needs Split Proof. The last Job ending → Share Completed → Listing Closed → `matching.cancel_clock`.
+- **Split Proof:** any Job of the Listing may be first until proof (or a cannot-photograph Reason) exists; ratios are the Share's Indivisible Dish ratios. Photos upload via `POST /uploads {kind: SPLIT_PROOF|HANDOVER, jobId}`.
+
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
 
