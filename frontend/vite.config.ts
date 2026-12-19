@@ -42,6 +42,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
+        // Shows Web Push notifications and opens their deep link (D90).
+        importScripts: ['push-sw.js'],
       },
     }),
   ],
