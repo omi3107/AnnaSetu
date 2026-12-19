@@ -14,4 +14,4 @@ The spec planned one Step Functions Standard workflow per Share: send the Offer,
 ## Consequences
 - No state machines to build, deploy or test; one Scheduler pattern for every timer. Cheaper (no state transitions per Share).
 - Workflow paths are tested by calling the timer handler directly with a fake scheduler.
-- Retries and ordering live in our code (conditional writes), not in Step Functions; a lost schedule leaves a Share Offered until the Donor or a later replan acts. Scheduler retries failed invocations (default policy) and the Lambda is idempotent.
+- Retries and ordering live in our code (conditional writes), not in Step Functions; a lost TIMEOUT schedule is recovered when the Site's inbox loads: Offers past `replyBy` + `lostTimerGraceSeconds` (Match Rules) go through the same timeout path (added 2026-12-19). Scheduler retries failed invocations (default policy) and the Lambda is idempotent.
