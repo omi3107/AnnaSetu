@@ -98,6 +98,8 @@ PERMISSIONS: dict[str, dict[str, _Rule]] = {
     "JOB_RELEASE": {"VOLUNTEER": _own_job},
     "TRIP_TRACK": {"VOLUNTEER": _own_job},
     "DELIVERY_CONFIRM": {"SITE_INCHARGE": _own_site},
+    # Discard by the holder: Volunteer in transit, Site In-charge on arrival (D75).
+    "JOB_DISCARD": {"VOLUNTEER": _own_job, "SITE_INCHARGE": _own_site},
     "AVAILABILITY_TOGGLE": {"VOLUNTEER": _self},
     # Verify Organization: Stubbed as a status change by Platform Admin (D14, D91).
     "ORG_STATUS_CHANGE": {"PLATFORM_ADMIN": _all},
