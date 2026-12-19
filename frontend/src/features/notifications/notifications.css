@@ -1,0 +1,13 @@
+.nt-page { display: grid; gap: var(--as-space-md); padding: var(--as-space-lg); }
+.nt-header { display: flex; justify-content: space-between; align-items: center; gap: var(--as-space-sm); }
+.nt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--as-space-sm); }
+.nt-item { border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-md); background: var(--as-color-surface); }
+.nt-item--unread { border-color: var(--as-color-primary); }
+.nt-item--closed { opacity: 0.6; }
+.nt-row { display: grid; gap: 2px; width: 100%; min-height: var(--as-size-touch-target); padding: var(--as-space-sm) var(--as-space-md); text-align: start; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.nt-time, .nt-done, .nt-offline { font-size: 0.8125rem; color: var(--as-color-on-surface-muted); }
+.nt-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--as-size-touch-target); min-height: var(--as-size-touch-target); text-decoration: none; }
+.nt-badge { position: absolute; top: 4px; right: 2px; min-width: 1.1rem; padding: 0 4px; border-radius: 999px; background: var(--as-color-verdict-unsafe); color: var(--as-color-on-primary); font-size: 0.6875rem; line-height: 1.1rem; text-align: center; }
+.nt-toast { position: fixed; left: var(--as-space-md); right: var(--as-space-md); bottom: calc(var(--as-size-touch-target) + var(--as-space-lg)); z-index: 20; display: flex; align-items: center; border-radius: var(--as-radius-md); background: var(--as-color-surface); border: 1px solid var(--as-color-outline); box-shadow: 0 2px 8px rgb(0 0 0 / 20%); }
+.nt-toast--action { border: 2px solid var(--as-color-primary); font-weight: var(--as-font-weight-bold); }
+.nt-close { min-width: var(--as-size-touch-target); min-height: var(--as-size-touch-target); background: none; border: 0; font-size: 1.25rem; cursor: pointer; }

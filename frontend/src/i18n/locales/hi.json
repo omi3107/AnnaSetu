@@ -648,5 +648,52 @@
       "from": "पिकअप {{area}} में"
     },
     "back": "वापस"
+  },
+  "notifications": {
+    "bell": "सूचनाएँ, {{count}} नई",
+    "loading": "सूचनाएँ लोड हो रही हैं…",
+    "empty": "कोई सूचना नहीं",
+    "error": "सूचनाएँ लोड नहीं हो सकीं।",
+    "retry": "फिर कोशिश करें",
+    "needsAction": "कार्रवाई ज़रूरी",
+    "earlier": "बाकी सब",
+    "readAll": "सब पढ़ा हुआ करें",
+    "offline": "ऑफ़लाइन। आख़िरी अपडेट {{time}}",
+    "doneBy": "{{who}} ने कर दिया",
+    "system": "सिस्टम",
+    "dismiss": "बंद करें",
+    "types": {
+      "default": "आपके लिए नया अपडेट है",
+      "OFFER_NEW": "नया ऑफ़र: {{plates}} प्लेट। जल्दी जवाब दें।",
+      "OFFER_REMINDER": "याद दिलाना: एक ऑफ़र आपके जवाब का इंतज़ार कर रहा है।",
+      "SHARE_ACCEPTED": "एक साइट ने {{platesAccepted}} प्लेट स्वीकार कीं।",
+      "SHARE_REJECTED": "एक साइट ने ऑफ़र अस्वीकार किया।",
+      "SHARE_TIMED_OUT": "एक ऑफ़र का समय बिना जवाब के ख़त्म हो गया।",
+      "SHARE_CANCELLED": "एक शेयर रद्द हुआ।",
+      "MATCHING_EXHAUSTED": "आपके खाने के लिए कोई साइट नहीं बची। कोशिश जारी रखें या फेंकें।",
+      "SHARE_NEEDS_VOLUNTEERS": "आपके पास {{platesUnclaimed}} प्लेट पहुँचानी हैं।",
+      "SHARE_REALERT": "अब भी {{platesUnclaimed}} प्लेट पहुँचानी हैं।",
+      "JOB_ASSIGNED": "एक वॉलंटियर ने {{plates}} प्लेट ली।",
+      "JOB_RELEASED": "एक वॉलंटियर हट गया; प्लेट फिर पहुँचानी हैं।",
+      "DECISION": "खाद्य सुरक्षा निर्णय: {{decision}}।",
+      "CLOCK_50": "सुरक्षित समय का आधा बीत गया।",
+      "CLOCK_15": "सुरक्षित समय ख़त्म होने में 15 मिनट बाकी।",
+      "CLOCK_PASSED": "सुरक्षित समय बीत गया।",
+      "SAFE_UNTIL_SHORTENED": "सुरक्षित समय घटा दिया गया।",
+      "ARRIVAL_CAUTION": "वॉलंटियर देर से पहुँच सकता है।",
+      "JOB_PICKED_UP": "खाना उठा लिया गया।",
+      "JOB_REJECTED_AT_PICKUP": "पिकअप पर खाना अस्वीकार हुआ। ध्यान से जाँचें।",
+      "SPLIT_PROOF_UPLOADED": "बँटवारे की फ़ोटो जोड़ी गई।",
+      "SPLIT_PROOF_FAILED": "बँटवारे की फ़ोटो नहीं ली जा सकी। कृपया जाँचें।",
+      "JOB_HANDED_OVER": "खाना साइट पर सौंप दिया गया।",
+      "HANDOVER_NOT_CONFIRMED": "खाना सौंप दिया गया। कृपया डिलीवरी पक्की करें।",
+      "JOB_DELIVERED": "डिलीवर: {{plates}} प्लेट।",
+      "JOB_DISCARDED": "खाना फेंक दिया गया।",
+      "SITE_OUTCOME_REMINDER": "कृपया दर्ज करें कि खाना कैसे परोसा गया।"
+    },
+    "decision": {
+      "ACCEPT": "स्वीकार",
+      "REJECT": "अस्वीकार"
+    }
   }
 }

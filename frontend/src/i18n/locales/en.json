@@ -648,5 +648,52 @@
       "from": "Pickup in {{area}}"
     },
     "back": "Back"
+  },
+  "notifications": {
+    "bell": "Alerts, {{count}} unread",
+    "loading": "Loading alerts…",
+    "empty": "No notifications",
+    "error": "Couldn't load alerts.",
+    "retry": "Retry",
+    "needsAction": "Needs action",
+    "earlier": "Everything else",
+    "readAll": "Mark all read",
+    "offline": "Offline. Last updated {{time}}",
+    "doneBy": "Done by {{who}}",
+    "system": "the system",
+    "dismiss": "Dismiss",
+    "types": {
+      "default": "You have a new update",
+      "OFFER_NEW": "New Offer: {{plates}} Plates. Reply soon.",
+      "OFFER_REMINDER": "Reminder: an Offer is waiting for your reply.",
+      "SHARE_ACCEPTED": "A Site accepted {{platesAccepted}} Plates.",
+      "SHARE_REJECTED": "A Site rejected the Offer.",
+      "SHARE_TIMED_OUT": "An Offer timed out without a reply.",
+      "SHARE_CANCELLED": "A Share was cancelled.",
+      "MATCHING_EXHAUSTED": "No Site is left for your food. Keep trying or discard.",
+      "SHARE_NEEDS_VOLUNTEERS": "{{platesUnclaimed}} Plates need carrying near you.",
+      "SHARE_REALERT": "Still {{platesUnclaimed}} Plates need carrying.",
+      "JOB_ASSIGNED": "A Volunteer claimed {{plates}} Plates.",
+      "JOB_RELEASED": "A Volunteer dropped out; Plates need carrying again.",
+      "DECISION": "Food Safety Decision: {{decision}}.",
+      "CLOCK_50": "Half the safe time has passed.",
+      "CLOCK_15": "15 minutes left before Safe-until.",
+      "CLOCK_PASSED": "Safe-until has passed.",
+      "SAFE_UNTIL_SHORTENED": "Safe-until was shortened.",
+      "ARRIVAL_CAUTION": "The Volunteer may arrive late.",
+      "JOB_PICKED_UP": "Food was picked up.",
+      "JOB_REJECTED_AT_PICKUP": "Food was rejected at pickup. Check carefully.",
+      "SPLIT_PROOF_UPLOADED": "Split Proof photo added.",
+      "SPLIT_PROOF_FAILED": "Split Proof photo couldn't be taken. Please check.",
+      "JOB_HANDED_OVER": "Food was handed over at the Site.",
+      "HANDOVER_NOT_CONFIRMED": "Food was handed over. Please confirm delivery.",
+      "JOB_DELIVERED": "Delivered: {{plates}} Plates.",
+      "JOB_DISCARDED": "Food was discarded.",
+      "SITE_OUTCOME_REMINDER": "Please record how the food was served."
+    },
+    "decision": {
+      "ACCEPT": "accepted",
+      "REJECT": "rejected"
+    }
   }
 }
