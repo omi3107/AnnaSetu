@@ -280,3 +280,18 @@ def job_store():
     from annasetu.adapters.job_store import JobStore
 
     return JobStore(client("dynamodb"), core_table=env("CORE_TABLE"))
+
+
+def job_scheduler():
+    """Job timers (ADR 0005); names set by infra `ApiStack.grant_job_scheduling`."""
+    from annasetu.adapters.job_scheduler import EventBridgeJobScheduler, NoJobScheduler
+
+    group = os.environ.get("JOB_SCHEDULE_GROUP")
+    if not group:
+        return NoJobScheduler()
+    return EventBridgeJobScheduler(
+        client("scheduler"),
+        group=group,
+        target_arn=env("JOB_TIMER_TARGET_ARN"),
+        role_arn=env("JOB_SCHEDULER_ROLE_ARN"),
+    )
