@@ -1,0 +1,109 @@
+"""Jobs: lifecycle, Share progress and Claim rules (jobs-tracking spec, D75, D88, D89).
+
+Pure: no AWS. Handlers apply a Claim with one conditional write on the Share's
+`platesUnclaimed` (D88); this module only says whether the amount is valid.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any
+
+from annasetu.config.loader import VersionedConfig
+
+ASSIGNED, PICKED_UP, HANDED_OVER = "ASSIGNED", "PICKED_UP", "HANDED_OVER"
+DELIVERED, REJECTED_AT_PICKUP = "DELIVERED", "REJECTED_AT_PICKUP"
+DISCARDED, CANCELLED = "DISCARDED", "CANCELLED"
+
+JOB_TRANSITIONS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        ASSIGNED: frozenset({PICKED_UP, REJECTED_AT_PICKUP, CANCELLED}),
+        PICKED_UP: frozenset({HANDED_OVER, DISCARDED}),
+        HANDED_OVER: frozenset({DELIVERED, DISCARDED}),
+    }
+)
+ENDED_JOB_STATES = frozenset({DELIVERED, REJECTED_AT_PICKUP, DISCARDED, CANCELLED})
+ACTIVE_JOB_STATES = frozenset({ASSIGNED, PICKED_UP, HANDED_OVER})
+# States reached only after the food left the Donor.
+_PICKED_STATES = frozenset({PICKED_UP, HANDED_OVER, DELIVERED, DISCARDED})
+
+
+class JobRulesError(ValueError):
+    pass
+
+
+class InvalidTransition(ValueError):
+    code = "INVALID_TRANSITION"
+
+
+class ClaimError(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class JobRules:
+    version: str
+    min_claim_plates: int
+
+    @classmethod
+    def from_config(cls, cfg: VersionedConfig) -> "JobRules":
+        d = cfg.data
+        try:
+            return cls(version=cfg.version, min_claim_plates=int(d["minClaimPlates"]))
+        except (KeyError, TypeError, ValueError) as e:
+            raise JobRulesError(f"Job Rules {cfg.version}: missing or bad field ({e})") from e
+
+
+def job_transition(state: str, new: str) -> str:
+    """Allowed next state (D75); terminal states never reopen."""
+    if new not in JOB_TRANSITIONS.get(state, frozenset()):
+        raise InvalidTransition(f"Job cannot go from {state} to {new}")
+    return new
+
+
+@dataclass(frozen=True)
+class ShareProgress:
+    claimed: int
+    picked_up: int
+    delivered: int
+    unclaimed: int
+    volunteers: int
+    completed: bool
+
+
+def _actual(job: Mapping[str, Any]) -> int:
+    actual = job.get("platesActual")
+    return int(job["plates"] if actual is None else actual)
+
+
+def share_progress(share: Mapping[str, Any], jobs: Sequence[Mapping[str, Any]]) -> ShareProgress:
+    """Plates claimed / picked up / delivered; Completed once fully claimed and every Job ended."""
+    live = [j for j in jobs if j["state"] != CANCELLED]
+    claimed = sum(int(j["plates"]) for j in live)
+    unclaimed = max(int(share.get("platesAccepted") or 0) - claimed, 0)
+    return ShareProgress(
+        claimed=claimed,
+        picked_up=sum(_actual(j) for j in live if j["state"] in _PICKED_STATES),
+        delivered=sum(_actual(j) for j in live if j["state"] == DELIVERED),
+        unclaimed=unclaimed,
+        volunteers=len(live),
+        completed=bool(live)
+        and unclaimed == 0
+        and all(j["state"] in ENDED_JOB_STATES for j in live),
+    )
+
+
+def claim(unclaimed: int, plates: int, rules: JobRules) -> int:
+    """Validated Claim amount: min `min_claim_plates` unless fewer left, then all (D88)."""
+    if plates <= 0:
+        raise ClaimError("VALIDATION", "Claim at least 1 Plate")
+    if unclaimed <= 0 or plates > unclaimed:
+        raise ClaimError("PLATES_ALREADY_CLAIMED", "Someone took these Plates")
+    if unclaimed < rules.min_claim_plates:
+        if plates != unclaimed:
+            raise ClaimError("VALIDATION", f"Only {unclaimed} Plates left: claim all of them")
+    elif plates < rules.min_claim_plates:
+        raise ClaimError("VALIDATION", f"Claim at least {rules.min_claim_plates} Plates")
+    return plates
