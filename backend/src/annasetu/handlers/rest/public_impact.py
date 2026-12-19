@@ -49,8 +49,9 @@ def ports() -> impact.ImpactPorts:
 def handler(event: Event) -> Response:
     params = event.get("queryStringParameters") or {}
     p = ports()
-    ttl = p.rules.cache_s
-    city, period = params.get("city"), params.get("period")
+    ttl = p.rules.cache_s // 2  # Lambda + browser caches stack: worst case cache_s (criterion 7)
+    city = impact.check_city(p, params.get("city"))
+    period = impact.parse_period(params.get("period"))
     view = (event.get("pathParameters") or {}).get("view")
     resource = event.get("resource")
     if resource == "/public/impact":

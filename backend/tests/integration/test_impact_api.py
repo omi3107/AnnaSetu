@@ -147,7 +147,7 @@ def test_public_tiles_without_sign_in(impact_world, ddb, monkeypatch):
     assert status == 200
     assert body["tiles"] == {"mealsServed": 40, "estimatedKg": 16, "pctWithinSafeTime": 100}
     assert body["period"] == "TODAY" and body["from"] == "2026-12-18"
-    assert headers["Cache-Control"] == "public, max-age=60"  # criterion 7
+    assert headers["Cache-Control"] == "public, max-age=30"  # + Lambda cache = 60 s (crit. 7)
     assert "verdictCounts" not in json.dumps(body)
     assert set(body) == {"city", "period", "from", "to", "tiles", "updatedAt"}
     assert impact.AGGREGATED_EVENTS
