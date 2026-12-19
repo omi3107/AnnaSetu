@@ -980,6 +980,24 @@ def handle_offer_timer(ports: MatchingPorts, payload: Mapping[str, Any], *, now:
     return "SKIPPED_CONFLICT"
 
 
+def expire_overdue_offers(ports: MatchingPorts, site_id: str, *, now: datetime) -> list[str]:
+    """Time out this Site's Offers whose TIMEOUT schedule was lost (ADR 0004 risk).
+
+    Runs when the Site's inbox loads (it polls), so recovery waits at most the grace
+    period after `replyBy` plus one poll. Goes through the timer path: same audit,
+    events and replan; a schedule firing at the same time loses the conditional write.
+    """
+    expired = []
+    for share in ports.store.site_shares(site_id, OFFERED):
+        reply_by = _dt(share.get("replyBy"))
+        if reply_by is None or now < reply_by + ports.rules.lost_timer_grace:
+            continue
+        payload = {"shareId": share["shareId"], "kind": "TIMEOUT", "replyBy": share["replyBy"]}
+        if handle_offer_timer(ports, payload, now=now) == "TIMED_OUT":
+            expired.append(share["shareId"])
+    return expired
+
+
 # --- No Site left: the Donor chooses (D10, D23, D87) ----------------------------------
 
 KEEP_TRYING, DISCARD = "KEEP_TRYING", "DISCARD"

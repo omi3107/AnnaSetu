@@ -60,6 +60,14 @@ def test_inbox_lists_the_offer(api_event, put_membership, planned):
     assert [o["shareId"] for o in body["items"]] == [planned["shareId"]]
 
 
+def test_inbox_times_out_an_offer_whose_timer_was_lost(api_event, put_membership, planned, frozen):
+    frozen["now"] += timedelta(hours=1)
+    status, body = call(
+        api_event, put_membership, "GET", "/sites/{siteId}/offers", {"siteId": "S1"}
+    )
+    assert status == 200 and body["items"] == []
+
+
 def test_accept_then_second_accept_is_409(api_event, put_membership, planned, frozen):
     frozen["now"] += timedelta(minutes=1)
     path = {"id": planned["shareId"]}

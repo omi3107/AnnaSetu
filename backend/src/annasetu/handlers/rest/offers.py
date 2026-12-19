@@ -5,6 +5,7 @@
 """
 
 import os
+from typing import Any
 
 from annasetu.adapters import wiring
 from annasetu.domain.audit import Actor
@@ -51,14 +52,23 @@ def handler(event: Event) -> Response:
             state = ((event.get("queryStringParameters") or {}).get("state") or "OFFERED").upper()
             if state not in SHARE_STATES:
                 raise ServiceError(400, "VALIDATION_FAILED", "Unknown state")
-            out = matching.list_offers(
-                wiring.matching_store(),
-                wiring.listing_store(),
-                path_param(event, "siteId"),
-                user_id=user_id,
-                membership=membership,
-                state=state,
-            )
+            site_id = path_param(event, "siteId")
+
+            def inbox() -> dict[str, Any]:
+                return matching.list_offers(
+                    wiring.matching_store(),
+                    wiring.listing_store(),
+                    site_id,
+                    user_id=user_id,
+                    membership=membership,
+                    state=state,
+                )
+
+            out = inbox()  # authorizes first
+            if state == "OFFERED" and matching.expire_overdue_offers(
+                ports(), site_id, now=utc_now()
+            ):
+                out = inbox()
         case ("/shares/{id}/accept", "POST"):
             body = json_body(event)
             result = matching.accept_share(

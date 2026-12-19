@@ -48,6 +48,7 @@ class MatchRules:
     reply_max: timedelta
     reply_fraction: float
     reply_floor: timedelta
+    lost_timer_grace: timedelta
 
     @classmethod
     def from_config(cls, cfg: VersionedConfig) -> "MatchRules":
@@ -69,6 +70,7 @@ class MatchRules:
                 reply_max=timedelta(minutes=int(reply["maxMinutes"])),
                 reply_fraction=float(reply["fractionOfTimeLeft"]),
                 reply_floor=timedelta(minutes=int(reply["floorMinutes"])),
+                lost_timer_grace=timedelta(seconds=int(d["lostTimerGraceSeconds"])),
             )
         except (KeyError, TypeError, ValueError) as e:
             raise MatchRulesError(f"Match Rules {cfg.version}: missing or bad field ({e})") from e

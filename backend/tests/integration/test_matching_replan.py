@@ -1,7 +1,7 @@
 """Reject, timeout, reminder, partial accept and cancel → replan (matching-offers ticket 05;
 criteria 9, 11, 12)."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -13,6 +13,7 @@ from annasetu.services.matching import (
     accept_share,
     cancel_share,
     dish_fractions,
+    expire_overdue_offers,
     handle_offer_timer,
     reject_share,
     start_matching,
@@ -99,6 +100,26 @@ def test_timeout_replans_to_another_site(two_sites, events):
     assert shares["S2"]["parentShareId"] == share["shareId"]
     assert "S1" in two_sites.meta()["excludedSiteIds"]
     assert "ShareTimedOut" in [e["type"] for e in events()]
+
+
+def test_lost_timeout_is_recovered_when_the_inbox_loads(two_sites, events):
+    """ADR 0004 risk: a lost TIMEOUT schedule must not leave a Share Offered for ever."""
+    share = by_site(two_sites)["S1"]
+    grace = two_sites.ports().rules.lost_timer_grace
+    reply_by = datetime.fromisoformat(share["replyBy"])
+    assert expire_overdue_offers(two_sites.ports(), "S1", now=reply_by + grace / 2) == []
+    assert by_site(two_sites)["S1"]["state"] == "OFFERED"
+    expired = expire_overdue_offers(two_sites.ports(), "S1", now=reply_by + grace)
+    assert expired == [share["shareId"]]
+    shares = by_site(two_sites)
+    assert shares["S1"]["state"] == "TIMED_OUT"
+    assert shares["S2"]["state"] == "OFFERED"
+    assert "ShareTimedOut" in [e["type"] for e in events()]
+
+
+def test_recovery_ignores_decided_shares(two_sites):
+    accept(two_sites, "S1")
+    assert expire_overdue_offers(two_sites.ports(), "S1", now=later(two_sites, 60)) == []
 
 
 def test_timer_after_a_decision_does_nothing(two_sites):
