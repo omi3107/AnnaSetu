@@ -12,6 +12,7 @@ from annasetu.domain.meal_service import (
     meal_service_at,
     need,
     pause_until,
+    service_day,
     target_meal_service,
     validate_meal_services,
 )
@@ -209,3 +210,23 @@ def test_valid_meal_services(services):
 def test_invalid_meal_services(services, reason):
     with pytest.raises(MealServiceError, match=reason):
         validate_meal_services(services)
+
+
+# --- service_day (Site home "today") ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("services", "moment", "expected"),
+    [
+        (SHELTER, at(19, 0, 30), date(2026, 12, 18)),  # still tonight's Dinner
+        (SHELTER, at(19, 2, 0), date(2026, 12, 19)),  # next Dinner is today
+        (KITCHEN, at(18, 16, 0), date(2026, 12, 18)),  # between Lunch and Dinner
+        (KITCHEN, at(18, 23, 0), date(2026, 12, 19)),  # next is tomorrow's Lunch
+    ],
+)
+def test_service_day_is_the_date_of_the_current_or_next_meal_service(services, moment, expected):
+    assert service_day(services, moment) == expected
+
+
+def test_service_day_without_meal_services_is_the_ist_date():
+    assert service_day([], at(18, 23, 30)) == date(2026, 12, 18)

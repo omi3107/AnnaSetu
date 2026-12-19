@@ -150,3 +150,10 @@ def validate_meal_services(services: Sequence[MealService]) -> None:
             for shift in (-_DAY, 0, _DAY):
                 if a_start < b_end + shift and b_start + shift < a_end:
                     raise MealServiceError(f"{a_name} and {b_name} overlap")
+
+
+def service_day(services: Sequence[MealService], now: datetime) -> date:
+    """The Meal Service day a Site works on now: the date of the Meal Service in
+    progress, else of the next one (00:30 after a 19:00–01:00 Dinner → that Dinner's date)."""
+    slot = meal_service_at(services, now)
+    return slot.date if slot else now.astimezone(IST).date()
