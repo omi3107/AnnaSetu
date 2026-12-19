@@ -21,7 +21,13 @@ from annasetu.adapters.tracker import FakeTracker, Position, Tracker
 from annasetu.adapters.travel import TravelTimes
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
 from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
-from annasetu.domain.decision import REJECT, DecisionError, VerdictSnapshot, record_decision
+from annasetu.domain.decision import (
+    MAX_REASON_CHARS,
+    REJECT,
+    DecisionError,
+    VerdictSnapshot,
+    record_decision,
+)
 from annasetu.domain.events import DomainEvent
 from annasetu.domain.ids import new_ulid
 from annasetu.domain.jobs import (
@@ -32,6 +38,7 @@ from annasetu.domain.jobs import (
     DISCARDED,
     ENDED_JOB_STATES,
     HANDED_OVER,
+    MAX_OUTCOME_REMINDERS,
     PICKED_UP,
     REJECTED_AT_PICKUP,
     ChecklistError,
@@ -1502,12 +1509,12 @@ def _move_job(
     return {**job, **sets, "version": int(job["version"]) + 1}
 
 
-def _reason(body: Mapping[str, Any], *, required: bool) -> str | None:
-    text = str(body.get("reason") or "").strip()
+def _reason(body: Mapping[str, Any], *, required: bool, key: str = "reason") -> str | None:
+    text = str(body.get(key) or "").strip()
     if required and not text:
         raise ServiceError(400, "REASON_REQUIRED", "Give a Reason")
-    if len(text) > 200:
-        raise _validation("reason", "TOO_LONG", "Reason is at most 200 characters")
+    if len(text) > MAX_REASON_CHARS:
+        raise _validation(key, "TOO_LONG", f"Reason is at most {MAX_REASON_CHARS} characters")
     return text or None
 
 
@@ -1531,10 +1538,10 @@ def handover(
     authorize(user_id, membership, "HAND_OVER", job_resource(job))
     if job["state"] != PICKED_UP:
         raise ServiceError(409, "INVALID_TRANSITION", f"Hand-over cannot follow {job['state']}")
-    cannot = body.get("cannotPhotograph")
+    cannot = _reason(body, required=False, key="cannotPhotograph")
     fields: dict[str, Any] = {"handedOverAt": iso_utc(now)}
-    if isinstance(cannot, str) and cannot.strip():
-        fields["handoverNoPhotoReason"] = cannot.strip()[:200]
+    if cannot:
+        fields["handoverNoPhotoReason"] = cannot
     else:
         fields["handoverKey"] = _uploaded(ports, job_id, "HANDOVER", body.get("photoKey"))
     data = {"plates": _delivered_plates(job), "photo": "handoverKey" in fields}
@@ -1597,10 +1604,9 @@ def handover_reminder(ports: JobsPorts, job_id: str, *, now: datetime) -> str:
 
 def _meal_service_slot(site: Mapping[str, Any], now: datetime) -> dict[str, Any]:
     """Which Meal Service the food counts for: in progress at Delivery, else next (D92)."""
-    from annasetu.domain.meal_service import meal_service_at
-    from annasetu.services.matching import _meal_services
+    from annasetu.domain.meal_service import meal_service_at, parse_meal_services
 
-    slot = meal_service_at(_meal_services(site), now)
+    slot = meal_service_at(parse_meal_services(site.get("mealServices")), now)
     if slot is None:
         return {}
     return {"mealServiceId": slot.meal_service.meal_service_id, "mealServiceDate": str(slot.date)}
@@ -1793,7 +1799,7 @@ def record_site_outcome(
         )
     except ConflictError as e:
         raise ServiceError(409, "VERSION_CONFLICT", "The Job changed meanwhile; try again") from e
-    for n in (1, 2):
+    for n in range(1, MAX_OUTCOME_REMINDERS + 1):
         _cancel_timer(ports.timers, outcome_timer_name(job_id, n))
     fresh = {**job, **fields, "version": int(job["version"]) + 1}
     return job_view(fresh, record, ports.store.site(job["siteId"]) or {}, viewer=user_id)
@@ -1809,18 +1815,15 @@ def discard(
     body: Mapping[str, Any],
     now: datetime,
 ) -> dict[str, Any]:
-    """`POST /jobs/{id}/discard {reason}` by the holder: the Volunteer in transit
-    (Picked Up) or the Site In-charge on arrival (Handed Over)."""
+    """`POST /jobs/{id}/discard {reason}`: the Volunteer discards in transit (Picked Up).
+    On arrival the Site In-charge rejects via `confirm-delivery`, so a Decision is recorded."""
     job = load_job(ports.store, job_id)
     record = _listing(ports.listings, job["listingId"])
     authorize(user_id, membership, "JOB_DISCARD", job_resource(job, record))
-    holder = {PICKED_UP: "VOLUNTEER", HANDED_OVER: "SITE_INCHARGE"}.get(job["state"])
-    if holder is None:
+    if job["state"] != PICKED_UP:
         raise ServiceError(409, "INVALID_TRANSITION", f"Cannot discard in {job['state']}")
-    if membership.role != holder:
-        raise ServiceError(403, "NOT_HOLDER", "Only whoever holds the food can discard it")
     reason = _reason(body, required=True)
-    by = "VOLUNTEER" if holder == "VOLUNTEER" else "SITE"
+    by = "VOLUNTEER"
     fresh = _move_job(
         ports,
         job,

@@ -11,6 +11,7 @@ from types import MappingProxyType
 from typing import Any
 
 from annasetu.config.loader import VersionedConfig
+from annasetu.domain.decision import MAX_REASON_CHARS
 from annasetu.domain.meal_service import IST
 from annasetu.domain.safety import Reason
 
@@ -251,7 +252,7 @@ def split_duty(
 
 SERVED, PARTLY_SERVED, OUTCOME_DISCARDED = "SERVED", "PARTLY_SERVED", "DISCARDED"
 SITE_OUTCOMES = (SERVED, PARTLY_SERVED, OUTCOME_DISCARDED)
-MAX_OUTCOME_REASON = 200
+MAX_OUTCOME_REMINDERS = 2  # outcome_reminder_times returns at most this many
 
 
 class OutcomeError(ValueError):
@@ -275,7 +276,7 @@ def site_outcome(body: Mapping[str, Any], plates: int) -> SiteOutcome:
     outcome = body.get("outcome")
     if outcome not in SITE_OUTCOMES:
         raise OutcomeError("outcome", "UNKNOWN_VALUE", f"outcome must be one of {SITE_OUTCOMES}")
-    reason = str(body.get("reason") or "").strip()[:MAX_OUTCOME_REASON] or None
+    reason = str(body.get("reason") or "").strip()[:MAX_REASON_CHARS] or None
     if outcome == SERVED:
         return SiteOutcome(SERVED, plates, 0, reason)
     if reason is None:

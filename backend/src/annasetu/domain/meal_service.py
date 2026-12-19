@@ -6,9 +6,10 @@ it starts. Need = that Meal Service's Headcount − Plates received; with no
 Headcount, capacity × 0.7 − Plates received, flagged estimated.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
+from typing import Any
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 _DAY = 24 * 60
@@ -57,6 +58,19 @@ def _slots_around(services: Sequence[MealService], moment: datetime) -> list[Mea
     today = moment.astimezone(IST).date()
     days = [today + timedelta(days=n) for n in range(-2, 3)]
     return sorted((_slot(s, d) for d in days for s in services), key=lambda s: s.starts_at)
+
+
+def parse_meal_services(rows: Sequence[Mapping[str, Any]] | None) -> tuple[MealService, ...]:
+    """Meal Services as stored on a Site (`mealServiceId`, `name`, `start`/`end` HH:MM)."""
+    return tuple(
+        MealService(
+            m["mealServiceId"],
+            m.get("name", ""),
+            time.fromisoformat(m["start"]),
+            time.fromisoformat(m["end"]),
+        )
+        for m in rows or ()
+    )
 
 
 def meal_service_at(services: Sequence[MealService], t: datetime) -> MealServiceSlot | None:

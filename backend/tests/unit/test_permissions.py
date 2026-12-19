@@ -40,7 +40,7 @@ TABLE = [
     ("JOB_RELEASE", {"VOL"}),
     ("TRIP_TRACK", {"VOL"}),
     ("DELIVERY_CONFIRM", {"SITE"}),
-    ("JOB_DISCARD", {"VOL", "SITE"}),
+    ("JOB_DISCARD", {"VOL"}),
     ("ORG_JOBS_VIEW", {"ORG", "ADMIN"}),
     ("ORG_STATUS_CHANGE", {"ADMIN"}),  # Verify Organization: Stubbed admin status change (D14)
     ("DONOR_STATUS_CHANGE", {"ADMIN"}),

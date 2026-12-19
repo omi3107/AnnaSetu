@@ -10,7 +10,7 @@ logged and never undoes the Offer.
 import logging
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from annasetu.adapters.clock_scheduler import ClockScheduler
@@ -50,7 +50,7 @@ from annasetu.domain.matching import (
     score,
     share_transition,
 )
-from annasetu.domain.meal_service import IST, MealService
+from annasetu.domain.meal_service import IST, MealService, parse_meal_services
 from annasetu.domain.permissions import Membership, Resource
 from annasetu.domain.timefmt import epoch_ms, iso_utc
 from annasetu.services.accounts import authorize
@@ -78,15 +78,8 @@ def _dt(value: Any) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
 
 
-def _hhmm(value: str) -> time:
-    return time.fromisoformat(value)
-
-
 def _meal_services(site: Mapping[str, Any]) -> tuple[MealService, ...]:
-    return tuple(
-        MealService(m["mealServiceId"], m.get("name", ""), _hhmm(m["start"]), _hhmm(m["end"]))
-        for m in site.get("mealServices") or ()
-    )
+    return parse_meal_services(site.get("mealServices"))
 
 
 def load_sites(

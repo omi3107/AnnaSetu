@@ -188,9 +188,9 @@ def test_volunteer_discards_in_transit(jobs, picked, events, audit_log):
     with pytest.raises(ServiceError) as e:
         discard(jobs.ports(), job_id, **who, body={}, now=at(jobs, 30))
     assert e.value.code == "REASON_REQUIRED"
-    with pytest.raises(ServiceError) as e:  # Site doesn't hold it yet
+    with pytest.raises(ServiceError) as e:  # Site rejects via confirm-delivery instead
         discard(jobs.ports(), job_id, **SITE, body={"reason": "x"}, now=at(jobs, 30))
-    assert e.value.code == "NOT_HOLDER"
+    assert e.value.status == 403
     out = discard(
         jobs.ports(), job_id, **who, body={"reason": "Container spilled"}, now=at(jobs, 30)
     )

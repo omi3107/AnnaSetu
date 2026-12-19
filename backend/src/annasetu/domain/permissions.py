@@ -98,8 +98,8 @@ PERMISSIONS: dict[str, dict[str, _Rule]] = {
     "JOB_RELEASE": {"VOLUNTEER": _own_job},
     "TRIP_TRACK": {"VOLUNTEER": _own_job},
     "DELIVERY_CONFIRM": {"SITE_INCHARGE": _own_site},
-    # Discard by the holder: Volunteer in transit, Site In-charge on arrival (D75).
-    "JOB_DISCARD": {"VOLUNTEER": _own_job, "SITE_INCHARGE": _own_site},
+    # Discard in transit (D75); the Site rejects on arrival via its Delivery Decision.
+    "JOB_DISCARD": {"VOLUNTEER": _own_job},
     "AVAILABILITY_TOGGLE": {"VOLUNTEER": _self},
     # Org Admin active Jobs map with live positions (D27, D92, D93).
     "ORG_JOBS_VIEW": {"ORG_ADMIN": _own_org, "PLATFORM_ADMIN": _all},
