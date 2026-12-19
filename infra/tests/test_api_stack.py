@@ -35,7 +35,7 @@ def test_listing_routes_use_cognito(templates):
     t.resource_properties_count_is(
         "AWS::ApiGateway::Method",
         {"HttpMethod": "PATCH", "AuthorizationType": "COGNITO_USER_POOLS"},
-        3,  # /me, /listings/{id}, /volunteers/me
+        4,  # /me, /listings/{id}, /volunteers/me, /sites/{siteId}
     )
 
 
