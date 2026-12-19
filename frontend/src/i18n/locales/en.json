@@ -804,5 +804,33 @@
     "jobs": "Active Jobs ({{count}})",
     "feed": "Alerts and Decisions",
     "feedEmpty": "Nothing new."
+  },
+  "impact": {
+    "heading": "Food rescued for Delhi's shelters",
+    "subheading": "Surplus food from caterers and events, carried by volunteers to night shelters this winter.",
+    "periodLabel": "Period",
+    "period": {
+      "TODAY": "Today",
+      "WEEK": "This week",
+      "WINTER": "This winter"
+    },
+    "loading": "Loading impact numbers",
+    "failed": "We couldn't load the latest numbers. Please try again.",
+    "updated": "Updated {{time}}",
+    "estimate": "estimate",
+    "showWinter": "Show this winter",
+    "empty": {
+      "TODAY": "No meals yet today",
+      "WEEK": "No meals yet this week",
+      "WINTER": "No meals yet this winter"
+    },
+    "tiles": {
+      "meals": "Meals served",
+      "mealsMeans": "Plates that reached a shelter and were confirmed by its in-charge.",
+      "kg": "Food rescued (kg)",
+      "kgMeans": "From what donors listed; about 400 g per plate when no weight was given.",
+      "safe": "Served within safe time",
+      "safeMeans": "Share of delivered plates that arrived before their safe-until time."
+    }
   }
 }
