@@ -806,6 +806,7 @@ Made while building site-ops 02–06. Extends D92, D101.
 - **Headcount** is a whole number 0–5000, settable from yesterday to 7 days ahead; changing it later in the evening just overwrites (audited each time).
 - **Site settings fields:** Site In-charge only `storagePlates`; anything else → `403 FIELD_NOT_ALLOWED` with the fields. Org Admin also `mealServices` (new ones get an id from the server), `diets`, `canReheat`, `sensitive`, `exactAddress`, `location` (inside India). Unknown fields → `400`.
 - **Audit:** an Org Admin acting for a Site is recorded with `evidence.onBehalfOfSite`. Settings changes record which fields changed with before/after values, except the exact address and location (only "changed"), so the Audit Log never copies where vulnerable people sleep (D27).
+- **Delivery counter:** a `DeliveryCounter` consumer on `JobDelivered` adds the Job's actual Plates to the Meal Service jobs-tracking stamped on the Job. Besides the event-id check, the Headcount record keeps `countedJobs`, so a replayed Delivery under a new event id still counts once. A Site without Meal Services is skipped.
 - **Resume** of an unpaused Site is a no-op; a pause can carry an optional Reason (≤ 500 chars). Auto-resume needs no job: matching compares `offersPausedUntil` with now.
 
 ## Open questions
