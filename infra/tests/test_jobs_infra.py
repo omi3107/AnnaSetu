@@ -11,3 +11,26 @@ def test_jobs_lambda_reads_and_writes_state(templates):
     env = _fn_env(templates["api"], "annasetu.handlers.rest.jobs.handler")
     for name in ("CORE_TABLE", "AUDIT_TABLE", "EVENT_BUS_NAME"):
         assert name in env, name
+
+
+def test_job_timer_group_and_alert_rule(templates):
+    from aws_cdk.assertions import Match
+
+    t = templates["api"]
+    t.has_resource_properties("AWS::Scheduler::ScheduleGroup", {"Name": "annasetu-jobs-dev"})
+    t.has_resource_properties(
+        "AWS::Events::Rule",
+        {"EventPattern": Match.object_like({"detail-type": ["ShareAccepted", "JobReleased"]})},
+    )
+
+
+def test_job_lambdas_can_schedule_timers(templates):
+    for handler in (
+        "annasetu.handlers.rest.jobs.handler",
+        "annasetu.handlers.events.jobs.handler",
+        "annasetu.handlers.scheduler.job_timer.handler",
+    ):
+        env = _fn_env(templates["api"], handler)
+        for name in ("JOB_SCHEDULE_GROUP", "JOB_SCHEDULER_ROLE_ARN", "CORE_TABLE"):
+            assert name in env, (handler, name)
+        assert ("JOB_TIMER_TARGET_ARN" in env) != ("job_timer" in handler)

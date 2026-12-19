@@ -229,14 +229,57 @@ class ApiStack(Stack):
 
     def _jobs(self) -> None:
         """Jobs (jobs-tracking): open Shares, Claim, drop-out, Job view (D27, D88)."""
+        self.job_group = scheduler.CfnScheduleGroup(
+            self, "JobTimerGroup", name=f"annasetu-jobs-{self.settings.stage}"
+        )
+        self.job_timer_fn = self.handler(
+            "JobTimer", "annasetu.handlers.scheduler.job_timer.handler"
+        )
+        self.job_scheduler_role = iam.Role(
+            self,
+            "JobSchedulerRole",
+            assumed_by=iam.ServicePrincipal(
+                "scheduler.amazonaws.com",
+                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
+            ),
+            description="EventBridge Scheduler invokes the job-timer Lambda",
+        )
+        self.job_timer_fn.grant_invoke(self.job_scheduler_role)
+
         jobs = self.handler("Jobs", "annasetu.handlers.rest.jobs.handler")
         self.jobs_fn = jobs
-        grant_state_changes(jobs, self.data, self.domain_events)
+        # Volunteer alert loop (ADR 0005): starts on accept, restarts on drop-out.
+        alerts = self.handler("JobAlerts", "annasetu.handlers.events.jobs.handler")
+        for fn in (jobs, alerts, self.job_timer_fn):
+            grant_state_changes(fn, self.data, self.domain_events)
+            self.grant_job_scheduling(fn)
+        grant_event_consumer(alerts, self.data)
+        self.domain_events.subscribe("JobAlertsRule", alerts, ["ShareAccepted", "JobReleased"])
         self.route("orgs/{orgId}/open-shares", ["GET"], jobs)
         self.route("shares/{id}/claim", ["POST"], jobs)
         self.route("jobs/{id}", ["GET"], jobs)
         self.route("jobs/{id}/release", ["POST"], jobs)
         self.route("volunteers/me/jobs", ["GET"], jobs)
+
+    def grant_job_scheduling(self, fn: lambda_.Function) -> None:
+        """Let a Lambda create/delete Job timers (`wiring.job_scheduler()`)."""
+        fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["scheduler:CreateSchedule", "scheduler:DeleteSchedule"],
+                resources=[
+                    self.format_arn(
+                        service="scheduler",
+                        resource="schedule",
+                        resource_name=f"{self.job_group.name}/*",
+                    )
+                ],
+            )
+        )
+        self.job_scheduler_role.grant_pass_role(fn)
+        fn.add_environment("JOB_SCHEDULE_GROUP", self.job_group.name)
+        if fn is not self.job_timer_fn:  # the timer reads its own ARN at run time (no cycle)
+            fn.add_environment("JOB_TIMER_TARGET_ARN", self.job_timer_fn.function_arn)
+        fn.add_environment("JOB_SCHEDULER_ROLE_ARN", self.job_scheduler_role.role_arn)
 
     def grant_offer_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Offer timers (`wiring.offer_scheduler()`)."""
