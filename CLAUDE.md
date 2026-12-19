@@ -71,7 +71,7 @@ Docs cover the whole system. Code covers Built first, then Stubbed, then stretch
 - Store no Aadhaar numbers. Voice recordings are deleted after 30 days.
 
 ## Communication with the user
-Very concise, simple words, Markdown. After work: what changed, how it was verified, what they need to know. Separate verified facts, assumptions and open questions.
+Very concise, simple words, Markdown. Explain technical terms in easy to understand words and flow, cause the user is learning and not an expert. After work: what changed, how it was verified, what they need to know. Separate verified facts, assumptions and open questions.
 
 ## Agent skills
 
