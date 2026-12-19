@@ -261,6 +261,28 @@ class ApiStack(Stack):
         self.route("jobs/{id}/release", ["POST"], jobs)
         self.route("volunteers/me/jobs", ["GET"], jobs)
 
+        # Live Tracking (D89): Amazon Location Tracker, device `JOB#<jobId>`.
+        self.job_tracker = location.CfnTracker(
+            self,
+            "JobTracker",
+            tracker_name=f"annasetu-jobs-{self.settings.stage}",
+            position_filtering="AccuracyBased",
+            description="Volunteer positions per Job while a trip is active (D27, D89)",
+        )
+        jobs.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["geo:BatchUpdateDevicePosition"],
+                resources=[self.job_tracker.attr_arn],
+            )
+        )
+        jobs.add_environment("JOB_TRACKER_NAME", self.job_tracker.tracker_name)
+        self.grant_routes(jobs)  # Expected Arrival recompute (D87)
+        self.route("jobs/{id}/start-trip", ["POST"], jobs)
+        self.route("jobs/{id}/positions", ["POST"], jobs)
+        self.route("jobs/{id}/position", ["GET"], jobs)
+        self.route("listings/{id}/jobs", ["GET"], jobs)
+        self.route("sites/{siteId}/jobs", ["GET"], jobs)
+
     def grant_job_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Job timers (`wiring.job_scheduler()`)."""
         fn.add_to_role_policy(

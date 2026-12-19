@@ -34,3 +34,12 @@ def test_job_lambdas_can_schedule_timers(templates):
         for name in ("JOB_SCHEDULE_GROUP", "JOB_SCHEDULER_ROLE_ARN", "CORE_TABLE"):
             assert name in env, (handler, name)
         assert ("JOB_TIMER_TARGET_ARN" in env) != ("job_timer" in handler)
+
+
+def test_job_tracker_and_tracking_routes(templates):
+    t = templates["api"]
+    t.has_resource_properties("AWS::Location::Tracker", {"TrackerName": "annasetu-jobs-dev"})
+    for part in ("start-trip", "positions", "position"):
+        t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": part})
+    env = _fn_env(t, "annasetu.handlers.rest.jobs.handler")
+    assert env["JOB_TRACKER_NAME"] == "annasetu-jobs-dev" and env["ROUTES_ENABLED"] == "1"
