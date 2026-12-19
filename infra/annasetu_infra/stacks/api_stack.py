@@ -123,6 +123,7 @@ class ApiStack(Stack):
         self._donors()
         self._matching()
         self._jobs()
+        self._sites()
         self._notifications()
 
     def _notifications(self) -> None:
@@ -412,6 +413,15 @@ class ApiStack(Stack):
         grant_media(jobs, self.data, read=True)  # Split Proof size check + presigned GET
         self.grant_clock_scheduling(jobs)
         self.grant_offer_scheduling(jobs)
+
+    def _sites(self) -> None:
+        """Site operations (site-ops): Site home, Headcount, Pause Offers, settings (D92)."""
+        sites = self.handler("Sites", "annasetu.handlers.rest.sites.handler")
+        self.sites_fn = sites
+        grant_state_changes(sites, self.data, self.domain_events)
+        self.route("sites/{siteId}", ["GET", "PATCH"], sites)
+        self.route("sites/{siteId}/headcount/{date}/{mealServiceId}", ["PUT"], sites)
+        self.route("sites/{siteId}/pause", ["POST"], sites)
 
     def grant_job_scheduling(self, fn: lambda_.Function) -> None:
         """Let a Lambda create/delete Job timers (`wiring.job_scheduler()`)."""
