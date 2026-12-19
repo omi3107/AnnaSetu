@@ -82,6 +82,12 @@ export interface Job {
   outcomeReason?: string | null;
 }
 
+/** Org Admin map: own Sites and their active Jobs (D27, D92). */
+export interface OrgActiveJobs {
+  sites: { siteId: string; name: string | null; area: string | null; location: { lat: number; lng: number } | null }[];
+  items: Job[];
+}
+
 export type SiteOutcome = 'SERVED' | 'PARTLY_SERVED' | 'DISCARDED';
 export interface OutcomeBody {
   outcome: SiteOutcome;
@@ -118,6 +124,7 @@ export interface JobsApi {
   confirmDelivery(jobId: string, body: DecisionBody): Promise<Job>;
   discard(jobId: string, reason: string): Promise<Job>;
   siteOutcome(jobId: string, body: OutcomeBody): Promise<Job>;
+  orgActiveJobs(orgId: string): Promise<OrgActiveJobs>;
 }
 
 export const CHECKLIST_ITEMS = ['looksOk', 'smellsOk', 'containersClean', 'dietsApart', 'fssaiLabel'] as const;
@@ -165,6 +172,7 @@ export function createJobsApi(client: ApiClient = api, put: typeof fetch = (...a
     confirmDelivery: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/confirm-delivery`, body),
     discard: (jobId, reason) => client.post<Job>(`/jobs/${enc(jobId)}/discard`, { reason }),
     siteOutcome: (jobId, body) => client.post<Job>(`/jobs/${enc(jobId)}/site-outcome`, body),
+    orgActiveJobs: (orgId) => client.get<OrgActiveJobs>(`/orgs/${enc(orgId)}/active-jobs`),
     siteJobs: async (siteId) => (await client.get<{ items: Job[] }>(`/sites/${enc(siteId)}/jobs`)).items,
   };
 }

@@ -69,6 +69,7 @@ export function fakeJobsApi(over: Partial<JobsApi> = {}): JobsApi {
     handover: vi.fn(async () => job({ state: 'HANDED_OVER' })),
     confirmDelivery: vi.fn(async () => job({ state: 'DELIVERED', platesDelivered: 40 })),
     discard: vi.fn(async () => job({ state: 'DISCARDED' })),
+    orgActiveJobs: vi.fn(async () => ({ sites: [], items: [] })),
     siteOutcome: vi.fn(async () => job({ state: 'DELIVERED', siteOutcome: 'SERVED' })),
     ...over,
   } as JobsApi;
