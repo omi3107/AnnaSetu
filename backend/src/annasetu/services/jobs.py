@@ -88,7 +88,7 @@ class JobsPorts:
     safety_rules: SafetyRules | None = None  # Reassessment at pickup (D85)
     matching: Any = None  # MatchingPorts: Spoilage Clock cancel on Closed (food-safety 04)
     media: Any = None  # MediaStore: Split Proof / Hand-over photos (presigned GET, size check)
-    live: Any = None  # services.live_updates.Push: tell tracking screens a position arrived
+    live: "live_updates.Push | None" = None  # tell tracking screens a position arrived
 
 
 log = logging.getLogger(__name__)
