@@ -868,6 +868,25 @@
       "label": "Map of meals served by area",
       "listLabel": "Meals served by area",
       "areaTotal": "{{area}}: {{n}} meals"
+    },
+    "journey": {
+      "title": "Journey of a meal",
+      "means": "A recent delivery, from the donor's area to the shelter's area. Exact places are never shown.",
+      "empty": "A journey appears after the first delivery.",
+      "mapLabel": "Route from {{from}} to {{to}}",
+      "photoAlt": "The donated food",
+      "aDonor": "A donor",
+      "summary": "{{donor}} in {{from}} → shelter in {{to}} · {{plates}} plates",
+      "timeToPlate": "Cooked to delivered in {{minutes}} min",
+      "hide": "Hide this journey",
+      "step": {
+        "COOKED": "Cooked",
+        "LISTED": "Listed",
+        "ACCEPTED": "Volunteer accepted",
+        "PICKED_UP": "Picked up",
+        "DELIVERED": "Delivered",
+        "SERVED": "Served"
+      }
     }
   }
 }
