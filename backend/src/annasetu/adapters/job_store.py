@@ -43,6 +43,14 @@ class JobStore(MatchingStore):
     def volunteer(self, org_id: str, user_id: str) -> dict[str, Any] | None:
         return self.get({"pk": f"ORG#{org_id}", "sk": f"VOL#{user_id}"})
 
+    def org_volunteers(self, org_id: str) -> list[dict[str, Any]]:
+        """VolunteerProfiles of an Organization (`ORG#id / VOL#user`)."""
+        rows = self._query(
+            KeyConditionExpression="pk = :pk AND begins_with(sk, :sk)",
+            ExpressionAttributeValues={":pk": to_attr(f"ORG#{org_id}"), ":sk": to_attr("VOL#")},
+        )
+        return sorted(rows, key=lambda v: v["sk"])
+
     def org_sites(self, org_id: str) -> list[dict[str, Any]]:
         rows = self._query(
             KeyConditionExpression="pk = :pk AND begins_with(sk, :sk)",
