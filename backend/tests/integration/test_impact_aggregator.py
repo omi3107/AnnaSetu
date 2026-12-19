@@ -1,0 +1,174 @@
+"""Stats aggregator + public tiles (impact-dashboard 02; criteria 1, 2, 7, 8)."""
+
+import json
+
+import pytest
+
+from annasetu.handlers.events import impact_aggregator
+from annasetu.handlers.rest import public_impact
+
+L = "01JLISTINGMATCH00000000000"
+AT = "2026-12-18T15:00:00+00:00"  # 20:30 IST
+
+
+@pytest.fixture
+def stats_table(ddb, monkeypatch):
+    ddb.create_table(
+        TableName="stats",
+        KeySchema=[
+            {"AttributeName": "pk", "KeyType": "HASH"},
+            {"AttributeName": "sk", "KeyType": "RANGE"},
+        ],
+        AttributeDefinitions=[
+            {"AttributeName": "pk", "AttributeType": "S"},
+            {"AttributeName": "sk", "AttributeType": "S"},
+        ],
+        BillingMode="PAY_PER_REQUEST",
+    )
+    monkeypatch.setenv("STATS_TABLE", "stats")
+    public_impact._CACHE.clear()
+    return "stats"
+
+
+@pytest.fixture
+def impact_world(rest_env, stats_table, world):
+    world.site("S1", 100, area="Regharpura, Karol Bagh")
+    world.listing(100, originalQuantity={"value": 40, "unit": "kg"})
+    world.put(
+        {
+            "pk": f"LST#{L}",
+            "sk": "JOB#J1",
+            "jobId": "J1",
+            "listingId": L,
+            "shareId": "SH1",
+            "siteId": "S1",
+            "orgId": "O1",
+            "volunteerId": "V1",
+            "state": "DELIVERED",
+            "plates": 40,
+            "platesDelivered": 40,
+            "deliveredAt": AT,
+            "mealServiceId": "ms-dinner",
+            "mealServiceDate": "2026-12-18",
+            "gsi7pk": "ENTITY#J1",
+            "gsi7sk": "META",
+            "version": 3,
+        }
+    )
+    return world
+
+
+def send(type_, data, *, event_id="e1", entity="J1", at=AT):
+    detail = {
+        "eventId": event_id,
+        "type": type_,
+        "at": at,
+        "listingId": L,
+        "entityId": entity,
+        "data": data,
+    }
+    return impact_aggregator.handler({"detail": detail}, None)["outcome"]
+
+
+def row(ddb, scope, period="DAY#2026-12-18"):
+    from annasetu.adapters.dynamo_codec import from_item
+    from annasetu.adapters.stats_store import _plain
+
+    item = ddb.get_item(TableName="stats", Key={"pk": {"S": scope}, "sk": {"S": period}})
+    return _plain(from_item(item["Item"])) if "Item" in item else {}
+
+
+DELIVERED = {"siteId": "S1", "orgId": "O1", "plates": 40, "mealServiceId": "ms-dinner"}
+
+
+def test_delivery_counts_meals_and_estimated_kg_in_each_scope(impact_world, ddb):
+    assert send("JobDelivered", {**DELIVERED, "mealServiceDate": "2026-12-18"}) == "APPLIED"
+    city = row(ddb, "CITY#delhi")
+    assert city["mealsServed"] == 40 and city["estimatedKg"] == 16  # criterion 2
+    assert city["platesOutcomeNotRecorded"] == 40
+    for scope in ("AREA#karol-bagh", "SITE#S1", "DONOR#d1", "ORG#O1", "VOL#V1"):
+        assert row(ddb, scope)["mealsServed"] == 40, scope
+    assert row(ddb, "MEAL#S1#ms-dinner")["mealsServed"] == 40
+    assert row(ddb, "CITY#delhi", "TOTAL")["mealsServed"] == 40
+
+
+def test_same_event_twice_counts_once(impact_world, ddb):
+    """Criterion 8."""
+    assert send("JobDelivered", DELIVERED) == "APPLIED"
+    assert send("JobDelivered", DELIVERED) == "DUPLICATE"
+    assert row(ddb, "CITY#delhi")["mealsServed"] == 40
+
+
+def test_handover_is_ignored(impact_world, ddb):
+    """Criterion 1."""
+    assert send("JobHandedOver", DELIVERED) == "IGNORED"
+    assert row(ddb, "CITY#delhi") == {}
+
+
+def test_outcome_and_listing_and_decision_events(impact_world, ddb):
+    send("ListingConfirmed", {"plates": 100, "verdict": "SAFE"}, event_id="e0", entity=L)
+    send("JobDelivered", DELIVERED)
+    out = {"platesServed": 30, "platesDiscarded": 10, "reason": "Spilled", "siteId": "S1"}
+    send("SiteOutcomeRecorded", out, event_id="e2", at="2026-12-19T04:00:00+00:00")
+    reject = {"entity": "JOB", "step": "PICKUP", "decision": "REJECT", "reason": "Cold"}
+    send("DecisionMade", reject, event_id="e3")
+    city = row(ddb, "CITY#delhi")
+    assert city["platesListed"] == 100 and city["verdictCounts.safe"] == 1
+    assert city["platesServed"] == 30 and city["platesOutcomeNotRecorded"] == 0
+    assert city["rejectionsByReason.PICKUP:cold"] == 1
+    assert row(ddb, "AREA#connaught-place")["platesListed"] == 100  # pickup area
+
+
+def get(path, params=None, view=None):
+    resource = "/public/impact/views/{view}" if view else "/public/impact"
+    event = {
+        "httpMethod": "GET",
+        "resource": resource,
+        "path": path,
+        "queryStringParameters": params,
+        "pathParameters": {"view": view} if view else None,
+        "requestContext": {},
+    }
+    res = public_impact.handler(event, None)
+    return res["statusCode"], json.loads(res["body"]), res["headers"]
+
+
+def test_public_tiles_without_sign_in(impact_world, ddb, monkeypatch):
+    from datetime import datetime
+
+    from annasetu.domain.meal_service import IST
+    from annasetu.services import impact
+
+    monkeypatch.setattr(public_impact, "utc_now", lambda: datetime(2026, 12, 18, 22, tzinfo=IST))
+    send("JobDelivered", DELIVERED)
+    status, body, headers = get("/public/impact", {"city": "delhi", "period": "today"})
+    assert status == 200
+    assert body["tiles"] == {"mealsServed": 40, "estimatedKg": 16, "pctWithinSafeTime": 100}
+    assert body["period"] == "TODAY" and body["from"] == "2026-12-18"
+    assert headers["Cache-Control"] == "public, max-age=60"  # criterion 7
+    assert "verdictCounts" not in json.dumps(body)
+    assert set(body) == {"city", "period", "from", "to", "tiles", "updatedAt"}
+    assert impact.AGGREGATED_EVENTS
+
+
+def test_public_tiles_cached_for_a_minute(impact_world, ddb, monkeypatch):
+    from datetime import datetime
+
+    from annasetu.domain.meal_service import IST
+
+    monkeypatch.setattr(public_impact, "utc_now", lambda: datetime(2026, 12, 18, 22, tzinfo=IST))
+    clock = [1000.0]
+    real = public_impact.cached
+    monkeypatch.setattr(
+        public_impact, "cached", lambda k, t, b: real(k, t, b, clock=lambda: clock[0])
+    )
+    assert get("/public/impact", {"period": "today"})[1]["tiles"]["mealsServed"] == 0
+    send("JobDelivered", DELIVERED)
+    assert get("/public/impact", {"period": "today"})[1]["tiles"]["mealsServed"] == 0
+    clock[0] += 61
+    assert get("/public/impact", {"period": "today"})[1]["tiles"]["mealsServed"] == 40
+
+
+def test_public_rejects_unknown_period_and_city(impact_world):
+    assert get("/public/impact", {"period": "year"})[0] == 400
+    assert get("/public/impact", {"city": "mumbai"})[0] == 404

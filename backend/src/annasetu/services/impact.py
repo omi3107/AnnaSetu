@@ -1,0 +1,159 @@
+"""Impact use cases (impact-dashboard spec, D46, D50–D53, D73, D93; ADR 0003).
+
+`aggregate`: one domain event → Stats counters (looks up Listing, Job, Site for the
+scopes). Public reads are area-level only (D27, D50) and never carry safety fields
+(D51).
+"""
+
+import logging
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any
+
+from annasetu.adapters.accounts import AccountStore
+from annasetu.adapters.job_store import JobStore
+from annasetu.adapters.listing_store import ListingStore
+from annasetu.adapters.stats_store import StatsStore
+from annasetu.domain import impact
+from annasetu.domain.impact import ImpactContext, ImpactRules
+from annasetu.domain.timefmt import iso_utc
+from annasetu.services.errors import ServiceError
+
+log = logging.getLogger(__name__)
+
+AGGREGATED_EVENTS = (
+    "ListingConfirmed",
+    "JobDelivered",
+    "SiteOutcomeRecorded",
+    "JobDiscarded",
+    "RemainderDiscarded",
+    "DecisionMade",
+)
+_JOB_EVENTS = ("JobDelivered", "SiteOutcomeRecorded", "JobDiscarded")
+
+
+@dataclass
+class ImpactPorts:
+    stats: StatsStore
+    listings: ListingStore
+    jobs: JobStore
+    accounts: AccountStore
+    rules: ImpactRules
+
+
+def _dt(value: Any) -> datetime | None:
+    if not value:
+        return None
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+
+def _area_id(text: Any, rules: ImpactRules) -> str | None:
+    area = impact.area_of(text, rules)
+    return area.id if area else None
+
+
+def context_for(ports: ImpactPorts, event: Mapping[str, Any]) -> ImpactContext:
+    """Look up what the counters need: Donor + pickup area, Site area, Org, Volunteer."""
+    data = event.get("data") or {}
+    rules = ports.rules
+    listing_id = event.get("listingId")
+    record = ports.listings.load(str(listing_id)) if listing_id else None
+    meta = record.meta if record else {}
+    job: Mapping[str, Any] = {}
+    if event.get("type") in _JOB_EVENTS or (
+        event.get("type") == "DecisionMade" and data.get("entity") == "JOB"
+    ):
+        job = ports.jobs.job(str(event.get("entityId"))) or {}
+    site_id = data.get("siteId") or job.get("siteId")
+    site = ports.jobs.site(str(site_id)) if site_id else None
+    return ImpactContext(
+        at=_dt(event.get("at")) or datetime.now().astimezone(),
+        donor_id=meta.get("donorId"),
+        pickup_area=_area_id((meta.get("pickupAddress") or {}).get("area"), rules),
+        site_id=site_id,
+        site_area=_area_id((site or {}).get("area"), rules),
+        org_id=data.get("orgId") or job.get("orgId"),
+        volunteer_id=job.get("volunteerId"),
+        meal_service_id=data.get("mealServiceId") or job.get("mealServiceId"),
+        meal_service_date=data.get("mealServiceDate") or job.get("mealServiceDate"),
+        listing_plates=int(meta["plates"]) if meta.get("plates") else None,
+        original_quantity=meta.get("originalQuantity"),
+        safe_until=_dt(meta.get("safeUntil")),
+        delivered_at=_dt(job.get("deliveredAt")),
+    )
+
+
+def aggregate(ports: ImpactPorts, event: Mapping[str, Any]) -> str:
+    """APPLIED, DUPLICATE (event already counted) or IGNORED (nothing to count)."""
+    if event.get("type") not in AGGREGATED_EVENTS:
+        return "IGNORED"
+    delta = impact.deltas(event, context_for(ports, event), ports.rules)
+    if not delta:
+        return "IGNORED"
+    return "APPLIED" if ports.stats.apply(str(event["eventId"]), delta) else "DUPLICATE"
+
+
+# --- reads ---
+
+PUBLIC_FIELDS = (
+    "mealsServed",
+    "estimatedKg",
+    "platesListed",
+    "platesDelivered",
+    "platesServed",
+    "platesDiscarded",
+    "platesOutcomeNotRecorded",
+    "deliveredWithinSafeTime",
+)
+
+
+def parse_period(raw: str | None) -> str:
+    period = (raw or "TODAY").upper()
+    if period not in impact.PERIODS:
+        raise ServiceError(
+            400,
+            "VALIDATION_FAILED",
+            "Unknown period",
+            {"fields": [{"field": "period", "code": "UNKNOWN_VALUE"}]},
+        )
+    return period
+
+
+def check_city(ports: ImpactPorts, city: str | None) -> str:
+    c = (city or ports.rules.city).lower()
+    if c != ports.rules.city:
+        raise ServiceError(404, "NOT_FOUND", "No impact data for this city")
+    return c
+
+
+def period_stats(
+    ports: ImpactPorts, scope: str, period: str, today: date
+) -> tuple[dict[str, float], date, date]:
+    start, end = impact.period_days(period, today, ports.rules)
+    rows = ports.stats.rows(scope, start.isoformat(), end.isoformat())
+    return impact.sum_rows(rows), start, end
+
+
+def public_impact(
+    ports: ImpactPorts, *, city: str | None, period: str | None, now: datetime
+) -> dict[str, Any]:
+    """`GET /public/impact`: headline tiles for the city (D50, D51, D73)."""
+    c = check_city(ports, city)
+    p = parse_period(period)
+    stats, start, end = period_stats(ports, f"CITY#{c}", p, impact.ist_date(now))
+    return {
+        "city": c,
+        "period": p,
+        "from": start.isoformat(),
+        "to": end.isoformat(),
+        "tiles": impact.tiles(stats),
+        "updatedAt": iso_utc(now),
+    }
+
+
+def public_view(
+    ports: ImpactPorts, view: str, *, city: str | None, period: str | None, now: datetime
+) -> dict[str, Any]:
+    """`GET /public/impact/views/{view}` (impact-dashboard 03–05)."""
+    raise ServiceError(404, "NOT_FOUND", f"No such view: {view}")
