@@ -211,3 +211,16 @@ def test_last_job_delivered_closes_listing_and_cancels_clock(jobs, picked):
     assert jobs.share(jobs.share_id)["state"] == "COMPLETED"
     assert jobs.w.meta()["state"] == "CLOSED"
     assert jobs.clock.cancelled == [jobs.LISTING]  # must-do: matching.cancel_clock
+
+
+def test_site_sees_handover_photo_to_confirm(jobs, picked):
+    from annasetu.services.jobs import site_jobs
+
+    job_id, _ = picked["a"]
+    hand_over(jobs, picked)
+    items = site_jobs(
+        jobs.ports(), "S1", user_id="u-S1", membership=SITE["membership"], now=at(jobs, 41)
+    )["items"]
+    mine = next(j for j in items if j["jobId"] == job_id)
+    assert mine["state"] == "HANDED_OVER" and mine["handedOverAt"]
+    assert mine["handoverPhotoUrl"] == f"https://get/jobs/{job_id}/HANDOVER/01PHOTO.jpg"

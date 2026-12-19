@@ -471,6 +471,10 @@ def job_view(
         "reasons": meta.get("reasons") or [],
         "safeUntil": meta.get("safeUntil"),
         "expired": bool(meta.get("expired")),
+        "handedOverAt": job.get("handedOverAt"),
+        "deliveredAt": job.get("deliveredAt"),
+        "platesDelivered": job.get("platesDelivered"),
+        "endReason": job.get("endReason"),
         "version": job.get("version"),
     }
     if job.get("volunteerId") == viewer and job["state"] in ACTIVE_JOB_STATES:
@@ -928,18 +932,16 @@ def site_jobs(
         if job["state"] == CANCELLED:
             continue
         record = ports.listings.load(job["listingId"])
-        if record is not None:
-            items.append(
-                tracking_view(
-                    job,
-                    record,
-                    site,
-                    membership=membership,
-                    user_id=user_id,
-                    rules=ports.rules,
-                    now=now,
-                )
-            )
+        if record is None:
+            continue
+        view = tracking_view(
+            job, record, site, membership=membership, user_id=user_id, rules=ports.rules, now=now
+        )
+        if job["state"] == HANDED_OVER:
+            view["handoverNoPhotoReason"] = job.get("handoverNoPhotoReason")
+            if job.get("handoverKey") and ports.media is not None:
+                view["handoverPhotoUrl"] = ports.media.presign_get(job["handoverKey"])
+        items.append(view)
     return {"items": items}
 
 
