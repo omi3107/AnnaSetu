@@ -188,3 +188,55 @@ def evaluate_checklist(answers: Mapping[str, Any]) -> list[Reason]:
         for k in CHECKLIST_ITEMS
         if not answers[k]
     ]
+
+
+# --- Split duty for an Indivisible Dish (D74, D79, D89) --------------------------------
+
+_PLACED = frozenset({"ACCEPTED", "COMPLETED"})
+
+
+@dataclass(frozen=True)
+class SplitDuty:
+    applies: bool  # an Indivisible Dish goes to 2+ placed Shares
+    duty: bool  # this Job must upload Split Proof before Picked Up
+    dish_ids: tuple[str, ...]
+    ratios: Mapping[str, Mapping[str, float]]  # shareId → dishId → part of the whole
+    my_ratios: Mapping[str, float]
+    done_by: str | None  # Job that recorded the proof (or a cannot-photograph Reason)
+
+
+def split_duty(
+    dishes: Sequence[Mapping[str, Any]],
+    shares: Sequence[Mapping[str, Any]],
+    jobs: Sequence[Mapping[str, Any]],
+    job_id: str,
+) -> SplitDuty:
+    """The first Volunteer at pickup divides each Indivisible Dish by its Share ratios and
+    records proof; until then any Job of the Listing may be first."""
+    indivisible = {str(d["dishId"]) for d in dishes if d.get("indivisible")}
+    placed = [s for s in shares if s.get("state") in _PLACED]
+    ratios: dict[str, dict[str, float]] = {}
+    for s in placed:
+        for d in s.get("dishes") or ():
+            if d["dishId"] in indivisible:
+                ratios.setdefault(s["shareId"], {})[d["dishId"]] = float(d.get("ratio") or 0)
+    split_dishes = tuple(
+        sorted(d for d in indivisible if sum(d in r for r in ratios.values()) >= 2)
+    )
+    applies = bool(split_dishes)
+    done_by = next(
+        (j["jobId"] for j in jobs if j.get("splitProofKey") or j.get("cannotPhotographReason")),
+        None,
+    )
+    me = next((j for j in jobs if j["jobId"] == job_id), None)
+    mine = ratios.get(me["shareId"], {}) if me else {}
+    return SplitDuty(
+        applies=applies,
+        duty=applies and done_by is None,
+        dish_ids=split_dishes,
+        ratios={sid: {d: r[d] for d in split_dishes if d in r} for sid, r in ratios.items()}
+        if applies
+        else {},
+        my_ratios={d: mine[d] for d in split_dishes if d in mine},
+        done_by=done_by if applies else None,
+    )
