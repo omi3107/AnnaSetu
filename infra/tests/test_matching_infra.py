@@ -45,7 +45,7 @@ def test_route_matrix_permission_is_scoped(templates):
                     [
                         Match.object_like(
                             {
-                                "Action": "geo-routes:CalculateRouteMatrix",
+                                "Action": ["geo-routes:CalculateRouteMatrix", "geo-routes:CalculateRoutes"],
                                 "Resource": "arn:aws:geo-routes:ap-south-1::provider/default",
                             }
                         )

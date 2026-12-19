@@ -163,6 +163,7 @@ class ApiStack(Stack):
         agg.add_environment("CORE_TABLE", self.data.core.table_name)
         self.data.stats.grant(agg, "dynamodb:PutItem", "dynamodb:UpdateItem")
         agg.add_environment("STATS_TABLE", self.data.stats.table_name)
+        self.grant_routes(agg)  # trimmed road route for the journey replay
         self.domain_events.subscribe("ImpactAggregatorRule", agg, IMPACT_EVENTS)
         # Public reads: no sign-in, cached ~60 s (Cache-Control + per container).
         public = self.handler("PublicImpact", "annasetu.handlers.rest.public_impact.handler")
@@ -576,10 +577,10 @@ class ApiStack(Stack):
         fn.add_environment("OFFER_SCHEDULER_ROLE_ARN", self.offer_scheduler_role.role_arn)
 
     def grant_routes(self, fn: lambda_.Function) -> None:
-        """Route matrix from Amazon Location Routes v2 (no resource to create, D64)."""
+        """Route matrix and road routes from Amazon Location Routes v2 (no resource, D64)."""
         fn.add_to_role_policy(
             iam.PolicyStatement(
-                actions=["geo-routes:CalculateRouteMatrix"],
+                actions=["geo-routes:CalculateRouteMatrix", "geo-routes:CalculateRoutes"],
                 resources=[f"arn:aws:geo-routes:{self.region}::provider/default"],
             )
         )
