@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { isLanguage, type Language } from '../../i18n';
 import { ValidationError } from '../../lib/api';
+import { NotificationSettings } from '../notifications/NotificationSettings';
 import { useAuth } from './AuthContext';
 import { AvailabilityToggle } from './AvailabilityToggle';
 import './auth.css';
 
-/** Profile: name, phone, language; roles held; sign out (spec "Profile and settings"). */
+/** Profile: name, phone, language; notification settings; roles held; sign out (spec "Profile and settings"). */
 export function AccountPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -65,6 +66,8 @@ export function AccountPage() {
           </p>
         )}
       </form>
+
+      <NotificationSettings />
 
       <h2>{t('auth.profile.roles')}</h2>
       {me && me.roles.length > 0 ? (

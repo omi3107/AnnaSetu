@@ -703,6 +703,15 @@
       "ok": "OK",
       "blocked": "Notifications are blocked. To get alerts, allow notifications for this site in your browser settings.",
       "unsupported": "Your browser can't show notifications; install the app or use email."
+    },
+    "settings": {
+      "title": "Notifications",
+      "inApp": "Alerts always show in the app.",
+      "email": "Email for urgent alerts",
+      "push": "Phone notifications for urgent alerts",
+      "saved": "Saved.",
+      "saveFailed": "Couldn't save. Try again.",
+      "emailConfirm": "Check your inbox: confirm the email we sent you to start getting alert emails."
     }
   }
 }

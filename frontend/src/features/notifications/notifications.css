@@ -13,3 +13,6 @@
 .nt-close { min-width: var(--as-size-touch-target); min-height: var(--as-size-touch-target); background: none; border: 0; font-size: 1.25rem; cursor: pointer; }
 .nt-prompt { border: 1px solid var(--as-color-primary); border-radius: var(--as-radius-md); padding: var(--as-space-md); display: grid; gap: var(--as-space-sm); justify-items: start; }
 .nt-prompt button { min-height: var(--as-size-touch-target); }
+.nt-settings { display: grid; gap: var(--as-space-sm); margin-block: var(--as-space-lg); }
+.nt-toggle { display: flex; align-items: center; gap: var(--as-space-sm); min-height: var(--as-size-touch-target); }
+.nt-settings button { min-height: var(--as-size-touch-target); }
