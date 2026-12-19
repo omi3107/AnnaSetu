@@ -770,6 +770,14 @@ Details in `docs/specs/jobs-tracking.md`. Extends D27, D74, D75, D88, D89; ADR 0
 - **Alerts** are `ShareNeedsVolunteers` events (recipients = Available Volunteers of the Site's Org) + `VOLUNTEERS_ALERTED` Audit; the Notifier turns them into pushes.
 - **Pickup:** all 5 checklist answers required (Yes/No); Reassessment runs before the Decision; a reject never needs Split Proof. The last Job ending → Share Completed → Listing Closed → `matching.cancel_clock`.
 - **Split Proof:** any Job of the Listing may be first until proof (or a cannot-photograph Reason) exists; ratios are the Share's Indivisible Dish ratios. Photos upload via `POST /uploads {kind: SPLIT_PROOF|HANDOVER, jobId}`.
+### D104 · Delivery and Site Outcome build details — Decided (our defaults, low-risk, changeable) · Tier: Built
+Made while building jobs-tracking 08–10. Extends D46, D53, D75, D89, D92, D103.
+- **Hand-over** needs a photo or, like Split Proof, "Can't take photo" + Reason, so a broken camera never strands the Volunteer at the Site. Live Tracking stops at Hand-over. One `HandoverNotConfirmed` reminder 10 min later if still not confirmed.
+- **Delivery** is the Site In-charge's Decision (step `DELIVERY`; Expired needs "I accept" + Reason). Accept → Delivered with `platesDelivered` = actual Plates (else claimed) and the Meal Service it counts for (D92); reject → Discarded. Only `JobDelivered` counts as Meals Served.
+- **Discard** (`JOB_DISCARD`): the Volunteer while Picked Up, the Site In-charge while Handed Over; others get `403 NOT_HOLDER`.
+- **Site Outcome:** `SERVED`, `PARTLY_SERVED` (with `platesServed`) or `DISCARDED`; anything short of all served needs a Reason; recorded once. Reminders at Safe-until (if still ahead) and 09:00 IST the day after Delivery, as Job timers that re-check state. Until recorded the Job shows `NOT_RECORDED`; Impact counts Served only from `SiteOutcomeRecorded`.
+- **Org Admin map:** `GET /orgs/{orgId}/active-jobs` (`ORG_JOBS_VIEW`: Org Admin own Org, Platform Admin) lists own Sites and active Jobs with leg, position and Expected Arrival; polled every 5 s until the Notifier pushes positions.
+- Reminder timings live in `job_rules_v1` (`handoverReminderMinutes`, `outcomeReminderHourIst`).
 
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
