@@ -101,6 +101,8 @@ PERMISSIONS: dict[str, dict[str, _Rule]] = {
     # Discard by the holder: Volunteer in transit, Site In-charge on arrival (D75).
     "JOB_DISCARD": {"VOLUNTEER": _own_job, "SITE_INCHARGE": _own_site},
     "AVAILABILITY_TOGGLE": {"VOLUNTEER": _self},
+    # Org Admin active Jobs map with live positions (D27, D92, D93).
+    "ORG_JOBS_VIEW": {"ORG_ADMIN": _own_org, "PLATFORM_ADMIN": _all},
     # Verify Organization: Stubbed as a status change by Platform Admin (D14, D91).
     "ORG_STATUS_CHANGE": {"PLATFORM_ADMIN": _all},
     "DONOR_STATUS_CHANGE": {"PLATFORM_ADMIN": _all},
