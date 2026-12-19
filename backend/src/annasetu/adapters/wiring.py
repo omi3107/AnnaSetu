@@ -295,3 +295,14 @@ def job_scheduler():
         target_arn=env("JOB_TIMER_TARGET_ARN"),
         role_arn=env("JOB_SCHEDULER_ROLE_ARN"),
     )
+
+
+@functools.cache
+def tracker():
+    """Amazon Location Tracker when `JOB_TRACKER_NAME` is set (deployed); else the fake."""
+    from annasetu.adapters.tracker import FakeTracker, LocationTracker
+
+    name = os.environ.get("JOB_TRACKER_NAME")
+    if not name:
+        return FakeTracker()
+    return LocationTracker(client("location"), tracker_name=name)
