@@ -830,6 +830,27 @@ Made while building impact-dashboard 01–07. Extends D46, D51, D53, D73, D93.
 - The public journey shows the real road route from the exact pickup to the exact Site (Amazon Location Routes v2 `CalculateRoutes`), with **300 m cut off each end** (`journeyRouteTrimMeters`), so neither the Donor's pickup spot nor the Site's address (D27, sensitive shelters) can be read from it.
 - Computed once per Delivery in the Impact aggregator, stored trimmed in the `JOURNEYS` index; the raw ends are never stored. Routes shorter than ~600 m, missing points or a failed call fall back to the line between area centres (`routeKind: AREA`).
 - Cost: one route call per Delivery (a rare duplicate event can make a second). It is a planned route, not the Volunteer's GPS path.
+### D110 · Credit guard: daily caps on paid AWS calls + budget alerts — Decided (our defaults, user asked 2026-12-19) · Tier: Built
+Stops the AWS bill from running away (credits must last; signup is public).
+- **Hard stop in code:** every paid call is counted per IST day in the core table (`SPEND#<meter>#<date>`, atomic, TTL 3 days). Past a cap the call is not made and the existing fallback runs. Caps in `config/spend_limits_v1.json` (a data edit to change):
+
+| Meter | Daily cap | Past the cap |
+|---|---|---|
+| Bedrock main (Haiku) | 300 calls | Donor fills the form (FILL_IN_MYSELF) |
+| Bedrock fallback (Opus) | 40 calls | same |
+| Transcribe | 60 jobs | 429 DAILY_LIMIT_REACHED, fill the form |
+| Polly | 300 calls | question shown as text only |
+| Routes matrix | 3000 elements | straight-line estimate (marked estimated) |
+| Road routes (journey) | 500 | journey keeps the area line |
+| Places search | 1000 | no suggestions, type the address |
+| Voice Turns per user | 25 | 429 DAILY_LIMIT_REACHED |
+
+- A paid meter with no cap is refused (cap 0), so a new paid call must get a cap first.
+- **Worst case** ≈ USD 12/day if every cap is hit. Prices are estimates; check the AWS pricing page after deploy.
+- **Alerts:** AWS Budget (Cost stack), monthly USD 50 by default, email at 50%, 80%, 100% actual and 100% forecast, counted before credits. Email given at deploy (`-c budgetEmail=…`), never committed. Budgets only alert; the caps are the stop.
+- Already there: API Gateway throttling 50 req/s (burst 100), Bedrock maxTokens 800/120, at most 5 Follow-up rounds (D100).
+- Not covered: DynamoDB, Lambda, S3, SNS, Cognito, Amplify (pay-per-use, small at demo volume; the budget alert watches them).
+
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
 
