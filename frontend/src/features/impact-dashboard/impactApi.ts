@@ -81,11 +81,56 @@ export interface ViewResponses {
 }
 export type ViewName = keyof ViewResponses;
 
+export interface Totals extends Tiles {
+  platesListed: number;
+  platesDelivered: number;
+  platesServed: number;
+  platesDiscarded: number;
+  platesOutcomeNotRecorded: number;
+}
+
+export interface ListingOutcome {
+  listingId: string;
+  confirmedAt: string | null;
+  state: string;
+  plates: number;
+  delivered: number;
+  served: number;
+  notRecorded: number;
+  discarded: number;
+  reasons: string[];
+}
+
+export interface OrgSiteImpact {
+  siteId: string;
+  name: string | null;
+  area: string | null;
+  mealsServed: number;
+  mealServices: { mealServiceId: string; name: string; mealsServed: number }[];
+  headcount: number;
+  platesReceived: number;
+}
+
+/** `GET /impact/me`: the active role's own scope only (criterion 9). */
+export interface MyImpact {
+  role: 'DONOR' | 'SITE_INCHARGE' | 'VOLUNTEER' | 'ORG_ADMIN' | 'PLATFORM_ADMIN';
+  period: Period;
+  from: string;
+  to: string;
+  totals: Totals;
+  updatedAt: string;
+  listings?: ListingOutcome[];
+  sites?: OrgSiteImpact[];
+  trend?: { date: string; headcount: number; platesReceived: number }[];
+  fairness?: HungerGapRow[];
+}
+
 export interface ImpactApi {
   tiles(period: Period): Promise<PublicImpact>;
   view<V extends ViewName>(name: V, period: Period): Promise<ViewResponses[V]>;
   /** Platform Admin only (D93). */
   hideJourney(listingId: string): Promise<{ listingId: string; journeyHidden: true }>;
+  me(period: Period): Promise<MyImpact>;
 }
 
 export function createImpactApi(client: ApiClient = api): ImpactApi {
@@ -93,6 +138,7 @@ export function createImpactApi(client: ApiClient = api): ImpactApi {
     tiles: (period) => client.get<PublicImpact>('/public/impact', { query: { city: 'delhi', period } }),
     view: (name, period) =>
       client.get(`/public/impact/views/${name}`, { query: { city: 'delhi', period } }),
+    me: (period) => client.get<MyImpact>('/impact/me', { query: { period } }),
     hideJourney: (listingId) => client.post(`/admin/journeys/${encodeURIComponent(listingId)}/hide`, {}),
   };
 }

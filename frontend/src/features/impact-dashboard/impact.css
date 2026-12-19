@@ -47,3 +47,4 @@
 .im-journey__done { display: grid; gap: var(--as-space-sm); }
 .im-journey__done p { margin: 0; }
 .im-journey__photo { max-width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--as-radius-md); }
+.im-outcomes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--as-space-sm); } .im-outcomes li { display: grid; gap: 2px; border-bottom: 1px solid var(--as-color-outline); padding-bottom: var(--as-space-sm); }

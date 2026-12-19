@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { AccountPage, AdminPage, DonorSignUpPage, RoleSetupPage, RequireAuth, SignInPage, WelcomePage } from '../features/accounts-roles';
-import { ImpactDashboardPage } from '../features/impact-dashboard';
+import { ImpactDashboardPage, MyImpactPage } from '../features/impact-dashboard';
 import { JobsPage } from '../features/jobs-tracking';
 import { OfferInboxPage } from '../features/matching-offers';
 import { NotificationsPage } from '../features/notifications';
@@ -36,6 +36,7 @@ export const routes: RouteObject[] = [
           { path: 'notifications', element: <NotificationsPage /> },
           { path: 'account', element: <AccountPage /> },
           { path: 'admin', element: <AdminPage /> },
+          { path: 'impact/me', element: <MyImpactPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

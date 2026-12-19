@@ -26,7 +26,7 @@ describe('app routing and shells', () => {
     ['/offers', 'Offers'],
     ['/jobs', 'Jobs'],
     ['/site', 'My Site'],
-    ['/impact', 'Impact'],
+    ['/impact', "Food rescued for Delhi's shelters"],
     ['/notifications', 'Alerts'],
     ['/account', 'Account and roles'],
   ])('routes %s to its feature screen', (path, title) => {

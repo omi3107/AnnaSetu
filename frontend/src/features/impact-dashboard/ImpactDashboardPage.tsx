@@ -2,7 +2,8 @@ import { useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { formatTime } from '../food-safety/format';
-import { ImpactApiContext, type Period, PERIODS } from './impactApi';
+import { ImpactApiContext, type Period } from './impactApi';
+import { PeriodChips } from './PeriodChips';
 import { FestiveCalendar, FunnelChart, HungerGapChart } from './charts';
 import { HotspotMap } from './HotspotMap';
 import { ImpactTiles } from './ImpactTiles';
@@ -33,13 +34,7 @@ export function ImpactDashboardPage({ now = () => Date.now() }: { now?: () => nu
         </div>
         <LanguageSwitch />
       </header>
-      <div className="im-chips" role="group" aria-label={t('impact.periodLabel')}>
-        {PERIODS.map((p) => (
-          <button key={p} type="button" aria-pressed={p === period} onClick={() => setPeriod(p)}>
-            {t(`impact.period.${p}`)}
-          </button>
-        ))}
-      </div>
+      <PeriodChips period={period} onChange={setPeriod} />
       {tiles.error !== undefined && (
         <div className="im-error" role="alert">
           <p>{t('impact.failed')}</p>

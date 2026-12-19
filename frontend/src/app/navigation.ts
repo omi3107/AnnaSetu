@@ -14,6 +14,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/site', labelKey: 'nav.site' },
   { path: '/org', labelKey: 'nav.org' },
   { path: '/impact', labelKey: 'nav.impact' },
+  { path: '/impact/me', labelKey: 'nav.myImpact' },
   { path: '/notifications', labelKey: 'nav.notifications' },
   { path: '/account', labelKey: 'nav.account' },
 ];
