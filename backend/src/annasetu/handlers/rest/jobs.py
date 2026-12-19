@@ -1,7 +1,9 @@
 """Jobs for Volunteers and people on a Job (api.md §7).
 
 `GET /orgs/{orgId}/open-shares`, `POST /shares/{id}/claim`, `GET /jobs/{id}`,
-`POST /jobs/{id}/release`, `GET /volunteers/me/jobs`.
+`POST /jobs/{id}/release`, `GET /volunteers/me/jobs`, `POST /jobs/{id}/start-trip`,
+`POST /jobs/{id}/positions`, `GET /jobs/{id}/position`, `GET /listings/{id}/jobs`,
+`GET /sites/{siteId}/jobs`.
 """
 
 from annasetu.adapters import wiring
@@ -29,6 +31,9 @@ def ports() -> jobs.JobsPorts:
         store=wiring.job_store(),
         rules=wiring.job_rules(),
         timers=wiring.job_scheduler(),
+        tracker=wiring.tracker(),
+        travel=wiring.travel(),
+        serve_buffer=wiring.match_rules().serve_buffer,
     )
 
 
@@ -66,6 +71,20 @@ def handler(event: Event) -> Response:
             )
         case ("/volunteers/me/jobs", "GET"):
             out = jobs.my_jobs(ports(), **who)
+        case ("/jobs/{id}/start-trip", "POST"):
+            out = jobs.start_trip(
+                ports(), path_param(event, "id"), **who, actor=actor, now=utc_now()
+            )
+        case ("/jobs/{id}/positions", "POST"):
+            out = jobs.post_positions(
+                ports(), path_param(event, "id"), **who, body=json_body(event), now=utc_now()
+            )
+        case ("/jobs/{id}/position", "GET"):
+            out = jobs.get_position(ports(), path_param(event, "id"), **who, now=utc_now())
+        case ("/listings/{id}/jobs", "GET"):
+            out = jobs.listing_jobs(ports(), path_param(event, "id"), **who, now=utc_now())
+        case ("/sites/{siteId}/jobs", "GET"):
+            out = jobs.site_jobs(ports(), path_param(event, "siteId"), **who, now=utc_now())
         case _:
             raise ServiceError(404, "NOT_FOUND", "No such route")
     return respond(200, out)

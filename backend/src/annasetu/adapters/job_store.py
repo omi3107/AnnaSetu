@@ -5,9 +5,10 @@ an Organization come from the sparse GSI4, a Volunteer's Jobs from GSI3, the
 VolunteerProfile from `ORG#id / VOL#userId`.
 """
 
+from collections.abc import Mapping
 from typing import Any
 
-from annasetu.adapters.dynamo_codec import to_attr
+from annasetu.adapters.dynamo_codec import to_attr, to_item
 from annasetu.adapters.matching_store import MatchingStore
 
 
@@ -48,3 +49,20 @@ class JobStore(MatchingStore):
     def available_volunteer_ids(self, org_id: str) -> list[str]:
         keys = self._index_keys("GSI5", f"ORG#{org_id}#AVAILABLE")
         return sorted(k["sk"].removeprefix("VOL#") for k in keys)
+
+    def site_jobs(self, site_id: str) -> list[dict[str, Any]]:
+        keys = self._index_keys("GSI2", f"SITE#{site_id}", "JOB#")
+        return sorted(self._batch_get(keys), key=lambda j: j.get("assignedAt", ""), reverse=True)
+
+    def set_fields(self, key: Mapping[str, str], fields: Mapping[str, Any]) -> None:
+        """Non-state fields (latest position, Expected Arrival): no version bump, no Audit."""
+        names = {f"#f{i}": k for i, k in enumerate(fields)}
+        values = {f":v{i}": v for i, v in enumerate(fields.values())}
+        self._db.update_item(
+            TableName=self._table,
+            Key=to_item(dict(key)),
+            UpdateExpression="SET " + ", ".join(f"#f{i} = :v{i}" for i in range(len(fields))),
+            ConditionExpression="attribute_exists(pk)",
+            ExpressionAttributeNames=names,
+            ExpressionAttributeValues=to_item(values),
+        )

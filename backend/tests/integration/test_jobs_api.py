@@ -49,3 +49,17 @@ def test_claim_errors_map_to_http(api, jobs):
     assert (status, body["error"]["code"]) == (400, "VALIDATION_FAILED")
     status, body = api("POST", "/shares/{id}/claim", {"id": jobs.share_id}, {"plates": 400})
     assert (status, body["error"]["code"]) == (409, "PLATES_ALREADY_CLAIMED")
+
+
+def test_start_trip_and_positions_over_rest(api, jobs):
+    jobs.volunteer("u-arjun")
+    _, job = api("POST", "/shares/{id}/claim", {"id": jobs.share_id}, {"plates": 40})
+    status, body = api("POST", "/jobs/{id}/positions", {"id": job["jobId"]}, {"positions": []})
+    assert (status, body["error"]["code"]) == (400, "VALIDATION_FAILED")
+    status, out = api("POST", "/jobs/{id}/start-trip", {"id": job["jobId"]}, {})
+    assert status == 200 and out["leg"] == "PICKUP"
+    fix = {"lat": 28.6, "lng": 77.2, "at": "2026-12-18T11:35:00Z"}
+    status, out = api("POST", "/jobs/{id}/positions", {"id": job["jobId"]}, {"positions": [fix]})
+    assert status == 200 and out["accepted"] == 1
+    status, view = api("GET", "/jobs/{id}/position", {"id": job["jobId"]})
+    assert status == 200 and view["position"]["lat"] == 28.6

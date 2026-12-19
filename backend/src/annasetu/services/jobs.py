@@ -10,13 +10,15 @@ Job and returns its Plates. Exact addresses go only to the Job's own Volunteer
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from annasetu.adapters.job_scheduler import JobScheduler, NoJobScheduler
 from annasetu.adapters.job_store import JobStore, job_key
 from annasetu.adapters.listing_store import ListingRecord, ListingStore
 from annasetu.adapters.matching_store import share_key
+from annasetu.adapters.tracker import FakeTracker, Position, Tracker
+from annasetu.adapters.travel import TravelTimes
 from annasetu.adapters.unit_of_work import ConflictError, Create, UnitOfWork, Update
 from annasetu.domain.audit import SYSTEM_ACTOR, Actor, AuditEntry
 from annasetu.domain.events import DomainEvent
@@ -28,10 +30,14 @@ from annasetu.domain.jobs import (
     ClaimError,
     InvalidTransition,
     JobRules,
+    arrival_caution,
+    arrival_due,
     claim,
     job_transition,
+    may_watch,
     realert_wait,
     share_progress,
+    tracking_leg,
 )
 from annasetu.domain.matching import ACCEPTED
 from annasetu.domain.permissions import Membership, Resource
@@ -47,6 +53,9 @@ class JobsPorts:
     store: JobStore
     rules: JobRules
     timers: JobScheduler = field(default_factory=NoJobScheduler)
+    tracker: Tracker = field(default_factory=FakeTracker)
+    travel: TravelTimes | None = None  # Expected Arrival recompute (D87)
+    serve_buffer: timedelta | None = None  # from Match Rules (D87)
 
 
 log = logging.getLogger(__name__)
@@ -183,7 +192,7 @@ def _job_index(job: Mapping[str, Any], state: str, at: str) -> dict[str, str]:
     }
 
 
-def _require_claimable(store: JobStore, membership: Membership, user_id: str) -> None:
+def _require_claimable(store: JobStore, membership: Membership, user_id: str) -> dict:
     profile = _profile(store, membership, user_id)
     if not profile.get("trainingCompletedAt"):
         raise ServiceError(403, "TRAINING_REQUIRED", "Finish the hygiene training first (D20)")
@@ -191,6 +200,7 @@ def _require_claimable(store: JobStore, membership: Membership, user_id: str) ->
         raise ServiceError(403, "NOT_AVAILABLE", "Turn on Availability to Claim")
     if any(j["state"] in ACTIVE_JOB_STATES for j in store.volunteer_jobs(user_id)):
         raise ServiceError(409, "ACTIVE_JOB_EXISTS", "Finish your current Job first (D74)")
+    return profile
 
 
 def claim_share(
@@ -222,7 +232,7 @@ def claim_share(
             Resource(org_ids={share["orgId"]}),
             org_status=_org_status(ports.store, share["orgId"]),
         )
-        _require_claimable(ports.store, membership, user_id)
+        profile = _require_claimable(ports.store, membership, user_id)
         if share["state"] != ACCEPTED:
             raise _already_claimed()
         unclaimed = int(share.get("platesUnclaimed") or 0)
@@ -252,6 +262,7 @@ def claim_share(
             "plates": taken,
             "assignedAt": at,
             "trackerDeviceId": f"JOB#{job_id}",
+            "vehicle": profile.get("vehicle") or "SCOOTER",
             "gsi7pk": f"ENTITY#{job_id}",
             "gsi7sk": "META",
         }
@@ -428,6 +439,10 @@ def job_view(
         "platesActual": job.get("platesActual"),
         "assignedAt": job.get("assignedAt"),
         "tripStartedAt": job.get("tripStartedAt"),
+        "leg": tracking_leg(job),
+        "expectedArrival": job.get("expectedArrival"),
+        "arrivalCaution": bool(job.get("arrivalCaution")),
+        "simulated": bool(job.get("simulated")),
         "pickupArea": pickup.get("area"),
         "siteArea": site.get("area"),
         "sensitive": bool(site.get("sensitive")),
@@ -574,3 +589,326 @@ def handle_job_timer(ports: JobsPorts, payload: Mapping[str, Any], *, now: datet
         return alert_round(ports, str(payload["shareId"]), now=now)
     log.warning("Unknown job timer", extra={"kind": kind})
     return "IGNORED"
+
+
+# --- Start trip and Live Tracking (D27, D87, D89) --------------------------------------
+
+
+def _job_event(job: Mapping[str, Any], type_: str, actor: Actor, now: datetime, **data: Any):
+    return DomainEvent.create(
+        type=type_,
+        listing_id=job["listingId"],
+        entity_id=job["jobId"],
+        actor=actor,
+        data={"shareId": job["shareId"], "siteId": job["siteId"], "orgId": job["orgId"], **data},
+        now=now,
+    )
+
+
+def start_trip(
+    ports: JobsPorts,
+    job_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    actor: Actor,
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /jobs/{id}/start-trip`: Live Tracking on (D89). Repeating it changes nothing."""
+    job = load_job(ports.store, job_id)
+    authorize(user_id, membership, "TRIP_TRACK", job_resource(job))
+    record = _listing(ports.listings, job["listingId"])
+    site = ports.store.site(job["siteId"]) or {}
+    if job["state"] != ASSIGNED:
+        raise ServiceError(409, "INVALID_TRANSITION", f"Trip cannot start from {job['state']}")
+    if job.get("tripStartedAt"):
+        return job_view(job, record, site, viewer=user_id)
+    at = iso_utc(now)
+    try:
+        ports.uow.commit(
+            changes=[
+                Update(
+                    key=job_key(job["listingId"], job_id),
+                    expected_version=int(job["version"]),
+                    expect={"state": ASSIGNED},
+                    set={"tripStartedAt": at},
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=job["listingId"],
+                    entity="JOB",
+                    entity_id=job_id,
+                    action="TRIP_STARTED",
+                    actor=actor,
+                    rules_version=ports.rules.version,
+                    now=now,
+                )
+            ],
+            events=[_job_event(job, "TripStarted", actor, now)],
+        )
+    except ConflictError as e:
+        raise ServiceError(409, "VERSION_CONFLICT", "The Job changed meanwhile; try again") from e
+    fresh = {**job, "tripStartedAt": at, "version": int(job["version"]) + 1}
+    return job_view(fresh, record, site, viewer=user_id)
+
+
+def _bad_positions(code: str = "INVALID") -> ServiceError:
+    return ServiceError(
+        400,
+        "VALIDATION_FAILED",
+        "positions must be 1–50 of {lat, lng, at}",
+        {"fields": [{"field": "positions", "code": code}]},
+    )
+
+
+def _number(v: Any) -> bool:
+    return isinstance(v, int | float) and not isinstance(v, bool)
+
+
+def parse_positions(body: Mapping[str, Any]) -> list[Position]:
+    raw = body.get("positions")
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 50:
+        raise _bad_positions()
+    out = []
+    for p in raw:
+        if not isinstance(p, Mapping):
+            raise _bad_positions()
+        lat, lng, at, acc = p.get("lat"), p.get("lng"), p.get("at"), p.get("accuracyM")
+        if not (_number(lat) and _number(lng) and -90 <= lat <= 90 and -180 <= lng <= 180):
+            raise _bad_positions("OUT_OF_RANGE")
+        if acc is not None and not _number(acc):
+            raise _bad_positions()
+        try:
+            moment = datetime.fromisoformat(str(at).replace("Z", "+00:00"))
+        except ValueError:
+            raise _bad_positions() from None
+        if moment.tzinfo is None:
+            raise _bad_positions()
+        out.append(Position(float(lat), float(lng), iso_utc(moment), acc))
+    return sorted(out, key=lambda q: q.at)
+
+
+def _point(p: Mapping[str, Any] | None) -> tuple[float, float] | None:
+    if not p or p.get("lat") is None or p.get("lng") is None:
+        return None
+    return (float(p["lat"]), float(p["lng"]))
+
+
+def _expected_arrival(
+    ports: JobsPorts,
+    job: Mapping[str, Any],
+    record: ListingRecord,
+    leg: str,
+    pos: Position,
+    now: datetime,
+) -> datetime | None:
+    """now + route from the live position (to pickup, then on to the Site) (D87)."""
+    if ports.travel is None:
+        return None
+    pickup = _point(record.meta.get("pickupAddress"))
+    site = _point((ports.store.site(job["siteId"]) or {}).get("location"))
+    if pickup is None or site is None:
+        return None
+    vehicle = str(job.get("vehicle") or "SCOOTER")
+    here = (pos.lat, pos.lng)
+    key = f"{job['jobId']}@{pos.lat:.4f},{pos.lng:.4f}"  # moving origin: no stale cache hits
+    if leg == "PICKUP":
+        to_pickup = ports.travel.legs(key, here, {"pickup": pickup}, vehicle=vehicle).legs["pickup"]
+        onward = ports.travel.legs(job["listingId"], pickup, {"site": site}, vehicle=vehicle)
+        minutes = to_pickup.minutes + onward.legs["site"].minutes
+    else:
+        minutes = ports.travel.legs(key, here, {"site": site}, vehicle=vehicle).legs["site"].minutes
+    return now + timedelta(minutes=minutes)
+
+
+def post_positions(
+    ports: JobsPorts,
+    job_id: str,
+    *,
+    user_id: str,
+    membership: Membership,
+    body: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any]:
+    """`POST /jobs/{id}/positions` (criteria 8, 17): only the Job's Volunteer, only while a
+    leg is tracked. The simulator calls this same endpoint (D39)."""
+    positions = parse_positions(body)
+    job = load_job(ports.store, job_id)
+    authorize(user_id, membership, "TRIP_TRACK", job_resource(job))
+    leg = tracking_leg(job)
+    if leg is None:
+        raise ServiceError(409, "TRACKING_OFF", "Tap Start trip first; tracking stops at Hand-over")
+    ports.tracker.update(str(job.get("trackerDeviceId") or f"JOB#{job_id}"), positions)
+    latest = positions[-1]
+    fields: dict[str, Any] = {
+        "lastPosition": {
+            "lat": latest.lat,
+            "lng": latest.lng,
+            "accuracyM": latest.accuracy_m,
+            "at": latest.at,
+        },
+        "simulated": body.get("simulated") is True,
+    }
+    record = _listing(ports.listings, job["listingId"])
+    last = job.get("arrivalComputedAt")
+    expected = None
+    if arrival_due(datetime.fromisoformat(last) if last else None, now, ports.rules):
+        expected = _expected_arrival(ports, job, record, leg, latest, now)
+        if expected is not None:
+            fields["expectedArrival"] = iso_utc(expected)
+            fields["arrivalComputedAt"] = iso_utc(now)
+    caution = (
+        expected is not None
+        and ports.serve_buffer is not None
+        and not job.get("arrivalCaution")
+        and arrival_caution(
+            expected, datetime.fromisoformat(record.meta["safeUntil"]), ports.serve_buffer
+        )
+    )
+    if caution:
+        _send_arrival_caution(ports, job, fields, expected, now)
+    else:
+        ports.store.set_fields(job_key(job["listingId"], job_id), fields)
+    return {
+        "accepted": len(positions),
+        "leg": leg,
+        "expectedArrival": fields.get("expectedArrival", job.get("expectedArrival")),
+    }
+
+
+def _send_arrival_caution(
+    ports: JobsPorts,
+    job: Mapping[str, Any],
+    fields: dict[str, Any],
+    expected: datetime,
+    now: datetime,
+) -> None:
+    """One Caution alert for everyone on the Listing when arrival slips past the buffer."""
+    try:
+        ports.uow.commit(
+            changes=[
+                Update(
+                    key=job_key(job["listingId"], job["jobId"]),
+                    expected_version=int(job["version"]),
+                    set={**fields, "arrivalCaution": True},
+                )
+            ],
+            audit=[
+                AuditEntry.create(
+                    listing_id=job["listingId"],
+                    entity="JOB",
+                    entity_id=job["jobId"],
+                    action="ARRIVAL_CAUTION",
+                    actor=SYSTEM_ACTOR,
+                    rules_version=ports.rules.version,
+                    snapshot={"expectedArrival": iso_utc(expected)},
+                    now=now,
+                )
+            ],
+            events=[
+                _job_event(
+                    job, "JobArrivalCaution", SYSTEM_ACTOR, now, expectedArrival=iso_utc(expected)
+                )
+            ],
+        )
+    except ConflictError:
+        ports.store.set_fields(job_key(job["listingId"], job["jobId"]), fields)
+
+
+def tracking_view(
+    job: Mapping[str, Any],
+    record: ListingRecord,
+    site: Mapping[str, Any],
+    *,
+    membership: Membership,
+    user_id: str,
+    rules: JobRules,
+    now: datetime,
+) -> dict[str, Any]:
+    """Job summary plus the live position only for watchers of the current leg (D27)."""
+    out = job_view(job, record, site, viewer=user_id)
+    pos = job.get("lastPosition")
+    if pos and may_watch(membership.role, tracking_leg(job)):
+        seen = datetime.fromisoformat(str(pos["at"]).replace("Z", "+00:00"))
+        out["position"] = {
+            "lat": pos["lat"],
+            "lng": pos["lng"],
+            "at": pos["at"],
+            "stale": now - seen > rules.tracking_stale,
+        }
+    return out
+
+
+def get_position(
+    ports: JobsPorts, job_id: str, *, user_id: str, membership: Membership, now: datetime
+) -> dict[str, Any]:
+    """`GET /jobs/{id}/position` (criterion 9)."""
+    job = load_job(ports.store, job_id)
+    record = _listing(ports.listings, job["listingId"])
+    authorize(user_id, membership, "LISTING_VIEW", job_resource(job, record))
+    site = ports.store.site(job["siteId"]) or {}
+    return tracking_view(
+        job, record, site, membership=membership, user_id=user_id, rules=ports.rules, now=now
+    )
+
+
+def listing_jobs(
+    ports: JobsPorts, listing_id: str, *, user_id: str, membership: Membership, now: datetime
+) -> dict[str, Any]:
+    """`GET /listings/{id}/jobs`: the Donor's tracking view (and Admins')."""
+    record = _listing(ports.listings, listing_id)
+    jobs = ports.store.jobs(listing_id)
+    authorize(
+        user_id,
+        membership,
+        "LISTING_VIEW",
+        Resource(
+            donor_id=record.meta.get("donorId"),
+            org_ids={j["orgId"] for j in jobs},
+        ),
+    )
+    items = [
+        tracking_view(
+            j,
+            record,
+            ports.store.site(j["siteId"]) or {},
+            membership=membership,
+            user_id=user_id,
+            rules=ports.rules,
+            now=now,
+        )
+        for j in jobs
+        if j["state"] != CANCELLED
+    ]
+    return {"items": items}
+
+
+def site_jobs(
+    ports: JobsPorts, site_id: str, *, user_id: str, membership: Membership, now: datetime
+) -> dict[str, Any]:
+    """`GET /sites/{siteId}/jobs`: Jobs coming to a Site (Site In-charge, Org Admin)."""
+    site = ports.store.site(site_id)
+    if site is None:
+        raise ServiceError(404, "NOT_FOUND", "Site not found")
+    authorize(
+        user_id, membership, "LISTING_VIEW", Resource(site_ids={site_id}, org_ids={site["orgId"]})
+    )
+    items = []
+    for job in ports.store.site_jobs(site_id):
+        if job["state"] == CANCELLED:
+            continue
+        record = ports.listings.load(job["listingId"])
+        if record is not None:
+            items.append(
+                tracking_view(
+                    job,
+                    record,
+                    site,
+                    membership=membership,
+                    user_id=user_id,
+                    rules=ports.rules,
+                    now=now,
+                )
+            )
+    return {"items": items}

@@ -433,6 +433,9 @@ class JobsWorld:
     def __init__(self, world):
         self.w = world
         self.timers = FakeJobScheduler()
+        from annasetu.adapters.tracker import FakeTracker
+
+        self.tracker = FakeTracker()
         self.NOW = world.NOW
         self.LISTING = world.LISTING
 
@@ -502,6 +505,9 @@ class JobsWorld:
             store=JobStore(self.w.ddb, core_table=self.w.table),
             rules=JobRules.from_config(load_config("job_rules_v1")),
             timers=self.timers,
+            tracker=self.tracker,
+            travel=base.travel,
+            serve_buffer=base.rules.serve_buffer,
         )
 
 
