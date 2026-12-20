@@ -1,4 +1,5 @@
-/* Global base styles. Every value comes from a design token (see tokens.ts). */
+/* Global base styles. Every value comes from a design token (see tokens.ts).
+   Element rules use :where() (zero specificity) so feature styles always win. */
 *,
 *::before,
 *::after {
@@ -19,6 +20,8 @@ body {
   color: var(--as-color-on-surface);
   background: var(--as-color-surface);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
 }
 
 h1,
@@ -28,21 +31,75 @@ h3 {
   line-height: 1.25;
 }
 
-h1 {
-  font-size: var(--as-font-size-xl);
-}
+h1 { font-size: var(--as-font-size-xl); letter-spacing: -0.01em; }
+h2 { font-size: var(--as-font-size-lg); }
+h3 { font-size: var(--as-font-size-md); }
 
-h2 {
-  font-size: var(--as-font-size-lg);
-}
-
-button,
-select {
+/* Buttons: outlined pill by default, filled for the one main action. */
+:where(button) {
   font: inherit;
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-medium);
   min-height: var(--as-size-touch-target);
+  padding: var(--as-space-sm) var(--as-space-lg);
+  border: 1px solid var(--as-color-outline);
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-container-low);
+  color: var(--as-color-primary);
+  cursor: pointer;
+  transition: background var(--as-motion-dur-short) var(--as-motion-ease-standard),
+    transform var(--as-motion-dur-short) var(--as-motion-ease-standard);
 }
+:where(button:hover) { background: var(--as-color-surface-container); }
+:where(button:active) { transform: scale(0.98); }
+:where(button:disabled) { opacity: 0.45; cursor: default; }
+:where(button[type='submit'], button.primary) {
+  background: var(--as-color-primary);
+  border-color: var(--as-color-primary);
+  color: var(--as-color-on-primary);
+}
+:where(button[type='submit']:hover, button.primary:hover) { background: var(--as-color-on-primary-container); }
+
+/* Text fields: outlined, 48px+. */
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea) {
+  font: inherit;
+  color: inherit;
+  min-height: var(--as-size-touch-target);
+  padding: var(--as-space-sm) var(--as-space-md);
+  border: 1px solid var(--as-color-outline-strong);
+  border-radius: var(--as-radius-sm);
+  background: var(--as-color-surface-container-low);
+  max-width: 100%;
+}
+:where(input[type='checkbox'], input[type='radio']) {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--as-color-primary);
+}
+:where(label) { font-size: var(--as-font-size-sm); font-weight: var(--as-font-weight-medium); }
+:where(fieldset) {
+  margin: 0;
+  padding: var(--as-space-md);
+  border: 0;
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-container-low);
+  box-shadow: var(--as-elevation-one);
+}
+:where(legend) { float: left; width: 100%; font-weight: var(--as-font-weight-bold); padding: 0; }
+:where(legend + *) { clear: left; }
+:where(a) { color: var(--as-color-primary); }
+:where(:lang(hi)) { line-height: 1.6; }
 
 :focus-visible {
   outline: 3px solid var(--as-color-primary);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
