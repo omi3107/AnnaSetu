@@ -185,11 +185,13 @@ function ShareCard({ share, onClaim }: { share: OpenShare; onClaim: () => void }
   return (
     <article className="jt-card">
       <h2>{t('jobs.route', { from: share.pickupArea ?? '—', to: share.siteArea ?? '—' })}</h2>
-      <p>{t('jobs.unclaimed', { count: share.platesUnclaimed })}</p>
-      {share.distanceKm != null && <p>{t('jobs.distance', { km: share.distanceKm })}</p>}
+      <p className="jt-chips">
+        <span className="chip chip--warn">{t('jobs.unclaimed', { count: share.platesUnclaimed })}</span>
+        {share.distanceKm != null && <span className="chip chip--quiet">{t('jobs.distance', { km: share.distanceKm })}</span>}
+      </p>
       <p>{share.dishes.map((d) => d.name).filter(Boolean).join(', ')}</p>
       <SpoilageClock safeUntil={share.safeUntil} startedAt={share.acceptedAt} />
-      <button type="button" onClick={onClaim}>
+      <button type="button" className="primary" onClick={onClaim}>
         {t('jobs.claim')}
       </button>
     </article>
@@ -247,7 +249,7 @@ export function ClaimSheet({ share, capacity, minClaim, onCancel, onClaimed, onT
       {!valid && (
         <p role="alert">{min === max ? t('jobs.takeAll', { count: max }) : t('jobs.range', { min, max })}</p>
       )}
-      <button type="button" disabled={!valid || busy} onClick={() => void submit()}>
+      <button type="button" className="primary" disabled={!valid || busy} onClick={() => void submit()}>
         {t('jobs.confirmClaim', { count: Number.isNaN(plates) ? 0 : plates })}
       </button>
       <button type="button" onClick={onCancel}>
@@ -274,6 +276,7 @@ export function TrainingScreen({ onDone }: { onDone: () => void }) {
       </ul>
       <button
         type="button"
+        className="primary"
         disabled={busy}
         onClick={async () => {
           setBusy(true);

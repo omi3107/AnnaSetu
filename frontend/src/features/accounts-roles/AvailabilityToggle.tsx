@@ -18,7 +18,7 @@ export function AvailabilityToggle() {
   if (!profile) return failed ? <p role="alert">{t('setup.failed')}</p> : null;
   return (
     <>
-    <label>
+    <label className="switch-row">
       <input
         type="checkbox"
         checked={profile.available}

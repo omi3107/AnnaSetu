@@ -95,6 +95,42 @@ h3 { font-size: var(--as-font-size-md); }
   outline-offset: 2px;
 }
 
+/* A checkbox drawn as a switch; the label says the state in words. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-md);
+  min-height: 56px;
+  padding: 0 var(--as-space-md);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-container-low);
+  box-shadow: var(--as-elevation-one);
+}
+.switch-row input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-outline-strong);
+  cursor: pointer;
+}
+.switch-row input::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-container-low);
+  transition: transform var(--as-motion-dur-short);
+}
+.switch-row input:checked { background: var(--as-color-success); }
+.switch-row input:checked::after { transform: translateX(20px); }
+
 /* Status timeline */
 .timeline { display: flex; list-style: none; margin: 0; padding: 0; }
 .timeline li {

@@ -664,7 +664,13 @@
       },
       "from": "पिकअप {{area}} में"
     },
-    "back": "वापस"
+    "back": "वापस",
+    "step": {
+      "claimed": "लिया",
+      "pickup": "उठाना",
+      "delivery": "पहुँचाना",
+      "done": "पूरा"
+    }
   },
   "notifications": {
     "bell": "सूचनाएँ, {{count}} नई",

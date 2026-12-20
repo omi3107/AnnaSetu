@@ -664,7 +664,13 @@
       },
       "from": "Pickup in {{area}}"
     },
-    "back": "Back"
+    "back": "Back",
+    "step": {
+      "claimed": "Claimed",
+      "pickup": "Pickup",
+      "delivery": "Delivery",
+      "done": "Done"
+    }
   },
   "notifications": {
     "bell": "Alerts, {{count}} unread",

@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Timeline } from '../../design';
 import { SpoilageClock } from '../food-safety';
 import { formatTime } from '../food-safety/format';
 import { type Job, JobsApiContext } from './jobsApi';
@@ -59,7 +60,12 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
   return (
     <section className="jt-page">
       <h1>{t('jobs.yourJob', { count: job.plates })}</h1>
-      <p>{t(`jobs.state.${job.state}`)}</p>
+      <Timeline
+        label={t('jobs.pickup.title')}
+        steps={[t('jobs.step.claimed'), t('jobs.step.pickup'), t('jobs.step.delivery'), t('jobs.step.done')]}
+        current={job.state === 'DELIVERED' ? 4 : job.state === 'HANDED_OVER' ? 3 : job.state === 'PICKED_UP' ? 2 : 1}
+      />
+      <p><span className="chip">{t(`jobs.state.${job.state}`)}</span></p>
       {tracking === 'on' && <p role="status">{t('jobs.trackingOn')}</p>}
       {tracking === 'paused' && (
         <p role="alert" className="jt-notice">
@@ -68,13 +74,13 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
       )}
       {job.expectedArrival && job.leg && <p>{t('jobs.arrival', { time: formatTime(job.expectedArrival, lang) })}</p>}
       {job.state === 'ASSIGNED' && !job.tripStartedAt && (
-        <button type="button" onClick={() => void startTrip()}>
+        <button type="button" className="primary" onClick={() => void startTrip()}>
           {t('jobs.startTrip')}
         </button>
       )}
       <SpoilageClock safeUntil={job.safeUntil} startedAt={job.assignedAt} />
       {job.pickupAddress && (
-        <p>
+        <p className="jt-place">
           {t('jobs.pickupAt', { place: job.pickupAddress.line1 ?? job.pickupArea ?? '' })}{' '}
           <a href={mapsUrl(job.pickupAddress)} target="_blank" rel="noreferrer">
             {t('jobs.navigate')}
@@ -82,7 +88,7 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
         </p>
       )}
       {job.siteLocation && (
-        <p>
+        <p className="jt-place">
           {t('jobs.deliverTo', { place: job.siteName ?? job.siteArea ?? '' })}{' '}
           <a href={mapsUrl(job.siteLocation)} target="_blank" rel="noreferrer">
             {t('jobs.navigate')}
@@ -91,7 +97,7 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
       )}
       {job.state === 'PICKED_UP' && <HandoverStep job={job} onDone={onChanged} />}
       {job.state === 'ASSIGNED' && (
-        <button type="button" onClick={() => setAtPickup(true)}>
+        <button type="button" className="primary jt-main" onClick={() => setAtPickup(true)}>
           {t('jobs.pickup.open')}
         </button>
       )}
