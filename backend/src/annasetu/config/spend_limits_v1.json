@@ -1,6 +1,6 @@
 {
   "version": "spend_limits_v1",
-  "source": "D110 credit guard. Daily caps per paid AWS meter (IST day) and per user. Worst case about USD 12/day if every cap is hit; prices are estimates to check on the AWS pricing page.",
+  "source": "D110 credit guard. Daily caps per paid AWS meter (IST day) and per user. Worst case about USD 12/day if every cap is hit; prices are estimates to check on the AWS pricing page. D111: gemini 500 calls/day (free tier; cap protects quota).",
   "timezone": "Asia/Kolkata",
   "daily": {
     "bedrock_main": 300,
@@ -9,7 +9,8 @@
     "polly": 300,
     "routes_matrix": 3000,
     "routes": 500,
-    "places": 1000
+    "places": 1000,
+    "gemini": 500
   },
   "perUserDaily": {
     "voice_turns": 25

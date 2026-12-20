@@ -187,24 +187,47 @@ def intake_ai_config():
     """Model ids, prompt, Polly voices, Follow-up wording (`config/intake_ai.json`)."""
     from annasetu.config.loader import load_config
 
-    return load_config("intake_ai").data
+    data = dict(load_config("intake_ai").data)
+    data.update(data["models"][data["provider"]])  # mainModel / fallbackModel / questionModel
+    return data
 
 
 def _real_ai() -> bool:
-    """Bedrock/Polly/Transcribe only when infra sets INTAKE_AI=aws; else local fakes."""
+    """Real AI services only when deployed (infra sets INTAKE_AI=aws); else local fakes."""
     return os.environ.get("INTAKE_AI") == "aws"
 
 
 @functools.cache
+def gemini_key() -> str:
+    """Gemini API key from Secrets Manager (GEMINI_SECRET_ARN), read once per container."""
+    return (
+        client("secretsmanager")
+        .get_secret_value(SecretId=env("GEMINI_SECRET_ARN"))["SecretString"]
+        .strip()
+    )
+
+
+@functools.cache
 def intake_model():
-    from annasetu.adapters.intake_ai import BedrockModel, FakeModel
+    """The extraction / question model chosen by `intake_ai.json` `provider` (D111)."""
+    from annasetu.adapters.intake_ai import BedrockModel, FakeModel, FixtureFallback, GeminiModel
+    from annasetu.adapters.spend_guard import GuardedModel
 
     if not _real_ai():
         return FakeModel()
-    from annasetu.adapters.spend_guard import GuardedModel
-
+    cfg = intake_ai_config()
+    if cfg["provider"] == "gemini":
+        real = GeminiModel(gemini_key, client("s3"), bucket=env("MEDIA_BUCKET"))
+        guarded = GuardedModel(
+            real,
+            spend_meter(),
+            fallback_model=cfg["fallbackModel"],
+            main_meter="gemini",
+            fallback_meter="gemini",
+        )
+        return FixtureFallback(guarded)
     real = BedrockModel(client("bedrock-runtime"), client("s3"), bucket=env("MEDIA_BUCKET"))
-    return GuardedModel(real, spend_meter(), fallback_model=intake_ai_config()["fallbackModel"])
+    return GuardedModel(real, spend_meter(), fallback_model=cfg["fallbackModel"])
 
 
 @functools.cache
@@ -222,7 +245,8 @@ def intake_voice():
 def transcriber():
     from annasetu.adapters.intake_ai import FakeTranscriber, TranscribeJobs
 
-    if not _real_ai():
+    # Transcribe only with the Bedrock provider; the demo transcribes in the browser (D111).
+    if not _real_ai() or intake_ai_config()["provider"] != "bedrock":
         return FakeTranscriber()
     return TranscribeJobs(client("transcribe"), bucket=env("MEDIA_BUCKET"))
 
