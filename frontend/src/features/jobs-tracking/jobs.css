@@ -23,9 +23,9 @@
 .jt-place a { flex: none; display: inline-flex; align-items: center; min-height: var(--as-size-touch-target); padding: 0 var(--as-space-lg); border-radius: var(--as-radius-full); background: var(--as-color-primary-container); color: var(--as-color-on-primary-container); font-weight: var(--as-font-weight-bold); text-decoration: none; }
 .jt-main { min-height: 56px; font-size: var(--as-font-size-md); }
 .jt-page fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: var(--as-space-sm); }
-.jt-page fieldset legend { margin-bottom: var(--as-space-sm); }
+.jt-page fieldset legend { grid-column: 1 / -1; margin-bottom: var(--as-space-sm); }
 .jt-page fieldset label { display: flex; align-items: center; justify-content: center; gap: var(--as-space-sm); min-height: var(--as-size-touch-target); border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-full); cursor: pointer; }
 .jt-page fieldset label:has(input:checked) { background: var(--as-color-primary-container); border-color: var(--as-color-primary); }
-.jt-page > label { display: grid; gap: var(--as-space-xs); }
+.jt-page > label:not(.switch-row) { display: grid; gap: var(--as-space-xs); }
 .jt-page > button:first-child { justify-self: start; border: 0; background: none; padding-left: 0; }
 .jt-map { height: 18rem; box-shadow: var(--as-elevation-one); }
