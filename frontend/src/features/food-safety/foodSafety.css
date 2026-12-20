@@ -1,19 +1,26 @@
 /* Food safety components. Verdict colours always come with an icon + text (D52). */
 .fs-card {
-  border: 1px solid var(--as-color-outline);
   border-radius: var(--as-radius-md);
   padding: var(--as-space-md);
   display: grid;
   gap: var(--as-space-sm);
-  background: var(--as-color-surface);
+  background: var(--as-color-surface-container-low);
+  box-shadow: var(--as-elevation-one);
 }
-.fs-card--safe { border-left: 6px solid var(--as-color-verdict-safe); }
-.fs-card--caution { border-left: 6px solid var(--as-color-verdict-caution); }
-.fs-card--unsafe { border-left: 6px solid var(--as-color-verdict-unsafe); }
-.fs-badge { font-weight: var(--as-font-weight-bold); margin: 0; }
-.fs-badge--safe { color: var(--as-color-verdict-safe); }
-.fs-badge--caution { color: var(--as-color-verdict-caution); }
-.fs-badge--unsafe { color: var(--as-color-verdict-unsafe); }
+.fs-card p { margin: 0; }
+.fs-card--safe { background: var(--as-color-verdict-safe-container); }
+.fs-card--caution { background: var(--as-color-verdict-caution-container); }
+.fs-card--unsafe { background: var(--as-color-verdict-unsafe-container); }
+.fs-badge {
+  justify-self: start;
+  padding: var(--as-space-xs) var(--as-space-md);
+  border-radius: var(--as-radius-full);
+  color: var(--as-color-on-primary);
+  font-weight: var(--as-font-weight-bold);
+}
+.fs-badge--safe { background: var(--as-color-verdict-safe); }
+.fs-badge--caution { background: var(--as-color-verdict-caution); }
+.fs-badge--unsafe { background: var(--as-color-verdict-unsafe); }
 .fs-banner { margin: 0; padding: var(--as-space-sm); border-radius: var(--as-radius-sm); font-weight: var(--as-font-weight-medium); }
 .fs-banner--unsafe { background: var(--as-color-verdict-unsafe); color: var(--as-color-on-error); }
 .fs-banner--caution { background: var(--as-color-surface-container); color: var(--as-color-verdict-caution); }
@@ -22,6 +29,9 @@
 .fs-skeleton { height: 1.25rem; border-radius: var(--as-radius-sm); background: var(--as-color-surface-container); }
 .fs-skeleton--short { width: 60%; }
 .fs-actions { display: flex; gap: var(--as-space-sm); flex-wrap: wrap; }
+.fs-actions > button { flex: 1; }
+.fs-actions > button:first-child:not(:disabled) { background: var(--as-color-primary); border-color: var(--as-color-primary); color: var(--as-color-on-primary); }
+.fs-field textarea { width: 100%; }
 .fs-actions button, .fs-card button { min-height: var(--as-size-touch-target); }
 .fs-option { display: flex; gap: var(--as-space-sm); align-items: center; min-height: var(--as-size-touch-target); }
 .fs-field { display: grid; gap: var(--as-space-xs); }
