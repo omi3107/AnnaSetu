@@ -120,3 +120,36 @@ def test_provider_switch(monkeypatch):
     finally:
         wiring.intake_model.cache_clear()
         wiring.transcriber.cache_clear()
+
+
+TRANSCRIPT = (
+    "150 wedge plates rice Biryani Roti naan and paneer cook today at 7:30 p.m. Kept hot and"
+    " covered and was on Buffet display pickup from sector 7 rohini Delhi From 9 30 PM until"
+    " 11 30 PM"
+)
+
+
+def test_http_error_names_googles_reason_without_the_key():
+    # Live bug 2026-12-20: a wrong key gave a bare "HTTP 400"; the reason makes it obvious.
+    body = {
+        "error": {
+            "code": 400,
+            "status": "INVALID_ARGUMENT",
+            "message": "API key not valid.",
+            "details": [{"reason": "API_KEY_INVALID"}],
+        }
+    }
+    err = urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(json.dumps(body).encode()))
+    model = GeminiModel("SECRET", None, bucket="b", opener=FakeOpener(err))
+    with pytest.raises(GeminiError) as e:
+        model.complete("gemini-3.8-flash", "sys", TRANSCRIPT, [], 800)
+    assert "400" in str(e.value) and "API_KEY_INVALID" in str(e.value)
+    assert "API key not valid" in str(e.value)
+    assert "SECRET" not in str(e.value)
+
+
+def test_keyword_filler_still_fills_this_transcript_when_gemini_rejects():
+    err = urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b"{}"))
+    model = FixtureFallback(GeminiModel("K", None, bucket="b", opener=FakeOpener(err)))
+    out = json.loads(model.complete("m", "s", TRANSCRIPT, [], 800))
+    assert out["fields"]["quantity"]["value"]["amount"] == 150

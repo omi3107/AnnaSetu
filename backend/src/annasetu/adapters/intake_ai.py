@@ -52,6 +52,17 @@ class GeminiError(Exception):
     """Gemini call failed (HTTP error, timeout, blocked or empty answer). Never holds the key."""
 
 
+def _gemini_reason(e: Any) -> str:
+    """Google's error status, reason and message (never the key) so logs say why."""
+    try:
+        err = json.loads(e.read())["error"]
+    except Exception:  # noqa: BLE001 - no readable body; the status code is enough
+        return ""
+    reasons = [d.get("reason") for d in err.get("details", []) if isinstance(d, dict)]
+    bits = [err.get("status"), *[r for r in reasons if r], str(err.get("message", ""))[:200]]
+    return ": " + " ".join(b for b in bits if b)
+
+
 class GeminiModel:
     """Google Gemini `generateContent` over HTTPS with stdlib only (D111, demo provider).
 
@@ -86,7 +97,8 @@ class GeminiModel:
             with self._open(req, timeout=self._timeout) as res:
                 out = json.loads(res.read())
         except urllib.error.HTTPError as e:
-            raise GeminiError(f"Gemini HTTP {e.code} for {model_id}") from None
+            reason = _gemini_reason(e).replace(key, "***") if key else _gemini_reason(e)
+            raise GeminiError(f"Gemini HTTP {e.code} for {model_id}{reason}") from None
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
             raise GeminiError(f"Gemini call failed for {model_id}: {type(e).__name__}") from None
         try:
