@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
@@ -228,7 +228,37 @@ class FakeRecorder {
   }
 }
 
+class FakeSpeech {
+  static last: FakeSpeech | null = null;
+  lang = '';
+  continuous = false;
+  interimResults = false;
+  onresult: ((e: unknown) => void) | null = null;
+  onerror: ((e: { error: string }) => void) | null = null;
+  onend: (() => void) | null = null;
+  constructor() {
+    FakeSpeech.last = this;
+  }
+  start() {}
+  stop() {
+    this.onend?.();
+  }
+  hear(text: string, isFinal: boolean) {
+    this.onresult?.({ resultIndex: 0, results: [{ isFinal, 0: { transcript: text } }] });
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal('webkitSpeechRecognition', FakeSpeech);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
 function withMic(allow: boolean) {
+  vi.stubEnv('VITE_VOICE_UPLOAD', 'on'); // audio upload path (D111 flag)
   const getUserMedia = allow
     ? vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] }))
     : vi.fn(async () => Promise.reject(new Error('denied')));
@@ -361,4 +391,39 @@ it('error: Try again resends the same words', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Try again' }, { timeout: 4000 }));
   expect(api.turn).toHaveBeenLastCalledWith('L2', { text: 'dal' });
   expect(api.turn).toHaveBeenCalledTimes(2);
+});
+
+// --- Browser speech-to-text (D111) ---
+
+it('speech: shows words as heard, then sends them as a text Turn in Hindi', async () => {
+  await changeLanguage('hi');
+  const api = fakeApi();
+  renderAt('/list', api);
+  await userEvent.click(screen.getByRole('button', { name: '🎤 बोलिए' }));
+  expect(FakeSpeech.last?.lang).toBe('hi-IN');
+  act(() => FakeSpeech.last?.hear('40 kilo dal', false));
+  expect(await screen.findByText('40 kilo dal')).toBeInTheDocument();
+  act(() => FakeSpeech.last?.hear('40 kilo dal chawal', true));
+  await userEvent.click(screen.getByRole('button', { name: 'रोकें और भेजें' }));
+  await waitFor(() => expect(api.turn).toHaveBeenCalledWith('L2', { text: '40 kilo dal chawal' }));
+  expect(api.uploadAudio).not.toHaveBeenCalled();
+});
+
+it('speech: mic denied shows the message and typing box', async () => {
+  renderAt('/list', fakeApi());
+  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  act(() => {
+    FakeSpeech.last?.onerror?.({ error: 'not-allowed' });
+    FakeSpeech.last?.onend?.();
+  });
+  expect(await screen.findByText(/Microphone is blocked/)).toBeInTheDocument();
+  expect(screen.getByLabelText('What food do you have?')).toBeInTheDocument();
+});
+
+it('speech: browser without Web Speech offers typing only', async () => {
+  vi.stubGlobal('webkitSpeechRecognition', undefined);
+  renderAt('/list', fakeApi());
+  expect(screen.getByText(/Voice input isn't available/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '🎤 Speak' })).not.toBeInTheDocument();
+  expect(screen.getByLabelText('What food do you have?')).toBeInTheDocument();
 });

@@ -442,7 +442,9 @@
       "failed": "Couldn't add the photo. Try again."
     },
     "tryAgain": "Try again",
-    "playing": "Playing the question"
+    "playing": "Playing the question",
+    "listening": "Listening… speak now",
+    "noSpeech": "Voice input isn't available in this browser. Please type instead (Chrome or Edge support it)."
   },
   "offers": {
     "needSiteRole": "Switch to your Site In-charge role to see Offers.",

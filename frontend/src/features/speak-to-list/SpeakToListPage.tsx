@@ -6,9 +6,12 @@ import { FollowUpPanel } from './FollowUpPanel';
 import { ListingsApiContext } from './listingsApi';
 import type { Intake } from './types';
 import { useRecorder } from './useRecorder';
+import { useSpeech } from './useSpeech';
 import './speakToList.css';
 
 const MAX_SECONDS = 120; // backend config intake.json maxRecordingSeconds
+/** D111: speech is turned into text in the browser; audio upload + Transcribe only if switched on. */
+const voiceUpload = () => import.meta.env.VITE_VOICE_UPLOAD === 'on';
 const MAX_ROUNDS = 5; // backend config intake.json maxRounds (D100)
 const POLL_MS = 1500;
 
@@ -20,7 +23,7 @@ function mmss(s: number) {
 
 /** Spec: docs/specs/speak-to-list.md. Speak or type → AI fills the form; "Fill in myself" always works. */
 export function SpeakToListPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const listings = useContext(ListingsApiContext);
   const [listingId, setListingId] = useState<string | null>(null);
@@ -103,7 +106,11 @@ export function SpeakToListPage() {
     }
   }
 
-  const recorder = useRecorder(MAX_SECONDS, (blob) => void sendRecording(blob));
+  const audioRecorder = useRecorder(MAX_SECONDS, (blob) => void sendRecording(blob));
+  const speech = useSpeech(i18n.language.startsWith('hi') ? 'hi' : 'en', MAX_SECONDS, (words) => void sendText(words));
+  const VOICE_UPLOAD = voiceUpload();
+  const recorder = VOICE_UPLOAD ? audioRecorder : speech;
+  const noMic = !VOICE_UPLOAD && speech.state === 'unsupported';
 
   useEffect(() => {
     if (phase !== 'processing' || !listingId) return;
@@ -190,7 +197,13 @@ export function SpeakToListPage() {
       {recorder.state === 'recording' ? (
         <div className="stl-recording" role="status">
           <span>{t('voice.recording', { time: mmss(recorder.seconds), max: mmss(MAX_SECONDS) })}</span>
-          <meter className="stl-level" min={0} max={1} value={recorder.level} aria-label={t('voice.level')} />
+          {VOICE_UPLOAD ? (
+            <meter className="stl-level" min={0} max={1} value={recorder.level} aria-label={t('voice.level')} />
+          ) : (
+            <span className="stl-transcript" aria-live="polite">
+              {speech.interim || t('voice.listening')}
+            </span>
+          )}
           <button type="button" className="stl-primary" onClick={recorder.stop}>
             {t('voice.stop')}
           </button>
@@ -200,7 +213,7 @@ export function SpeakToListPage() {
           question={intake.question}
           maxRounds={MAX_ROUNDS}
           busy={busy}
-          micDenied={recorder.state === 'denied'}
+          micDenied={recorder.state === 'denied' || noMic}
           onAnswer={(a) => void sendText(a)}
           onRecord={() => void recorder.start()}
           onSkip={() => void skip()}
@@ -208,11 +221,15 @@ export function SpeakToListPage() {
       ) : (
         (phase === 'idle' || phase === 'error') && (
           <>
-            <button type="button" className="stl-mic" disabled={busy} onClick={() => void recorder.start()}>
-              {t('voice.speak')}
-            </button>
+            {noMic ? (
+              <p role="status">{t('voice.noSpeech')}</p>
+            ) : (
+              <button type="button" className="stl-mic" disabled={busy} onClick={() => void recorder.start()}>
+                {t('voice.speak')}
+              </button>
+            )}
             {recorder.state === 'denied' && <p role="alert">{t('voice.micDenied')}</p>}
-            {typing || recorder.state === 'denied' ? (
+            {typing || noMic || recorder.state === 'denied' ? (
               typeBox
             ) : (
               <button type="button" onClick={() => setTyping(true)}>
