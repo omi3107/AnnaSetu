@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { MAX_PHOTOS } from './types';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { Icon } from '../../design';
 import { FollowUpPanel } from './FollowUpPanel';
 import { ListingsApiContext } from './listingsApi';
 import type { Intake } from './types';
@@ -178,6 +179,7 @@ export function SpeakToListPage() {
         ))}
         {photos.length < MAX_PHOTOS && (
           <label className="stl-photo-add">
+            <Icon name="camera" />
             {photoState === 'uploading' ? t('listing.photos.uploading') : t('voice.photos.add')}
             <input
               type="file"
@@ -225,6 +227,9 @@ export function SpeakToListPage() {
               <p role="status">{t('voice.noSpeech')}</p>
             ) : (
               <button type="button" className="stl-mic" disabled={busy} onClick={() => void recorder.start()}>
+                <span className="stl-mic__dot">
+                  <Icon name="mic" />
+                </span>
                 {t('voice.speak')}
               </button>
             )}

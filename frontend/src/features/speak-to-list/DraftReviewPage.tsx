@@ -230,6 +230,8 @@ export function DraftReviewPage() {
         </span>
       </header>
 
+      {preview ? <VerdictCard status="ready" assessment={preview} /> : <p className="stl-hint">{t('listing.previewNeedsDish')}</p>}
+
       <fieldset>
         <legend>{t('listing.photos.label', { count: form.photoKeys.length, max: MAX_PHOTOS })}</legend>
         <ul className="stl-photos">
@@ -453,7 +455,6 @@ export function DraftReviewPage() {
         </fieldset>
       )}
 
-      {preview ? <VerdictCard status="ready" assessment={preview} /> : <p className="stl-hint">{t('listing.previewNeedsDish')}</p>}
 
       {problems.length > 0 && (
         <div className="stl-problems">
@@ -491,9 +492,15 @@ export function DraftReviewPage() {
           }}
         />
       ) : (
-        <button type="button" className="stl-primary" disabled={!canConfirm || !preview} onClick={() => setDeciding(true)}>
-          {t('listing.confirm')}
-        </button>
+        <div className="stl-cta">
+          <span>
+            {form.plates ? t('donorHome.plates', { count: form.plates }) : ''}
+            {preview && <small> · {t(`foodSafety.verdict.${preview.verdict}`)}</small>}
+          </span>
+          <button type="button" className="primary stl-primary" disabled={!canConfirm || !preview} onClick={() => setDeciding(true)}>
+            {t('listing.confirm')}
+          </button>
+        </div>
       )}
     </section>
   );

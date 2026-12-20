@@ -1,8 +1,13 @@
-.mo-page { display: grid; gap: var(--as-space-md); padding: var(--as-space-lg); }
+.mo-page { display: grid; gap: var(--as-space-md); }
+.mo-page h2, .mo-page p { margin: 0; }
 .mo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--as-space-md); }
-.mo-card { border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-md); padding: var(--as-space-md); display: grid; gap: var(--as-space-sm); background: var(--as-color-surface); }
+.mo-card { border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-md); padding: var(--as-space-md); display: grid; gap: var(--as-space-sm); background: var(--as-color-surface-container-low); }
 .mo-card--caution { border-color: var(--as-color-verdict-caution); }
 .mo-caution { color: var(--as-color-verdict-caution); font-weight: var(--as-font-weight-bold); }
 .mo-reply--reminder { color: var(--as-color-verdict-unsafe); font-weight: var(--as-font-weight-bold); }
 .mo-reply--over { color: var(--as-color-on-surface-muted); }
 .mo-card button, .mo-page > button { min-height: var(--as-size-touch-target); }
+.mo-card { box-shadow: var(--as-elevation-one); }
+.mo-card .chip { justify-self: start; }
+.mo-placed { font-weight: var(--as-font-weight-bold); font-size: var(--as-font-size-lg); }
+.mo-bar { width: 100%; height: 8px; accent-color: var(--as-color-success); }

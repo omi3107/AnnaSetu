@@ -1,5 +1,6 @@
 import { useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Timeline } from '../../design';
 import { realtime, type RealtimeClient, useLiveResource } from '../../lib/realtime';
 import { RemainderSheet } from './RemainderSheet';
 import { ProgressApiContext } from './progressApi';
@@ -55,14 +56,22 @@ export function MatchingProgress({ listingId, client = realtime }: { listingId: 
   return (
     <section className="mo-page" aria-labelledby="mo-progress-title">
       <h2 id="mo-progress-title">{t('progress.title')}</h2>
-      <p>{t('progress.placed', { placed, total: listing.plates })}</p>
+      <Timeline
+        label={t('progress.title')}
+        steps={[t('progress.step.listed'), t('progress.step.matched'), t('progress.step.pickedUp'), t('progress.step.delivered')]}
+        current={listing.state === 'COMPLETED' ? 4 : listing.state === 'MATCHED' ? 1 : 0}
+      />
+      <p className="mo-placed">{t('progress.placed', { placed, total: listing.plates })}</p>
+      <progress className="mo-bar" max={listing.plates} value={placed} aria-hidden="true" />
       {shares.length === 0 && !waiting && <p aria-busy="true">{t('progress.findingSites')}</p>}
       {replanning && <p role="status">{t('progress.replanning')}</p>}
       <ul className="mo-list">
         {shares.map((s) => (
           <li key={s.shareId} className={`mo-card${s.caution ? ' mo-card--caution' : ''}`}>
             <strong>{t('progress.share', { area: s.siteArea ?? '—', plates: s.platesAccepted ?? s.platesOffered })}</strong>
-            <span> · {t(`progress.state.${s.state}`)}</span>
+            <span className={`chip${PLACED.includes(s.state) ? ' chip--good' : s.state === 'OFFERED' ? ' chip--warn' : ' chip--quiet'}`}>
+              {t(`progress.state.${s.state}`)}
+            </span>
             {s.caution && <p className="mo-caution">{t('progress.caution')}</p>}
           </li>
         ))}
