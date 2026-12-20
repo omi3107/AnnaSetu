@@ -60,7 +60,7 @@ export function VerdictCard({ status, assessment, onRetry, shortened }: VerdictC
         <span aria-hidden="true">{ICON[verdict]}</span> {t(`foodSafety.verdict.${verdict}`)}
       </p>
       <p>{t('foodSafety.verdict.safeUntil', { time: formatTime(assessment.safeUntil, lang) })}</p>
-      <p className="fs-muted">{t('foodSafety.verdict.setBy', { dish: assessment.setBy })}</p>
+      {assessment.setBy && <p className="fs-muted">{t('foodSafety.verdict.setBy', { dish: assessment.setBy })}</p>}
       {reasons.length > 0 && (
         <ul className="fs-reasons" aria-label={t('foodSafety.verdict.reasons')}>
           {reasons.map((r, i) => (

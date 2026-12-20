@@ -63,6 +63,7 @@
 /* Role switcher + language, compact in the bar */
 .role-switcher { position: relative; margin: 0 0 0 auto; }
 .role-switcher .role-chip {
+  white-space: nowrap;
   min-height: 40px;
   padding: 0 var(--as-space-md);
   border: 0;
@@ -148,8 +149,8 @@
 .navigation-bar .nav-link.active { color: var(--as-color-on-primary-container); font-weight: var(--as-font-weight-bold); }
 .navigation-bar .nav-link.active .nav-link__icon { background: var(--as-color-primary-container); }
 
-/* Very small phones: keep the mark, drop the name. */
-@media (max-width: 389px) {
+/* Phones: keep the mark, drop the name so the role chip and language fit. */
+@media (max-width: 429px) {
   .top-app-bar .brand__name { display: none; }
 }
 
