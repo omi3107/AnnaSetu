@@ -107,3 +107,9 @@
 .stl-audio { display: flex; gap: var(--as-space-sm); flex-wrap: wrap; }
 .stl-transcript { font-style: italic; }
 .stl-level { width: 8rem; }
+
+/* Photo list and add button on the review form */
+.stl-page ul.stl-photos { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--as-space-sm); }
+.stl-photos li { display: flex; justify-content: space-between; align-items: center; padding-left: var(--as-space-md); border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-sm); }
+.stl-photos li button { border: 0; background: none; }
+.stl-page label.stl-button { justify-content: center; align-items: center; min-height: var(--as-size-touch-target); border: 2px dashed var(--as-color-outline-strong); border-radius: var(--as-radius-md); color: var(--as-color-primary); cursor: pointer; }

@@ -406,7 +406,7 @@
     "reasonLabel": "Reason"
   },
   "voice": {
-    "speak": "🎤 Speak",
+    "speak": "Speak",
     "stop": "Stop and send",
     "recording": "Recording {{time}} / {{max}}",
     "micDenied": "Microphone is blocked. Allow it in your browser settings, or type below.",
@@ -432,13 +432,13 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "answer": "Your answer",
-    "speakAnswer": "🎤 Answer by voice",
+    "speakAnswer": "Answer by voice",
     "skip": "Skip to the form",
     "cancel": "Cancel",
     "level": "Sound level",
     "photos": {
       "label": "Photos ({{n}} of {{max}})",
-      "add": "📷 Add photo",
+      "add": "Add photo",
       "alt": "Photo {{n}}",
       "required": "A photo is needed before you confirm.",
       "failed": "Couldn't add the photo. Try again."
