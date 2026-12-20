@@ -3,7 +3,6 @@ Hand-over photo (api.md §3)."""
 
 from annasetu.adapters import wiring
 from annasetu.domain.timefmt import utc_now
-from annasetu.handlers.rest import jobs as jobs_api
 from annasetu.handlers.rest.common import (
     Event,
     Response,
@@ -26,7 +25,12 @@ def handler(event: Event) -> Response:
     body = json_body(event)
     if body.get("kind") in jobs.JOB_PHOTO_KINDS:  # Split Proof / Hand-over (jobs-tracking)
         out = jobs.create_job_upload(
-            jobs_api.ports(), user_id=user_id, membership=membership, body=body, now=utc_now()
+            wiring.job_store(),
+            wiring.media_store(),
+            user_id=user_id,
+            membership=membership,
+            body=body,
+            now=utc_now(),
         )
         return respond(201, out)
     create = intake.create_audio_upload if body.get("kind") == "AUDIO" else listings.create_upload

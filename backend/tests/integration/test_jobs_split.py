@@ -47,7 +47,8 @@ def do_pickup(w, name):
 def upload(w, name):
     job_id, who = w.jobs[name]
     key = create_job_upload(
-        w.ports(),
+        w.ports().store,
+        w.media,
         user_id=who["user_id"],
         membership=who["membership"],
         body={"kind": "SPLIT_PROOF", "jobId": job_id, "contentType": "image/jpeg"},

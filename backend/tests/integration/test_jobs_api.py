@@ -65,8 +65,9 @@ def test_start_trip_and_positions_over_rest(api, jobs):
     assert status == 200 and view["position"]["lat"] == 28.6
 
 
-def test_split_proof_upload_kind_routes_to_jobs(
-    rest_env, jobs, media_bucket, put_membership, api_event
+@pytest.mark.parametrize("kind", ["SPLIT_PROOF", "HANDOVER"])
+def test_job_photo_upload_needs_only_uploads_lambda_env(
+    rest_env, jobs, media_bucket, put_membership, api_event, monkeypatch, kind
 ):
     from annasetu.handlers.rest import uploads
     from annasetu.services.jobs import claim_share
@@ -74,7 +75,10 @@ def test_split_proof_upload_kind_routes_to_jobs(
     v = jobs.volunteer("u-arjun")
     job = claim_share(jobs.ports(), jobs.share_id, **v, plates=40, now=jobs.NOW)
     put_membership("u-arjun", "VOLUNTEER", "O1")
-    body = {"kind": "SPLIT_PROOF", "jobId": job["jobId"], "contentType": "image/jpeg"}
+    # The Uploads Lambda only gets CORE_TABLE + MEDIA_BUCKET (infra api_stack).
+    for name in ("AUDIT_TABLE", "EVENT_BUS_NAME", "EVENT_DLQ_URL"):
+        monkeypatch.delenv(name, raising=False)
+    body = {"kind": kind, "jobId": job["jobId"], "contentType": "image/jpeg"}
     event = api_event(
         "POST",
         resource="/uploads",
@@ -84,7 +88,7 @@ def test_split_proof_upload_kind_routes_to_jobs(
     )
     res = uploads.handler(event, None)
     assert res["statusCode"] == 201
-    assert json.loads(res["body"])["key"].startswith(f"jobs/{job['jobId']}/SPLIT_PROOF/")
+    assert json.loads(res["body"])["key"].startswith(f"jobs/{job['jobId']}/{kind}/")
 
 
 @pytest.mark.parametrize("step", ["handover", "confirm-delivery", "discard", "site-outcome"])

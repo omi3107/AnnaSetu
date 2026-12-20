@@ -1314,7 +1314,8 @@ def split_view(ports: JobsPorts, job: Mapping[str, Any]) -> dict[str, Any] | Non
 
 
 def create_job_upload(
-    ports: JobsPorts,
+    store: JobStore,
+    media: Any,
     *,
     user_id: str,
     membership: Membership,
@@ -1328,14 +1329,14 @@ def create_job_upload(
         raise _validation(
             "contentType" if kind in JOB_PHOTO_KINDS else "kind", "UNKNOWN_VALUE", "Bad photo"
         )
-    job = load_job(ports.store, str(body.get("jobId") or ""))
+    job = load_job(store, str(body.get("jobId") or ""))
     authorize(user_id, membership, JOB_PHOTO_KINDS[kind], job_resource(job))
     if job["state"] not in ACTIVE_JOB_STATES:
         raise ServiceError(409, "INVALID_TRANSITION", "This Job has ended")
     key = f"jobs/{job['jobId']}/{kind}/{new_ulid(now_ms=epoch_ms(now))}.{ext}"
     return {
         "key": key,
-        "url": ports.media.presign_put(key, body["contentType"]),
+        "url": media.presign_put(key, body["contentType"]),
         "expiresAt": iso_utc(now + timedelta(minutes=5)),
     }
 
