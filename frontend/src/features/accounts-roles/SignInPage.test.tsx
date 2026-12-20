@@ -46,9 +46,9 @@ it('new email → code → "choose" screen with no roles (criterion 1)', async (
   const auth = signedOut(fakeCognito(), makeMe({ roles: [] }));
   const { router } = renderRoute('/sign-in', auth);
   await enterEmail(user);
-  expect(await screen.findByText('We sent a 6-digit code to new@x.in.')).toBeInTheDocument();
+  expect(await screen.findByText('We sent a 8-digit code to new@x.in.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Send a new code in 30 s/ })).toBeDisabled();
-  await user.type(screen.getByLabelText('6-digit code'), '123456');
+  await user.type(screen.getByLabelText('8-digit code'), '12345678');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(auth.completeSignIn).toHaveBeenCalled();
   await waitFor(() => expect(landedOn(router)).toBe('/welcome'));
@@ -58,7 +58,7 @@ it('a user with a role lands on home', async () => {
   const user = userEvent.setup();
   const { router } = renderRoute('/sign-in', signedOut());
   await enterEmail(user, 'rajesh@x.in');
-  await user.type(await screen.findByLabelText('6-digit code'), '123456');
+  await user.type(await screen.findByLabelText('8-digit code'), '12345678');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => expect(landedOn(router)).toBe('/'));
 });
@@ -67,7 +67,7 @@ it('returns to a notification deep link after sign-in', async () => {
   const user = userEvent.setup();
   const { router } = renderRoute('/offers?role=DONOR:d1', signedOut());
   await enterEmail(user, 'rajesh@x.in');
-  await user.type(await screen.findByLabelText('6-digit code'), '123456');
+  await user.type(await screen.findByLabelText('8-digit code'), '12345678');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => expect(landedOn(router)).toBe('/offers?role=DONOR:d1'));
 });
@@ -81,18 +81,18 @@ it('3 wrong codes → error and resend; no session (criterion 2)', async () => {
   const auth = signedOut(cognito);
   renderRoute('/sign-in', auth);
   await enterEmail(user, 'a@x.in');
-  const box = await screen.findByLabelText('6-digit code');
+  const box = await screen.findByLabelText('8-digit code');
   for (let i = 0; i < 3; i++) {
     await user.clear(box);
-    await user.type(box, '000000');
+    await user.type(box, '00000000');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
   }
   expect(screen.getByRole('alert')).toHaveTextContent('Too many wrong codes. Send a new code to try again.');
-  expect(screen.getByLabelText('6-digit code')).toBeDisabled();
+  expect(screen.getByLabelText('8-digit code')).toBeDisabled();
   expect(auth.completeSignIn).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Send a new code' }));
   expect(cognito.resend).toHaveBeenCalled();
-  expect(screen.getByLabelText('6-digit code')).toBeEnabled();
+  expect(screen.getByLabelText('8-digit code')).toBeEnabled();
   act(() => void vi.useRealTimers());
 });
 
@@ -104,7 +104,7 @@ it.each([
   const cognito = fakeCognito({ verify: vi.fn(async () => Promise.reject(new CognitoError(code, 'x'))) });
   renderRoute('/sign-in', signedOut(cognito));
   await enterEmail(user, 'a@x.in');
-  await user.type(await screen.findByLabelText('6-digit code'), '111111');
+  await user.type(await screen.findByLabelText('8-digit code'), '11111111');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(screen.getByRole('alert')).toHaveTextContent(text);
 });

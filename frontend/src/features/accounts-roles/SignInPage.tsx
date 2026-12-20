@@ -87,7 +87,7 @@ export function SignInPage() {
 
   async function verify(e: FormEvent) {
     e.preventDefault();
-    if (!pending || !/^\d{6}$/.test(code) || wrongTries >= MAX_CODE_TRIES) return;
+    if (!pending || !/^\d{8}$/.test(code) || wrongTries >= MAX_CODE_TRIES) return;
     setStep('verifying');
     setProblem(null);
     let tokens;
@@ -150,13 +150,13 @@ export function SignInPage() {
                 className="auth-code"
                 autoComplete="one-time-code"
                 inputMode="numeric"
-                maxLength={6}
+                maxLength={8}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                 disabled={step === 'verifying' || locked}
               />
             </label>
-            <button type="submit" disabled={step === 'verifying' || locked || code.length !== 6}>
+            <button type="submit" disabled={step === 'verifying' || locked || code.length !== 8}>
               {step === 'verifying' ? t('auth.checking') : t('auth.signIn')}
             </button>
             <div className="auth-actions">
