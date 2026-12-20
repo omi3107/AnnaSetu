@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMaplibre } from '../../lib/maplibre';
 import { AuthContext } from '../accounts-roles/AuthContext';
 import { formatTime } from '../food-safety/format';
 import { ImpactApiContext, type Journey } from './impactApi';
@@ -64,7 +65,7 @@ export function JourneyReplay({ journey, onHidden, webgl = hasWebGL(), reducedMo
   useEffect(() => {
     if (!webgl) return;
     let cancelled = false;
-    import('maplibre-gl')
+    loadMaplibre()
       .then((ml) => {
         if (cancelled || !box.current) return;
         const route = journey.route;

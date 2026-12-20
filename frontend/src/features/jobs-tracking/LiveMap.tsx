@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMaplibre } from '../../lib/maplibre';
 
 const STYLE = import.meta.env.VITE_MAP_STYLE_URL ?? 'https://demotiles.maplibre.org/style.json';
 
@@ -49,7 +50,7 @@ export function LiveMap({ points }: { points: MapPoint[] }) {
   useEffect(() => {
     let cancelled = false;
     const first = latest.current[0];
-    import('maplibre-gl')
+    loadMaplibre()
       .then(({ Map: MlMap, Marker }) => {
         if (cancelled || !box.current) return;
         map.current = new MlMap({

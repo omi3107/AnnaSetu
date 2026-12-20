@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMaplibre } from '../../lib/maplibre';
 import type { Hotspot } from './impactApi';
 import { circle, hasWebGL, heightFor, prefersReducedMotion } from './mapUtils';
 
@@ -44,7 +45,7 @@ export function HotspotMap({ hotspots, onMap, webgl = hasWebGL(), reducedMotion 
     let cancelled = false;
     let map: { remove(): void } | null = null;
     let cleanup: void | (() => void);
-    import('maplibre-gl')
+    loadMaplibre()
       .then((ml) => {
         if (cancelled || !box.current) return;
         const m = new ml.Map({

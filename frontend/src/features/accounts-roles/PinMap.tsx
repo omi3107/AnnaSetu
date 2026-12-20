@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMaplibre } from '../../lib/maplibre';
 
 /** Map style: Amazon Location style URL once deployed (`VITE_MAP_STYLE_URL`); a free demo style locally. */
 const STYLE = import.meta.env.VITE_MAP_STYLE_URL ?? 'https://demotiles.maplibre.org/style.json';
@@ -22,7 +23,7 @@ export function PinMap({ lat, lng, onMove }: Props) {
   useEffect(() => {
     let map: { remove(): void } | null = null;
     let cancelled = false;
-    void import('maplibre-gl').then(({ Map, Marker }) => {
+    void loadMaplibre().then(({ Map, Marker }) => {
       if (cancelled || !box.current) return;
       const m = new Map({ container: box.current, style: STYLE, center: [lng, lat], zoom: 15 });
       const pin = new Marker({ draggable: true }).setLngLat([lng, lat]).addTo(m);
