@@ -850,6 +850,15 @@ Stops the AWS bill from running away (credits must last; signup is public).
 - **Alerts:** AWS Budget (Cost stack), monthly USD 50 by default, email at 50%, 80%, 100% actual and 100% forecast, counted before credits. Email given at deploy (`-c budgetEmail=…`), never committed. Budgets only alert; the caps are the stop.
 - Already there: API Gateway throttling 50 req/s (burst 100), Bedrock maxTokens 800/120, at most 5 Follow-up rounds (D100).
 - Not covered: DynamoDB, Lambda, S3, SNS, Cognito, Amplify (pay-per-use, small at demo volume; the budget alert watches them).
+### D111 · Demo AI providers: browser speech + Gemini Flash — Decided (user, 2026-12-20) · Tier: Built
+Why: the AWS account (Free plan) cannot use Bedrock (quota 0, NOT_AUTHORIZED; support refused) and Transcribe (blocked by a service control policy). Polly and Location work.
+- **Voice → text in the browser** with the Web Speech API (`hi-IN` / `en-IN` from the app language, words shown as heard, auto-stop at 2:00). The page sends a **text** Turn. Recording + upload + Transcribe stays behind `VITE_VOICE_UPLOAD=on` (off). No Web Speech (e.g. Firefox) → "Type instead".
+- **Form extraction and Follow-up Questions via Google Gemini** (free tier, AI Studio key): `gemini-3.8-flash` main and question model, `gemini-3.5-flash-lite` fallback. REST `generateContent` with stdlib `urllib` (no new package), JSON output, photos as inline data, 20 s timeout, key in the `x-goog-api-key` header.
+- **Demo-only exception to D63:** Donor text and photos leave India, and the free tier may use them to improve Google's models. Production returns to Bedrock in `ap-south-1`.
+- **Switch by config:** `config/intake_ai.json` `provider` = `gemini` | `bedrock` (model ids per provider). Bedrock and Transcribe code stay; their IAM grants and the Transcribe rule are created only when provider is `bedrock`. Polly stays for the spoken question.
+- **Key:** Secrets Manager secret `GeminiApiKey` (placeholder at deploy; the user sets it), `GEMINI_SECRET_ARN` env, read once per Lambda container, never logged or committed.
+- **On any Gemini error:** main → fallback model → keyword filler (rule-based) → "Fill in myself". A failed question uses the config wording.
+- **Credit guard (D110):** `gemini` meter, 500 calls/day (protects the free quota). Per-user `voice_turns` (25/day) counts text Turns too.
 
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
