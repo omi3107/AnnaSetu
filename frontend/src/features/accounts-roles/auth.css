@@ -48,3 +48,12 @@
 .signin__form h2 { margin: 0; }
 .signin__form .auth-code { letter-spacing: 0.35em; }
 .signin__public { display: flex; justify-content: center; align-items: center; min-height: var(--as-size-touch-target); margin: var(--as-space-md) 0; }
+
+/* Account, welcome, setup, admin */
+.acct-page { display: grid; gap: var(--as-space-md); max-width: 640px; margin: 0 auto; }
+.acct-page h1, .acct-page h2, .acct-page p, .acct-page .auth-list { margin: 0; }
+.acct-page h2 { margin-top: var(--as-space-sm); }
+.acct-page .auth-card { width: 100%; border: 0; border-radius: var(--as-radius-md); background: var(--as-color-surface-container-low); box-shadow: var(--as-elevation-one); }
+.auth-list li { padding: var(--as-space-md); border-radius: var(--as-radius-md); background: var(--as-color-surface-container-low); box-shadow: var(--as-elevation-one); }
+.auth-list li > a:only-child { display: flex; justify-content: space-between; align-items: center; min-height: var(--as-size-touch-target); font-weight: var(--as-font-weight-bold); text-decoration: none; }
+.auth-list li > a:only-child::after { content: '›'; font-size: var(--as-font-size-xl); }

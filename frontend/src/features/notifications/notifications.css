@@ -16,3 +16,15 @@
 .nt-settings { display: grid; gap: var(--as-space-sm); margin-block: var(--as-space-lg); }
 .nt-toggle { display: flex; align-items: center; gap: var(--as-space-sm); min-height: var(--as-size-touch-target); }
 .nt-settings button { min-height: var(--as-size-touch-target); }
+
+/* Inbox as a card feed */
+.nt-page { padding: 0; }
+.nt-page h1, .nt-page h2 { margin: 0; }
+.nt-page h2 { font-size: var(--as-font-size-md); margin-bottom: var(--as-space-sm); }
+.nt-item { border: 0; box-shadow: var(--as-elevation-one); background: var(--as-color-surface-container-low); border-radius: var(--as-radius-md); overflow: hidden; }
+.nt-item--unread { box-shadow: inset 4px 0 0 var(--as-color-secondary), var(--as-elevation-one); }
+.nt-item--unread .nt-row > span:first-child { font-weight: var(--as-font-weight-bold); }
+.nt-row { padding: var(--as-space-md); border-radius: 0; gap: var(--as-space-xs); justify-content: stretch; }
+.nt-prompt { border: 0; background: var(--as-color-primary-container); display: flex; flex-wrap: wrap; align-items: center; gap: var(--as-space-sm); }
+.nt-prompt p { flex-basis: 100%; margin: 0; }
+.nt-prompt button:first-of-type { background: var(--as-color-primary); border-color: var(--as-color-primary); color: var(--as-color-on-primary); }

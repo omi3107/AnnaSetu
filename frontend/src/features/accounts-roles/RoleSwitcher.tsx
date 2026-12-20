@@ -42,7 +42,8 @@ export function RoleSwitcher() {
               onClick={() => go(r)}
             >
               {t(`roles.${r.role}`)}
-              {r.scopeId && <span className="auth-muted"> · {r.scopeId}</span>}
+              {/* The id only tells two memberships of the same role apart. */}
+              {r.scopeId && held.filter((h) => h.role === r.role).length > 1 && <span className="auth-muted"> · {r.scopeId}</span>}
               {r.status === 'SUSPENDED' && <span className="auth-muted"> ({t('switcher.suspended')})</span>}
             </button>
           ))}

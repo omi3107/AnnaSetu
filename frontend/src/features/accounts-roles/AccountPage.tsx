@@ -34,7 +34,7 @@ export function AccountPage() {
   }
 
   return (
-    <section>
+    <section className="acct-page">
       <h1>{t('pages.account.title')}</h1>
       {activeRole?.role === 'VOLUNTEER' && <AvailabilityToggle />}
       <form onSubmit={save} className="auth-card" noValidate>

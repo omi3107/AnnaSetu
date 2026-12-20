@@ -9,7 +9,7 @@ export function WelcomePage() {
   const { me } = useAuth();
   const invited = me?.roles.filter((r) => r.status === 'INVITED') ?? [];
   return (
-    <section>
+    <section className="acct-page">
       <h1>{t('auth.welcome.title')}</h1>
       <p>{t('auth.welcome.body')}</p>
       <ul className="auth-list">
