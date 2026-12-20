@@ -4,8 +4,11 @@ Real adapters run only when deployed (env names set by infra); locally and in te
 the fakes answer, so building costs no AWS credits.
 """
 
+import base64
 import json
 import re
+import urllib.error
+import urllib.request
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -39,6 +42,107 @@ class BedrockModel:
     def ask(self, model_id: str, system: str, text: str, max_tokens: int) -> str:
         """Text-only call: writes one Follow-up Question."""
         return self.complete(model_id, system, text, [], max_tokens)
+
+
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+IMAGE_MIME = {"jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
+
+
+class GeminiError(Exception):
+    """Gemini call failed (HTTP error, timeout, blocked or empty answer). Never holds the key."""
+
+
+class GeminiModel:
+    """Google Gemini `generateContent` over HTTPS with stdlib only (D111, demo provider).
+
+    Same `complete` / `ask` interface as BedrockModel. The API key goes in the
+    `x-goog-api-key` header, never in the URL or logs.
+    """
+
+    def __init__(
+        self, api_key: Any, s3: Any, *, bucket: str, timeout_s: float = 20, opener: Any = None
+    ) -> None:
+        self._key = api_key  # str, or a callable returning it (read lazily from Secrets Manager)
+        self._s3, self._bucket, self._timeout = s3, bucket, timeout_s
+        self._open = opener or urllib.request.urlopen
+
+    def _call(self, model_id: str, system: str, parts: list, max_tokens: int, as_json: bool) -> str:
+        config: dict[str, Any] = {"maxOutputTokens": max_tokens, "temperature": 0}
+        if as_json:
+            config["responseMimeType"] = "application/json"
+        body = {
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": config,
+        }
+        key = self._key() if callable(self._key) else self._key
+        req = urllib.request.Request(
+            GEMINI_URL.format(model=model_id),
+            data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json", "x-goog-api-key": key},
+            method="POST",
+        )
+        try:
+            with self._open(req, timeout=self._timeout) as res:
+                out = json.loads(res.read())
+        except urllib.error.HTTPError as e:
+            raise GeminiError(f"Gemini HTTP {e.code} for {model_id}") from None
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            raise GeminiError(f"Gemini call failed for {model_id}: {type(e).__name__}") from None
+        try:
+            texts = [p.get("text", "") for p in out["candidates"][0]["content"]["parts"]]
+        except (KeyError, IndexError, TypeError):
+            raise GeminiError(f"Gemini returned no answer for {model_id}") from None
+        text = "".join(texts).strip()
+        if not text:
+            raise GeminiError(f"Gemini returned empty text for {model_id}")
+        return text
+
+    def complete(
+        self, model_id: str, system: str, text: str, photo_keys: Sequence[str], max_tokens: int
+    ) -> str:
+        parts: list[dict[str, Any]] = [{"text": text}]
+        for key in photo_keys:
+            fmt = IMAGE_FORMATS.get(key.rsplit(".", 1)[-1].lower())
+            if fmt:
+                data = self._s3.get_object(Bucket=self._bucket, Key=key)["Body"].read()
+                parts.append(
+                    {
+                        "inlineData": {
+                            "mimeType": IMAGE_MIME[fmt],
+                            "data": base64.b64encode(data).decode(),
+                        }
+                    }
+                )
+        return self._call(model_id, system, parts, max_tokens, as_json=True)
+
+    def ask(self, model_id: str, system: str, text: str, max_tokens: int) -> str:
+        return self._call(model_id, system, [{"text": text}], max_tokens, as_json=False)
+
+
+class FixtureFallback:
+    """Last resort when the real model errors: the rule-based keyword filler (D111).
+
+    Extraction still returns usable JSON; a failed question raises so the config
+    wording is used. If the filler finds nothing, the Donor fills the form.
+    """
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+
+    def complete(
+        self, model_id: str, system: str, text: str, photo_keys: Sequence[str], max_tokens: int
+    ) -> str:
+        try:
+            return self._inner.complete(model_id, system, text, photo_keys, max_tokens)
+        except Exception as e:
+            import logging
+
+            logging.getLogger(__name__).warning("Model failed, using keyword filler: %s", e)
+            return json.dumps(fixture_extraction(text))
+
+    def ask(self, model_id: str, system: str, text: str, max_tokens: int) -> str:
+        return self._inner.ask(model_id, system, text, max_tokens)
 
 
 _DISHES = {

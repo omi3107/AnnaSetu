@@ -67,13 +67,23 @@ class MemorySpendMeter:
 
 
 class GuardedModel:
-    """Bedrock: fallback model id has its own (smaller) cap."""
+    """AI model calls: Bedrock's fallback model id has its own (smaller) cap; Gemini
+    counts every call on one `gemini` meter (D111)."""
 
-    def __init__(self, inner: Any, meter: Any, *, fallback_model: str) -> None:
+    def __init__(
+        self,
+        inner: Any,
+        meter: Any,
+        *,
+        fallback_model: str,
+        main_meter: str = "bedrock_main",
+        fallback_meter: str = "bedrock_fallback",
+    ) -> None:
         self._inner, self._meter, self._fallback = inner, meter, fallback_model
+        self._meters = (main_meter, fallback_meter)
 
     def _take(self, model_id: str) -> None:
-        self._meter.take("bedrock_fallback" if model_id == self._fallback else "bedrock_main")
+        self._meter.take(self._meters[1] if model_id == self._fallback else self._meters[0])
 
     def complete(
         self, model_id: str, system: str, text: str, photo_keys: Sequence[str], max_tokens: int
