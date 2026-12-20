@@ -5,7 +5,7 @@
 - Splash, Landing (`/` signed out), Sign-in with snow (`frontend/src/design/winter/`).
 - Donor home feed (from `GET /impact/me`), Speak, draft review, matching progress.
 - Site, Volunteer, alerts, account, onboarding, impact, Organization and admin restyle.
-- Commits on `main`, not pushed.
+- Commits on `main`, pushed; live app not yet redeployed.
 
 ## Verified
 - 296 frontend tests, typecheck and build pass.
@@ -18,4 +18,4 @@
 - Speak screen keeps the bottom nav.
 
 ## Next
-1. User OK → push (Amplify deploy), then check the live app on a phone.
+1. Pushed to GitHub. Amplify (`main.d2zhv6chprqcpl.amplifyapp.com`) has no repo link: build and upload by hand, then check on a phone.
