@@ -30,7 +30,7 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'any',
         theme_color: tokens.color.primary,
-        background_color: tokens.color.surface,
+        background_color: tokens.color.winterSkyTop,
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

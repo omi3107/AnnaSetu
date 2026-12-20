@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AuthProvider, createAuthStore, createCognitoAuth } from '../features/accounts-roles';
+import { Splash } from '../features/landing';
 import '../i18n';
 import { api } from '../lib/api';
 import { routes } from './routes';
@@ -14,6 +15,7 @@ const authStore = createAuthStore(cognito);
 export function App() {
   return (
     <AuthProvider cognito={cognito} store={authStore} api={api}>
+      <Splash />
       <RouterProvider router={router} />
     </AuthProvider>
   );

@@ -26,3 +26,25 @@
 .auth-list { list-style: none; padding: 0; display: grid; gap: var(--as-space-sm); }
 .auth-map { height: 240px; border-radius: 8px; margin: 8px 0; }
 .suspended-banner { background: var(--as-color-verdict-unsafe, #b3261e); color: #fff; padding: 8px 12px; margin: 0; }
+
+.signin { min-height: 100dvh; display: flex; flex-direction: column; }
+.signin__hero { min-height: 40dvh; }
+.signin__brand { flex: 1; display: grid; place-content: center; justify-items: center; text-align: center; padding-bottom: var(--as-space-md); }
+.signin__brand img { border-radius: var(--as-radius-lg); box-shadow: 0 0 40px rgba(194, 87, 26, 0.6); }
+.signin__brand h1 { margin: var(--as-space-md) 0 var(--as-space-xs); font-size: var(--as-font-size-xl); }
+.signin__brand p { margin: 0; }
+.signin__card {
+  position: relative;
+  width: min(100% - 2 * var(--as-space-md), 26rem);
+  margin: calc(-1 * var(--as-space-lg)) auto 0;
+  padding: var(--as-space-lg);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-container-low);
+  box-shadow: var(--as-elevation-two);
+  display: grid;
+  gap: var(--as-space-md);
+}
+.signin__form { display: grid; gap: var(--as-space-md); }
+.signin__form h2 { margin: 0; }
+.signin__form .auth-code { letter-spacing: 0.35em; }
+.signin__public { display: flex; justify-content: center; align-items: center; min-height: var(--as-size-touch-target); margin: var(--as-space-md) 0; }

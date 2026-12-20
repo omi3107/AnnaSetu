@@ -149,7 +149,7 @@
     "sendCode": "Send code",
     "sending": "Sending code…",
     "codeTitle": "Enter the code",
-    "codeSent": "We sent a 8-digit code to {{email}}.",
+    "codeSent": "We sent an 8-digit code to {{email}}.",
     "code": "8-digit code",
     "signIn": "Sign in",
     "checking": "Checking…",
@@ -196,7 +196,8 @@
     "deepLink": {
       "notHeld": "This alert is for a role you don't have on this account. Sign in with the right account, or ask your admin.",
       "home": "Go to home"
-    }
+    },
+    "welcomeHeading": "Welcome to AnnaSetu"
   },
   "listing": {
     "fillInMyself": "Fill in myself",
@@ -936,5 +937,38 @@
         "LISTING": "At listing"
       }
     }
+  },
+  "winter": {
+    "label": "Snow effect",
+    "on": "Snow effect: On",
+    "off": "Snow effect: Off"
+  },
+  "landing": {
+    "headline": "Warm food from today's functions, to shelters tonight.",
+    "meals": "Meals Served this winter · Delhi",
+    "starting": "Starting this winter in Delhi",
+    "seeImpact": "See impact",
+    "how": "How it works",
+    "steps": {
+      "speak": {
+        "title": "Speak",
+        "body": "Say what food is left, in Hindi or English, and add a photo."
+      },
+      "check": {
+        "title": "Safety check",
+        "body": "You see how long the food stays safe, and why."
+      },
+      "deliver": {
+        "title": "Delivered",
+        "body": "A Volunteer takes it to a shelter. Follow it on the live map."
+      }
+    },
+    "who": "Who it is for",
+    "roles": {
+      "donor": "Donors: list surplus food",
+      "site": "Shelters: accept food for your people",
+      "volunteer": "Volunteers: carry it across"
+    },
+    "safe": "served within safe time"
   }
 }

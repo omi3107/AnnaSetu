@@ -46,7 +46,7 @@ it('new email → code → "choose" screen with no roles (criterion 1)', async (
   const auth = signedOut(fakeCognito(), makeMe({ roles: [] }));
   const { router } = renderRoute('/sign-in', auth);
   await enterEmail(user);
-  expect(await screen.findByText('We sent a 8-digit code to new@x.in.')).toBeInTheDocument();
+  expect(await screen.findByText('We sent an 8-digit code to new@x.in.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Send a new code in 30 s/ })).toBeDisabled();
   await user.type(screen.getByLabelText('8-digit code'), '12345678');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));

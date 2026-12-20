@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { WinterHero } from '../../design';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { useAuth } from './AuthContext';
 import { CognitoError, type PendingSignIn } from './cognito';
@@ -113,14 +114,19 @@ export function SignInPage() {
   const locked = wrongTries >= MAX_CODE_TRIES;
 
   return (
-    <main className="auth-hero">
-      <div className="auth-card">
-        <h1>{t('app.name')}</h1>
-        <p className="auth-muted">{t('app.tagline')}</p>
-        <LanguageSwitch />
-
+    <main className="signin">
+      <WinterHero className="signin__hero" actions={<LanguageSwitch />}>
+        <div className="signin__brand">
+          <Link to="/" aria-label={t('app.name')}>
+            <img src="/icons/icon.svg" alt="" width="64" height="64" />
+          </Link>
+          <h1>{t('auth.welcomeHeading')}</h1>
+          <p>{t('app.tagline')}</p>
+        </div>
+      </WinterHero>
+      <div className="signin__card">
         {(step === 'email' || step === 'sending') && (
-          <form onSubmit={sendCode} className="auth-card" noValidate>
+          <form onSubmit={sendCode} className="signin__form" noValidate>
             <h2>{t('auth.signInTitle')}</h2>
             <label className="auth-field">
               {t('auth.email')}
@@ -141,7 +147,7 @@ export function SignInPage() {
         )}
 
         {(step === 'code' || step === 'verifying') && pending && (
-          <form onSubmit={verify} className="auth-card" noValidate>
+          <form onSubmit={verify} className="signin__form" noValidate>
             <h2>{t('auth.codeTitle')}</h2>
             <p className="auth-muted">{t('auth.codeSent', { email: pending.email })}</p>
             <label className="auth-field">
@@ -182,8 +188,8 @@ export function SignInPage() {
             {t(`auth.problem.${problem}`)}
           </p>
         )}
-        <Link to="/impact">{t('auth.publicDashboard')}</Link>
       </div>
+      <Link to="/impact" className="signin__public">{t('auth.publicDashboard')}</Link>
     </main>
   );
 }
