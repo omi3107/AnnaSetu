@@ -21,3 +21,8 @@
 ## Next
 1. Check on a real phone: sign-in code, mic, photo, GPS, push alerts.
 2. Redeploy = build with live `VITE_*` values (see stack outputs; map key and VAPID public key are in the live bundle), zip `frontend/dist` contents, Amplify `CreateDeployment` → upload → `StartDeployment`. No repo link.
+
+## Live end-to-end test (browser)
+- Donor → Caution → Site accept → Volunteer claim/pickup/hand-over → Site confirm → impact 60 meals: works.
+- Fixed: job photo uploads (Split Proof, Hand-over) crashed on live (Uploads Lambda had no audit/event settings); now uses only job store + media. Api stack redeployed; live Lambda checked.
+- Not re-run with a real hand-over photo (needs 3 sign-ins). Mic, camera, GPS, push: phone only.
