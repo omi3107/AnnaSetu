@@ -65,7 +65,7 @@ export function HotspotMap({ hotspots, onMap, webgl = hasWebGL(), reducedMotion 
             type: 'fill-extrusion',
             source: 'hotspots',
             paint: {
-              'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'height'], 150, '#84b9f3', 1500, '#0f4a96'],
+              'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'height'], 150, '#a3bcab', 1500, '#2f4a3a'],
               'fill-extrusion-height': ['get', 'height'],
               'fill-extrusion-opacity': 0.9,
             },
@@ -125,16 +125,16 @@ function FlatMap({ hotspots, lang }: { hotspots: Hotspot[]; lang: 'en' | 'hi' })
   const max = Math.max(1, ...hotspots.map((h) => h.mealsServed));
   return (
     <svg className="im-map im-map--flat" viewBox="0 0 400 350" role="img" aria-label={t('impact.map.label')}>
-      <rect width="400" height="350" fill="#f4f7fb" />
+      <rect width="400" height="350" fill="#f1efea" />
       {hotspots.map((h) => {
         const x = ((h.lng - w) / (e - w)) * 400;
         const y = ((n - h.lat) / (n - s)) * 350;
         return (
           <g key={h.areaId}>
-            <circle cx={x} cy={y} r={6 + 18 * Math.sqrt(h.mealsServed / max)} fill="#257de0" fillOpacity={0.75} stroke="#fff" strokeWidth={2}>
+            <circle cx={x} cy={y} r={6 + 18 * Math.sqrt(h.mealsServed / max)} fill="#557662" fillOpacity={0.75} stroke="#fff" strokeWidth={2}>
               <title>{t('impact.map.areaTotal', { area: h.areaName[lang], n: h.mealsServed })}</title>
             </circle>
-            <text x={x} y={y - 26} textAnchor="middle" fontSize="11" fill="#191919">
+            <text x={x} y={y - 26} textAnchor="middle" fontSize="11" fill="#2c2e2d">
               {h.areaName[lang]}
             </text>
           </g>

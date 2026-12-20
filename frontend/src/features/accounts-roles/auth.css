@@ -30,7 +30,7 @@
 .signin { min-height: 100dvh; display: flex; flex-direction: column; }
 .signin__hero { min-height: 40dvh; }
 .signin__brand { flex: 1; display: grid; place-content: center; justify-items: center; text-align: center; padding-bottom: var(--as-space-md); }
-.signin__brand img { border-radius: var(--as-radius-lg); box-shadow: 0 0 40px rgba(194, 87, 26, 0.6); }
+.signin__brand img { border-radius: var(--as-radius-lg); box-shadow: 0 0 40px rgba(140, 90, 51, 0.6); }
 .signin__brand h1 { margin: var(--as-space-md) 0 var(--as-space-xs); font-size: var(--as-font-size-xl); }
 .signin__brand p { margin: 0; }
 .signin__card {

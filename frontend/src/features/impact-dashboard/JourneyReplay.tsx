@@ -72,9 +72,9 @@ export function JourneyReplay({ journey, onHidden, webgl = hasWebGL(), reducedMo
         m.on('load', () => {
           m.fitBounds(bounds(route), { padding: 50, animate: false });
           m.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route } } });
-          m.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#84b9f3', 'line-width': 2, ...(journey.routeKind === 'ROAD' ? {} : { 'line-dasharray': [2, 2] }) } });
+          m.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#7d9f88', 'line-width': 2, ...(journey.routeKind === 'ROAD' ? {} : { 'line-dasharray': [2, 2] }) } });
           m.addSource('dot', { type: 'geojson', data: dot(route, progress) });
-          m.addLayer({ id: 'dot', type: 'circle', source: 'dot', paint: { 'circle-radius': 8, 'circle-color': '#257de0', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+          m.addLayer({ id: 'dot', type: 'circle', source: 'dot', paint: { 'circle-radius': 8, 'circle-color': '#557662', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
           map.current = m as unknown as typeof map.current;
         });
       })

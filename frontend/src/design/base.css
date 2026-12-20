@@ -31,14 +31,14 @@ h3 {
   line-height: 1.25;
 }
 
-h1 { font-size: var(--as-font-size-xl); letter-spacing: -0.01em; }
-h2 { font-size: var(--as-font-size-lg); }
+h1 { font-size: var(--as-font-size-xl); font-weight: var(--as-font-weight-medium); letter-spacing: -0.02em; }
+h2 { font-size: var(--as-font-size-lg); font-weight: var(--as-font-weight-medium); letter-spacing: -0.01em; }
 h3 { font-size: var(--as-font-size-md); }
 
 /* Buttons: outlined pill by default, filled for the one main action. */
 :where(button) {
   font: inherit;
-  font-size: var(--as-font-size-sm);
+  font-size: var(--as-font-size-md);
   font-weight: var(--as-font-weight-medium);
   min-height: var(--as-size-touch-target);
   padding: var(--as-space-sm) var(--as-space-lg);
@@ -51,6 +51,7 @@ h3 { font-size: var(--as-font-size-md); }
     transform var(--as-motion-dur-short) var(--as-motion-ease-standard);
 }
 :where(button:hover) { background: var(--as-color-surface-container); }
+:where(button) { border-color: var(--as-color-outline-strong); }
 :where(button:active) { transform: scale(0.98); }
 :where(button:disabled) { opacity: 0.45; cursor: default; }
 :where(button[type='submit'], button.primary) {
@@ -67,9 +68,12 @@ h3 { font-size: var(--as-font-size-md); }
   min-height: var(--as-size-touch-target);
   padding: var(--as-space-sm) var(--as-space-md);
   border: 1px solid var(--as-color-outline-strong);
-  border-radius: var(--as-radius-sm);
-  background: var(--as-color-surface-container-low);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface);
   max-width: 100%;
+}
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea):focus {
+  border-color: var(--as-color-primary);
 }
 :where(input[type='checkbox'], input[type='radio']) {
   width: 20px;
@@ -128,7 +132,8 @@ h3 { font-size: var(--as-font-size-md); }
   background: var(--as-color-surface-container-low);
   transition: transform var(--as-motion-dur-short);
 }
-.switch-row input:checked { background: var(--as-color-success); }
+.switch-row input:checked { background: var(--as-color-primary); }
+.switch-row input::after { background: #fff; }
 .switch-row input:checked::after { transform: translateX(20px); }
 
 /* Status timeline */

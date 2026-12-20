@@ -5,22 +5,26 @@
  */
 export const tokens = {
   color: {
-    primary: '#1f4e8c',
+    // Muted Sage (#6B8E78) deepened one step so white text passes WCAG AA (5.1:1).
+    primary: '#557662',
     onPrimary: '#ffffff',
-    primaryContainer: '#d8e4f6',
-    onPrimaryContainer: '#0b2547',
-    secondary: '#c2571a',
+    primaryContainer: '#e2ebe4',
+    onPrimaryContainer: '#2f4a3a',
+    // One accent only: the hero action (List food, mic) uses the same sage.
+    secondary: '#557662',
     onSecondary: '#ffffff',
-    secondaryContainer: '#fce3d3',
-    onSecondaryContainer: '#4a1d05',
-    surface: '#f7f9fc',
-    surfaceContainerLow: '#ffffff',
-    surfaceContainer: '#eef2f7',
-    surfaceContainerHigh: '#e4eaf2',
-    onSurface: '#141c26',
-    onSurfaceMuted: '#4f5b68',
-    outline: '#c3ccd7',
-    outlineStrong: '#8794a3',
+    secondaryContainer: '#dfe8e1',
+    onSecondaryContainer: '#2f4a3a',
+    // Warm Alabaster canvas, Soft Oatmeal cards, hairline borders instead of heavy shadows.
+    surface: '#f9f8f6',
+    surfaceContainerLow: '#f1efea',
+    surfaceContainer: '#ebe8e2',
+    surfaceContainerHigh: '#e1ddd6',
+    onSurface: '#2c2e2d',
+    // Muted Slate (#767A77) deepened for AA on oatmeal cards.
+    onSurfaceMuted: '#656966',
+    outline: '#e5e2dc',
+    outlineStrong: '#a9a59e',
     // Verdict colours: always paired with an icon + label, never colour alone (colour-blind safe, D52).
     verdictSafe: '#1b7f4b',
     verdictSafeContainer: '#ddf3e6',
@@ -31,12 +35,12 @@ export const tokens = {
     error: '#b42318',
     onError: '#ffffff',
     success: '#1b7f4b',
-    scrim: 'rgba(11, 22, 38, 0.45)',
-    mapRoute: '#1f4e8c',
-    mapVolunteer: '#c2571a',
+    scrim: 'rgba(44, 46, 45, 0.45)',
+    mapRoute: '#557662',
+    mapVolunteer: '#8c5a33',
     // Hero screens only (splash, landing, sign-in).
-    winterSkyTop: '#0e2a4f',
-    winterSkyBottom: '#5b8fc7',
+    winterSkyTop: '#24332b',
+    winterSkyBottom: '#6b8e78',
     frost: 'rgba(255, 255, 255, 0.72)',
   },
   space: {
@@ -49,15 +53,16 @@ export const tokens = {
   },
   radius: {
     sm: '8px',
-    md: '12px',
-    lg: '20px',
+    md: '16px',
+    lg: '24px',
     xl: '28px',
     full: '9999px',
   },
   elevation: {
-    one: '0 1px 2px rgba(20, 28, 38, 0.08), 0 1px 3px rgba(20, 28, 38, 0.06)',
-    two: '0 4px 8px rgba(20, 28, 38, 0.12)',
-    three: '0 8px 24px rgba(20, 28, 38, 0.18)',
+    // Level one is a hairline border, not a shadow.
+    one: '0 0 0 1px #e5e2dc',
+    two: '0 0 0 1px #e5e2dc, 0 6px 16px rgba(44, 46, 45, 0.06)',
+    three: '0 12px 32px rgba(44, 46, 45, 0.14)',
   },
   motion: {
     easeStandard: 'cubic-bezier(0.2, 0, 0, 1)',

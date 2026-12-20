@@ -2,7 +2,7 @@
 .splash--leaving { opacity: 0; pointer-events: none; }
 .splash__hero { height: 100%; }
 .splash__brand { flex: 1; display: grid; place-content: center; justify-items: center; text-align: center; }
-.splash__brand img { border-radius: var(--as-radius-xl); box-shadow: 0 0 60px rgba(194, 87, 26, 0.65); }
+.splash__brand img { border-radius: var(--as-radius-xl); box-shadow: 0 0 60px rgba(140, 90, 51, 0.65); }
 .splash__brand p { margin: var(--as-space-sm) 0 0; max-width: 18rem; }
 .splash__brand .splash__name { font-size: var(--as-font-size-display); font-weight: var(--as-font-weight-bold); }
 

@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import type { CalendarDay, Funnel, HungerGapRow } from './impactApi';
 
-// Carbon data-vis palette (D112, ADR 0006): blue for the main series, magenta only for "lost"
-// (never Verdict colours), sequential blue for magnitude, neutral for zero.
-export const SERIES = '#0f62fe';
-export const LOST = '#9f1853';
-const SEQUENTIAL = ['#a6c8ff', '#78a9ff', '#4589ff', '#0043ce', '#002d9c'];
-const ZERO = '#e4eaf2';
+// Brand data-vis palette (D112, ADR 0006): sage for the main series, plum only for "lost"
+// (never Verdict colours), sequential sage for magnitude, neutral for zero.
+export const SERIES = '#557662';
+export const LOST = '#8e3b5c';
+const SEQUENTIAL = ['#c9d8ce', '#a3bcab', '#7d9f88', '#557662', '#2f4a3a'];
+const ZERO = '#e1ddd6';
 
 const useLang = () => (useTranslation().i18n.resolvedLanguage === 'hi' ? 'hi' : 'en');
 const useNum = () => new Intl.NumberFormat(useLang() === 'hi' ? 'hi-IN' : 'en-IN');
