@@ -653,7 +653,7 @@ Details in `docs/specs/notifications.md`. Extends D34, D35, D61, D81.
 
 ### D91 · Accounts and role switching rules — Decided · Tier: Built
 Details in `docs/specs/accounts-roles.md`. Extends D18, D20, D76.
-- **Sign-in:** email one-time code (Cognito passwordless, 6 digits). Session kept 30 days on the device. No passwords. Phone OTP needs DLT: Designed.
+- **Sign-in:** email one-time code (Cognito passwordless, 8 digits, as Cognito sends them). Session kept 30 days on the device. No passwords. Phone OTP needs DLT: Designed.
 - **Donor gate:** a Donor can list right after sign-up once the FSSAI number (own or Licensed Caterer's) passes the 14-digit format check (Stubbed, D15, D70). Platform Admin can suspend a Donor later.
 - **Default role:** the last used role on that device; first time = the role they joined with.
 - **Role switch:** if the role's onboarding is done → switch at once. If it's the first time in that role → the app asks that role's details first (its D76 path), then switches. The switcher lists held and invited roles, plus "Become a Donor" / "Register an Organization" (self sign-up roles). Site In-charge and Volunteer stay invite-only.
@@ -697,7 +697,7 @@ Made while building accounts-roles 01–02. Extends D15, D70, D76, D91.
 - **Volunteer training** counts as onboarding: an ACTIVE Volunteer without training is sent to the training screen before the first Claim.
 - **Invited role used before setup** → `403 ONBOARDING_REQUIRED` (new code); the app sends the user to that role's setup.
 - **Sign-in flow (PWA, no SDK):** the app calls Cognito `SignUp` without a password first; a new email gets the sign-up code, `ConfirmSignUp`'s session then signs in without a second code. A known email (`UsernameExistsException`) gets a `USER_AUTH` + `EMAIL_OTP` code. Trade-off: sign-up reveals whether an email is registered (user enumeration); accepted for the demo, revisit with a server-side start endpoint before production.
-- **Code entry** is one 6-digit field with `autocomplete="one-time-code"` (phone autofill, screen readers) instead of 6 boxes. 3 wrong codes lock the field until a new code is sent.
+- **Code entry** is one 8-digit field with `autocomplete="one-time-code"` (phone autofill, screen readers) instead of 8 boxes. 3 wrong codes lock the field until a new code is sent.
 - **User record** is created on the first `GET /me` (Audit `USER_CREATED`); no Cognito trigger. Profile Audit entries list changed field names only, no personal data. `PATCH /me` also takes `lastActiveRole` (must be a held role) so another device can open in the last role.
 - **Tokens** live in the device's localStorage (ID token 1 h, refresh 30 days); sign-out revokes the refresh token. **REST CORS** allows any origin (Bearer tokens, no cookies); tighten to the Amplify domain at deploy.
 
