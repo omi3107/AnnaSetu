@@ -873,6 +873,13 @@ Details in `docs/design/design.md` and `docs/design/screens/`. Extends D52, D56,
 - **Winter effect:** only Splash, Landing, Sign-in (optional, off, on the public dashboard header). Canvas + CSS, no library, 3 depth layers, ≤ 140 flakes on phone, pauses when hidden, static under reduced motion, toggle saved locally. Realistic soft flakes replace D57's pixel style for now; **to match the user's reference image and site when shared**.
 - **New screens in the redesign:** Splash, public Landing, Donor home (feed). The rest restyle existing screens.
 
+### D113 · Warm sage palette and listing-form fixes — Decided (palette, skip BoardUI: user 2026-12-20; AA tweaks and copy: our defaults) · Tier: Built
+Changes D112's brand tokens.
+- **Palette:** Warm Alabaster `#F9F8F6` canvas, Soft Oatmeal `#F1EFEA` cards with hairline `#E5E2DC` borders instead of shadows, Deep Charcoal `#2C2E2D` text. Muted Sage `#6B8E78` is the one accent, deepened to `#557662` for buttons/links and Muted Slate to `#656966` so text passes WCAG AA. Charts and maps use a sage scale; "lost" stays plum.
+- **BoardUI not adopted:** it needs Tailwind v4 and a rebuild of every screen; too risky on submission day. Its look (thin borders, soft cards, pills) is matched with our own tokens.
+- **Listing form:** "Can't be split" checkbox becomes a labelled switch "Keep this dish together" with a one-line explanation. Confirm row sits at the end of the form, not floating.
+- **Speech language:** the donor picks हिन्दी/Hinglish or English above the mic (default Hindi, saved on the device), separate from the app language. Hindi speech through the English recogniser was garbling text.
+
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
 
