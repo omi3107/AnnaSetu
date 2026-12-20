@@ -95,6 +95,70 @@ h3 { font-size: var(--as-font-size-md); }
   outline-offset: 2px;
 }
 
+/* Status timeline */
+.timeline { display: flex; list-style: none; margin: 0; padding: 0; }
+.timeline li {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--as-space-xs);
+  font-size: var(--as-font-size-xs);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--as-color-on-surface-muted);
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 50%;
+  width: 100%;
+  height: 3px;
+  background: var(--as-color-surface-container-high);
+}
+.timeline li:first-child::before { display: none; }
+.timeline li.is-done::before, .timeline li.is-current::before { background: var(--as-color-primary); }
+.timeline__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-container-high);
+  color: var(--as-color-on-primary);
+  font-size: var(--as-font-size-xs);
+}
+.is-done .timeline__dot { background: var(--as-color-primary); }
+.is-current .timeline__dot { background: var(--as-color-surface-container-low); border: 6px solid var(--as-color-primary); }
+.is-current { color: var(--as-color-on-surface); font-weight: var(--as-font-weight-bold); }
+
+/* Shimmer skeleton and status chip, shared by all screens */
+.skeleton {
+  display: block;
+  border-radius: var(--as-radius-md);
+  background: linear-gradient(90deg, var(--as-color-surface-container-high) 25%, var(--as-color-surface-container) 50%, var(--as-color-surface-container-high) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-xs);
+  padding: 2px var(--as-space-sm);
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-primary-container);
+  color: var(--as-color-on-primary-container);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-bold);
+}
+.chip--good { background: var(--as-color-verdict-safe-container); color: var(--as-color-verdict-safe); }
+.chip--warn { background: var(--as-color-verdict-caution-container); color: var(--as-color-verdict-caution); }
+.chip--quiet { background: var(--as-color-surface-container-high); color: var(--as-color-on-surface-muted); }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,5 +1,7 @@
 /** Our own 24px line icons (no icon package). Decorative: the text beside them carries the meaning. */
 const PATHS = {
+  mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z',
   home: 'M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-5h4v5',
   plus: 'M12 5v14M5 12h14',
   impact: 'M5 20V11M12 20V4M19 20v-6M3 20h18',
