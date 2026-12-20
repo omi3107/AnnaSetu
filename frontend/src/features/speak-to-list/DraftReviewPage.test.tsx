@@ -316,7 +316,7 @@ it('autoplay blocked shows a play button', async () => {
 it('mic denied: explains and offers typing', async () => {
   withMic(false);
   renderAt('/list', fakeApi());
-  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Speak' }));
   expect(await screen.findByText(/Microphone is blocked/)).toBeInTheDocument();
   expect(screen.getByLabelText('What food do you have?')).toBeInTheDocument();
 });
@@ -325,7 +325,7 @@ it('records, uploads on stop and sends the audio key', async () => {
   withMic(true);
   const api = fakeApi();
   renderAt('/list', api);
-  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Speak' }));
   expect(await screen.findByText(/Recording 0:00 \/ 2:00/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Stop and send' }));
   await waitFor(() => expect(api.turn).toHaveBeenCalledWith('L2', { audioKey: 'audio/L1/a.webm' }));
@@ -337,7 +337,7 @@ it('upload failure keeps the recording and retries', async () => {
   const uploadAudio = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('audio/L2/a.webm');
   const api = fakeApi({ uploadAudio });
   renderAt('/list', api);
-  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Speak' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Stop and send' }));
   expect(await screen.findByText(/Couldn't upload/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -359,12 +359,12 @@ it('shows a sound level and lets the Donor cancel an upload', async () => {
   const uploadAudio = vi.fn(() => new Promise<string>((r) => (release = r)));
   const api = fakeApi({ uploadAudio });
   renderAt('/list', api);
-  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Speak' }));
   expect(await screen.findByRole('meter', { name: 'Sound level' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Stop and send' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
   release('audio/L2/a.webm');
-  expect(await screen.findByRole('button', { name: '🎤 Speak' })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Speak' })).toBeInTheDocument();
   expect(api.turn).not.toHaveBeenCalled();
 });
 
@@ -374,7 +374,7 @@ it('adds photos on the capture screen and saves them on the draft', async () => 
   renderAt('/list', api);
   expect(screen.getByText('A photo is needed before you confirm.')).toBeInTheDocument();
   const file = new File(['x'], 'food.jpg', { type: 'image/jpeg' });
-  await userEvent.upload(screen.getByLabelText('📷 Add photo'), file);
+  await userEvent.upload(screen.getByLabelText('Add photo'), file);
   await waitFor(() => expect(api.patch).toHaveBeenCalledWith('L2', { photoKeys: ['photos/L1/new.jpg'] }));
   expect(await screen.findByText('Photos (1 of 5)')).toBeInTheDocument();
 });
@@ -399,7 +399,7 @@ it('speech: shows words as heard, then sends them as a text Turn in Hindi', asyn
   await changeLanguage('hi');
   const api = fakeApi();
   renderAt('/list', api);
-  await userEvent.click(screen.getByRole('button', { name: '🎤 बोलिए' }));
+  await userEvent.click(screen.getByRole('button', { name: 'बोलिए' }));
   expect(FakeSpeech.last?.lang).toBe('hi-IN');
   act(() => FakeSpeech.last?.hear('40 kilo dal', false));
   expect(await screen.findByText('40 kilo dal')).toBeInTheDocument();
@@ -411,7 +411,7 @@ it('speech: shows words as heard, then sends them as a text Turn in Hindi', asyn
 
 it('speech: mic denied shows the message and typing box', async () => {
   renderAt('/list', fakeApi());
-  await userEvent.click(screen.getByRole('button', { name: '🎤 Speak' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Speak' }));
   act(() => {
     FakeSpeech.last?.onerror?.({ error: 'not-allowed' });
     FakeSpeech.last?.onend?.();
@@ -424,6 +424,6 @@ it('speech: browser without Web Speech offers typing only', async () => {
   vi.stubGlobal('webkitSpeechRecognition', undefined);
   renderAt('/list', fakeApi());
   expect(screen.getByText(/Voice input isn't available/)).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '🎤 Speak' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Speak' })).not.toBeInTheDocument();
   expect(screen.getByLabelText('What food do you have?')).toBeInTheDocument();
 });
