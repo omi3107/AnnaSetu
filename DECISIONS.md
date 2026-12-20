@@ -370,6 +370,7 @@ One React app, installable from the browser. Later: Capacitor wrap for app store
 - Note: M3 likely has no official chart library (unverified); mobile charts = a chart library styled with M3 colours/type.
 - Risk noted: two design languages in one responsive app → shared design tokens (brand colours, winter palette, spacing) so it still feels like one product.
 - To verify before install: React packages + licences (Material Web / M3 React option, Untitled UI React free vs PRO, Carbon Charts React).
+- **Revised by D112 / ADR 0006:** Carbon data-vis rules return for mobile charts (UI components unchanged).
 
 ### D57 · Winter effect on initial (hero) screens only — Decided · Tier: Built
 Reference: Winter Hacks hero section. Only the first/landing section of screens; inner working screens stay plain for clarity.
@@ -380,6 +381,7 @@ Reference: Winter Hacks hero section. Only the first/landing section of screens;
 - Our flavour for realism: 2–3 depth layers (near flakes bigger/faster, far ones small/slow), gentle wind sway, occasional gust, soft frost on card edges.
 - Respect `prefers-reduced-motion`, pause when tab hidden, keep text contrast, never behind safety verdicts or critical info.
 - Build our own version; no copying their assets or code.
+- **Updated by D112:** realistic soft flakes, frost and mist (spec in `docs/design/design.md` §8), pending the user's reference.
 
 ---
 
@@ -860,6 +862,16 @@ Why: the AWS account (Free plan) cannot use Bedrock (quota 0, NOT_AUTHORIZED; su
 - **On any Gemini error:** main → fallback model → keyword filler (rule-based) → "Fill in myself". A failed question uses the config wording.
 - **Data outside India:** user confirmed on 2026-12-20 that sending Donor text and photos to Google is OK for the demo only.
 - **Credit guard (D110):** `gemini` meter, 500 calls/day (protects the free quota). Per-user `voice_turns` (25/day) counts text Turns too.
+
+### D112 · UI/UX redesign: kits, Zomato-style patterns, winter effect — Decided (kits, inspiration, winter scope: user 2026-12-20; tokens and details: our defaults, changeable) · Tier: Designed (docs; build next)
+Details in `docs/design/design.md` and `docs/design/screens/`. Extends D52, D56, D57, D66, D68.
+- **Target:** phone first (390×844) for the demo video; desktop second.
+- **Kits:** Material 3 for mobile UI, Untitled UI for desktop UI (as D56). **Charts and diagrams:** Carbon data-vis rules on mobile, Untitled UI on desktop (changes D56, ADR 0006). One shared token set in `frontend/src/design/`. No kit package installed without asking.
+- **Inspiration:** Zomato's skeletons and feel only (home feed of cards, role-aware bottom nav, status timelines, live map + bottom sheet, sticky action bar, quick actions). Never its brand, logo, colours, names or assets.
+- **Brand tokens:** winter indigo `#1F4E8C` + saffron `#C2571A`, light theme only; Verdict colours unchanged in meaning, always icon + label.
+- **Navigation:** 3–5 bottom tabs per active role (replaces the 10-item nav).
+- **Winter effect:** only Splash, Landing, Sign-in (optional, off, on the public dashboard header). Canvas + CSS, no library, 3 depth layers, ≤ 140 flakes on phone, pauses when hidden, static under reduced motion, toggle saved locally. Realistic soft flakes replace D57's pixel style for now; **to match the user's reference image and site when shared**.
+- **New screens in the redesign:** Splash, public Landing, Donor home (feed). The rest restyle existing screens.
 
 ## Open questions
 - ShareFood guidance pages (sharefood.fssai.gov.in) not read: site unreachable from here.
