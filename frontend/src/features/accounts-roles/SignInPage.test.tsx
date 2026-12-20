@@ -46,7 +46,7 @@ it('new email → code → "choose" screen with no roles (criterion 1)', async (
   const auth = signedOut(fakeCognito(), makeMe({ roles: [] }));
   const { router } = renderRoute('/sign-in', auth);
   await enterEmail(user);
-  expect(await screen.findByText('We sent an 8-digit code to new@x.in.')).toBeInTheDocument();
+  expect(await screen.findByText('We sent your 8-digit code to new@x.in.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Send a new code in 30 s/ })).toBeDisabled();
   await user.type(screen.getByLabelText('8-digit code'), '12345678');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -115,4 +115,15 @@ it('change email goes back to the email step', async () => {
   await enterEmail(user, 'a@x.in');
   await user.click(await screen.findByRole('button', { name: 'Change email' }));
   expect(screen.getByLabelText('Email')).toBeInTheDocument();
+});
+
+it('a new email gets a 6-digit code box', async () => {
+  const user = userEvent.setup();
+  const cognito = fakeCognito({ start: vi.fn(async (email: string) => ({ email, kind: 'signUp' as const, session: 's1' })) });
+  const auth = signedOut(cognito);
+  renderRoute('/sign-in', auth);
+  await enterEmail(user);
+  await user.type(await screen.findByLabelText('6-digit code'), '123456');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(auth.completeSignIn).toHaveBeenCalled();
 });

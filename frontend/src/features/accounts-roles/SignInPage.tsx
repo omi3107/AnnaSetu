@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { WinterHero } from '../../design';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { useAuth } from './AuthContext';
-import { CognitoError, type PendingSignIn } from './cognito';
+import { CODE_LENGTH, CognitoError, type PendingSignIn } from './cognito';
 import './auth.css';
 
 /** Cognito allows 3 tries per code; after that the user must ask for a new one. */
@@ -13,7 +13,7 @@ export const RESEND_AFTER_S = 30;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Step = 'email' | 'sending' | 'code' | 'verifying';
-type Problem = 'emailInvalid' | 'codeWrong' | 'codeExpired' | 'tooManyCodeTries' | 'tooManyTries' | 'network' | 'unknown';
+type Problem = 'emailInvalid' | 'codeWrong' | 'codeExpired' | 'confirmed' | 'tooManyCodeTries' | 'tooManyTries' | 'network' | 'unknown';
 
 function problemOf(e: unknown): Problem {
   if (!(e instanceof CognitoError)) return 'unknown';
@@ -23,6 +23,8 @@ function problemOf(e: unknown): Problem {
     case 'CODE_EXPIRED':
     case 'SESSION_EXPIRED':
       return 'codeExpired';
+    case 'CONFIRMED_SIGN_IN_AGAIN':
+      return 'confirmed';
     case 'TOO_MANY_TRIES':
       return 'tooManyTries';
     case 'NETWORK':
@@ -51,6 +53,8 @@ export function SignInPage() {
     const id = setTimeout(() => setResendIn((s) => s - 1), 1000);
     return () => clearTimeout(id);
   }, [resendIn]);
+
+  const digits = CODE_LENGTH[pending?.kind ?? 'signIn'];
 
   async function sendCode(e?: FormEvent) {
     e?.preventDefault();
@@ -88,7 +92,7 @@ export function SignInPage() {
 
   async function verify(e: FormEvent) {
     e.preventDefault();
-    if (!pending || !/^\d{8}$/.test(code) || wrongTries >= MAX_CODE_TRIES) return;
+    if (!pending || code.length !== digits || wrongTries >= MAX_CODE_TRIES) return;
     setStep('verifying');
     setProblem(null);
     let tokens;
@@ -149,20 +153,20 @@ export function SignInPage() {
         {(step === 'code' || step === 'verifying') && pending && (
           <form onSubmit={verify} className="signin__form" noValidate>
             <h2>{t('auth.codeTitle')}</h2>
-            <p className="auth-muted">{t('auth.codeSent', { email: pending.email })}</p>
+            <p className="auth-muted">{t('auth.codeSent', { email: pending.email, digits })}</p>
             <label className="auth-field">
-              {t('auth.code')}
+              {t('auth.code', { digits })}
               <input
                 className="auth-code"
                 autoComplete="one-time-code"
                 inputMode="numeric"
-                maxLength={8}
+                maxLength={digits}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, digits))}
                 disabled={step === 'verifying' || locked}
               />
             </label>
-            <button type="submit" disabled={step === 'verifying' || locked || code.length !== 8}>
+            <button type="submit" disabled={step === 'verifying' || locked || code.length !== digits}>
               {step === 'verifying' ? t('auth.checking') : t('auth.signIn')}
             </button>
             <div className="auth-actions">

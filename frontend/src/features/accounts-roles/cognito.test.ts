@@ -76,3 +76,17 @@ it('refresh keeps the refresh token; revoke sends it', async () => {
   await auth.revoke('r1');
   expect(calls[1]).toEqual({ target: 'RevokeToken', body: { ClientId: 'c', Token: 'r1' } });
 });
+
+it('never-confirmed email: sends the sign-up code again', async () => {
+  const { fetch, calls } = fakeFetch({
+    SignUp: () => exists,
+    InitiateAuth: () => [400, { __type: 'UserNotConfirmedException', message: 'x' }],
+    ResendConfirmationCode: () => [200, {}],
+    ConfirmSignUp: () => [200, {}],
+  });
+  const auth = createCognitoAuth({ region: 'ap-south-1', clientId: 'c', fetch });
+  const pending = await auth.start('a@x.in');
+  expect(pending.kind).toBe('signUp');
+  await expect(auth.verify(pending, '123456')).rejects.toMatchObject({ code: 'CONFIRMED_SIGN_IN_AGAIN' });
+  expect(calls.map((c) => c.target)).toEqual(['SignUp', 'InitiateAuth', 'ResendConfirmationCode', 'ConfirmSignUp']);
+});

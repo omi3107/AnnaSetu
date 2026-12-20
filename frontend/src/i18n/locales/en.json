@@ -150,8 +150,8 @@
     "sendCode": "Send code",
     "sending": "Sending code…",
     "codeTitle": "Enter the code",
-    "codeSent": "We sent an 8-digit code to {{email}}.",
-    "code": "8-digit code",
+    "codeSent": "We sent your {{digits}}-digit code to {{email}}.",
+    "code": "{{digits}}-digit code",
     "signIn": "Sign in",
     "checking": "Checking…",
     "resend": "Send a new code",
@@ -167,7 +167,8 @@
       "tooManyCodeTries": "Too many wrong codes. Send a new code to try again.",
       "tooManyTries": "Too many tries. Wait a few minutes, then try again.",
       "network": "No connection. Check your internet and try again.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "Something went wrong. Try again.",
+      "confirmed": "Email confirmed. Tap Change email, then send a code again to sign in."
     },
     "welcome": {
       "title": "Welcome! How will you use AnnaSetu?",

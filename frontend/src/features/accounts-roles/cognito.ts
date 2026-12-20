@@ -20,11 +20,15 @@ export interface PendingSignIn {
   session: string;
 }
 
+/** Cognito fixes these lengths: 6 for the sign-up confirmation, 8 for the sign-in email code. */
+export const CODE_LENGTH = { signUp: 6, signIn: 8 } as const;
+
 export type CognitoErrorCode =
   | 'CODE_WRONG'
   | 'CODE_EXPIRED'
   | 'TOO_MANY_TRIES'
   | 'SESSION_EXPIRED'
+  | 'CONFIRMED_SIGN_IN_AGAIN'
   | 'NETWORK'
   | 'UNKNOWN';
 
@@ -118,8 +122,15 @@ export function createCognitoAuth(config: CognitoConfig) {
       } catch (e) {
         if (!(e instanceof CognitoError) || (e as { type?: string }).type !== 'UsernameExistsException') throw e;
       }
-      const res = await startEmailOtp(email);
-      return { email, kind: 'signIn', session: String(res.Session ?? '') };
+      // An account that never confirmed its first code gets that code again.
+      try {
+        const res = await startEmailOtp(email);
+        return { email, kind: 'signIn', session: String(res.Session ?? '') };
+      } catch (e) {
+        if ((e as { type?: string }).type !== 'UserNotConfirmedException') throw e;
+        await call('ResendConfirmationCode', { ClientId, Username: email });
+        return { email, kind: 'signUp', session: '' };
+      }
     },
 
     /** Checks the code; returns tokens. Wrong code throws CODE_WRONG (the session stays usable). */
@@ -132,7 +143,9 @@ export function createCognitoAuth(config: CognitoConfig) {
           ...(pending.session ? { Session: pending.session } : {}),
         });
         // Sign in right away with the session ConfirmSignUp returns (no second code).
-        return tokens(await startEmailOtp(pending.email, String(confirmed.Session ?? '')));
+        const session = String(confirmed.Session ?? '');
+        if (!session) throw new CognitoError('CONFIRMED_SIGN_IN_AGAIN', 'Confirmed without a session');
+        return tokens(await startEmailOtp(pending.email, session));
       }
       const res = await call('RespondToAuthChallenge', {
         ClientId,
