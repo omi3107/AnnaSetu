@@ -26,3 +26,9 @@
 - Donor → Caution → Site accept → Volunteer claim/pickup/hand-over → Site confirm → impact 60 meals: works.
 - Fixed: job photo uploads (Split Proof, Hand-over) crashed on live (Uploads Lambda had no audit/event settings); now uses only job store + media. Api stack redeployed; live Lambda checked.
 - Not re-run with a real hand-over photo (needs 3 sign-ins). Mic, camera, GPS, push: phone only.
+
+## Sage restyle + listing fixes (D113)
+- Palette swapped to warm sage/oatmeal (tokens only); BoardUI not adopted (needs Tailwind v4).
+- Listing: "Keep this dish together" switch, Confirm at end of form, speech language choice (default Hindi).
+- Pushed `9a6f7a9`; Amplify manual job 6 SUCCEED, live bundle `index-CTMN6JNt.js`.
+- Open: real Hindi speech untested on phone; PNG app icons still old blue.
