@@ -14,7 +14,8 @@
     "notifications": "Alerts",
     "account": "Account",
     "org": "Organization",
-    "myImpact": "My impact"
+    "myImpact": "My impact",
+    "admin": "Admin"
   },
   "language": {
     "label": "Language",

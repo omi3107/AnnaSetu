@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { changeLanguage } from '../i18n';
+import { fakeAuth } from '../test/fakeAuth';
 import { renderRoute, setViewportDesktop } from '../test/renderRoute';
 
 describe('app routing and shells', () => {
@@ -34,6 +35,21 @@ describe('app routing and shells', () => {
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
   });
 
+  it.each([
+    ['DONOR', ['Home', 'My impact', 'Alerts', 'Account']],
+    ['SITE_INCHARGE', ['Site', 'Offers', 'Alerts', 'Account']],
+    ['PLATFORM_ADMIN', ['Admin', 'Impact', 'Alerts', 'Account']],
+  ] as const)('shows only the %s destinations', (role, names) => {
+    renderRoute('/account', fakeAuth({ activeRole: { role } }));
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(names);
+  });
+
+  it('floats List food for Donors on Home', () => {
+    renderRoute('/');
+    expect(screen.getByRole('link', { name: 'List food' })).toHaveAttribute('href', '/list');
+  });
+
   it('shows not found for unknown paths', () => {
     renderRoute('/nope');
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
@@ -41,7 +57,7 @@ describe('app routing and shells', () => {
 
   it('navigates with the nav bar and switches every label to Hindi', async () => {
     const user = userEvent.setup();
-    const { router } = renderRoute('/');
+    const { router } = renderRoute('/', fakeAuth({ activeRole: { role: 'VOLUNTEER' } }));
     await user.click(screen.getByRole('link', { name: 'Jobs' }));
     expect(router.state.location.pathname).toBe('/jobs');
 

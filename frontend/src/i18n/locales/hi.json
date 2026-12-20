@@ -14,7 +14,8 @@
     "notifications": "सूचनाएँ",
     "account": "खाता",
     "org": "संगठन",
-    "myImpact": "मेरा असर"
+    "myImpact": "मेरा असर",
+    "admin": "एडमिन"
   },
   "language": {
     "label": "भाषा",
