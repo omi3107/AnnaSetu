@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AnnaSetu demo deck</title>
+<style>
+  :root { --cream:#F2EBDF; --ink:#171512; --dark:#141A16; --sage:#3F6B52; --sage2:#5E8C70; --accent:#E2592A; --muted:#8A857C; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1920px; height:1080px; overflow:hidden; background:#000; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; font-family:'Segoe UI',sans-serif; }
+  .scene { position:absolute; inset:0; opacity:0; }
+  .cream { background:var(--cream); color:var(--ink); }
+  .dark { background:var(--dark); color:#F4EFE6; }
+  .h { font-family:'Bahnschrift',sans-serif; font-stretch:condensed; font-weight:700; text-transform:uppercase; letter-spacing:-1px; line-height:.95; }
+  .mono { font-family:Consolas,monospace; letter-spacing:4px; text-transform:uppercase; }
+  .label { position:absolute; left:110px; top:110px; font-size:30px; color:var(--accent); font-weight:700; }
+  .cite { font-family:Consolas,monospace; font-size:22px; color:var(--muted); }
+  .acc { color:var(--accent); }
+  .sg { color:var(--sage); }
+  .a { will-change:transform,opacity; }
+  /* progress bar */
+  #bar { position:absolute; left:110px; right:110px; top:58px; display:flex; gap:14px; z-index:10; }
+  #bar div { flex:1; height:5px; background:rgba(128,128,128,.35); position:relative; }
+  #bar div i { position:absolute; left:0; top:0; bottom:0; background:currentColor; width:0; }
+  /* phone */
+  .phone { position:absolute; right:200px; top:110px; width:420px; height:880px; border-radius:62px; background:#111; padding:16px; box-shadow:18px 22px 0 rgba(0,0,0,.12), 0 30px 60px rgba(0,0,0,.25); }
+  .phone .scr { position:relative; width:100%; height:100%; border-radius:48px; overflow:hidden; background:#fff; }
+  .phone img { position:absolute; left:0; top:0; width:100%; opacity:0; }
+  .tabs { position:absolute; left:110px; top:170px; display:flex; gap:14px; font-size:34px; }
+  .tabs span { padding:10px 22px; color:#9a948a; }
+  .tabs span.on { background:var(--ink); color:#fff; }
+  .snow i { position:absolute; width:6px; height:6px; border-radius:50%; background:#fff; }
+  .box { position:absolute; border:3px solid #3a463e; background:#1d2620; color:#dfe8e1; border-radius:14px; padding:14px 18px; font-size:26px; font-weight:600; text-align:center; transition:none; }
+  .box small { display:block; font-size:18px; font-weight:400; color:#9fb0a5; margin-top:4px; }
+  .box.on { border-color:var(--accent); background:#2b1d16; color:#fff; box-shadow:0 0 0 6px rgba(226,89,42,.25); }
+  .wire { position:absolute; background:#3a463e; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bar"><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div></div>
+
+  <!-- 1 HOOK -->
+  <section class="scene dark" id="s-hook">
+    <div class="snow"></div>
+    <div class="label mono a" data-in="0">01 · The problem</div>
+    <div class="mono a" data-in=".3" style="position:absolute;left:110px;top:330px;font-size:30px;">Food thrown away by homes in India, every year</div>
+    <div class="h a" data-in=".5" style="position:absolute;left:100px;top:390px;font-size:300px;"><span data-count="78" data-from=".6" data-to="2.6">0</span><span style="font-size:150px"> million tonnes</span></div>
+    <div class="h a acc" data-in="5.6" style="position:absolute;left:110px;top:720px;font-size:120px;">55 kg for every person</div>
+    <div class="cite a" data-in="1" style="position:absolute;left:110px;top:900px;">UNEP Food Waste Index Report 2024 · household food waste, India</div>
+  </section>
+
+  <!-- 2 LOCAL -->
+  <section class="scene cream" id="s-local">
+    <div style="position:absolute;left:0;top:0;bottom:0;width:820px;background:var(--dark);"></div>
+    <div class="snow" style="position:absolute;left:0;top:0;bottom:0;width:820px;overflow:hidden"></div>
+    <div class="label mono a" data-in="0">01 · The problem</div>
+    <div class="h a" data-in=".3" style="position:absolute;left:110px;top:360px;font-size:110px;color:#F4EFE6;">11:00 PM</div>
+    <div class="a" data-in=".6" style="position:absolute;left:110px;top:480px;font-size:40px;color:#cfd8d1;width:620px;">A winter wedding in Delhi. Dinner is over.</div>
+    <div class="mono a acc" data-in="1.2" style="position:absolute;left:920px;top:300px;font-size:28px;font-weight:700;">One wedding</div>
+    <div class="h a" data-in="1.3" style="position:absolute;left:910px;top:340px;font-size:300px;"><span data-count="300" data-from="1.4" data-to="3.2">0</span></div>
+    <div class="a" data-in="1.8" style="position:absolute;left:920px;top:630px;font-size:44px;font-weight:600;">plates left over</div>
+    <div class="a" data-in="7.4" style="position:absolute;left:920px;top:740px;font-size:40px;width:860px;line-height:1.3;">A few km away, a <b class="sg">night shelter</b> still has people <b class="acc">waiting for dinner.</b></div>
+    <div class="cite a" data-in="2" style="position:absolute;left:920px;top:920px;">Illustrative example from our demo story</div>
+  </section>
+
+  <!-- 3 WHY -->
+  <section class="scene dark" id="s-why">
+    <div class="label mono a" data-in="0">02 · Why food still goes to waste</div>
+    <div class="h a" data-in=".2" style="position:absolute;left:110px;top:230px;font-size:120px;">They want to give it away.</div>
+    <div class="h a acc" data-in="1.9" style="position:absolute;left:110px;top:350px;font-size:120px;">Giving is hard.</div>
+    <div style="position:absolute;left:110px;top:560px;display:grid;grid-template-columns:820px 820px;row-gap:60px;font-size:46px;font-weight:600;">
+      <div class="a" data-in="3.4"><span class="mono acc" style="font-size:26px">01 </span>Is it still safe?</div>
+      <div class="a" data-in="4.6"><span class="mono acc" style="font-size:26px">02 </span>Which shelter needs it?</div>
+      <div class="a" data-in="6.2"><span class="mono acc" style="font-size:26px">03 </span>Who carries it at midnight?</div>
+      <div class="a" data-in="8.2"><span class="mono acc" style="font-size:26px">04 </span>Will anyone reply in time?</div>
+    </div>
+  </section>
+
+  <!-- 4 REVEAL -->
+  <section class="scene cream" id="s-reveal">
+    <div class="label mono a" data-in="0">03 · How it works</div>
+    <div class="h a sg" data-in=".2" style="position:absolute;left:100px;top:330px;font-size:260px;">AnnaSetu</div>
+    <div class="a" data-in="1.4" style="position:absolute;left:110px;top:620px;font-size:52px;font-weight:600;width:1300px;">A bridge that gets surplus food to shelters <span class="acc">tonight, safely.</span></div>
+    <div class="mono a" data-in="2.2" style="position:absolute;left:110px;top:820px;font-size:26px;color:var(--muted);">Anna = food · Setu = bridge</div>
+  </section>
+
+  <!-- 5-8 DEMO -->
+  <section class="scene cream" id="s-demo">
+    <div class="label mono">03 · How it works</div>
+    <div class="tabs mono"><span>1 Speak</span><span>2 Check</span><span>3 Match</span><span>4 Deliver</span></div>
+    <div id="demo-text"></div>
+    <div class="phone"><div class="scr" id="scr"></div></div>
+  </section>
+
+  <!-- 9 PROOF -->
+  <section class="scene cream" id="s-proof">
+    <div class="label mono a" data-in="0">04 · Does it work?</div>
+    <div class="h a" data-in=".2" style="position:absolute;left:110px;top:250px;font-size:110px;">Live on AWS, end to end.</div>
+    <div class="h a sg" data-in="2.5" style="position:absolute;left:100px;top:400px;font-size:300px;"><span data-count="60" data-from="2.6" data-to="4.6">0</span></div>
+    <div class="a" data-in="3" style="position:absolute;left:110px;top:700px;font-size:46px;font-weight:600;width:1000px;">meals served in our live test, <span class="acc">each confirmed by the shelter itself.</span></div>
+    <div class="cite a" data-in="4" style="position:absolute;left:110px;top:900px;">Phone shows the dashboard with demo data</div>
+    <div class="phone"><div class="scr"><img src="shots/b7-1-impact.png" class="pimg" data-at="0"><img src="shots/b7-2-impact-charts.png" class="pimg" data-at="5.5"></div></div>
+  </section>
+
+  <!-- 10 AWS -->
+  <section class="scene dark" id="s-aws">
+    <div class="label mono a" data-in="0">05 · Built on AWS</div>
+    <div class="h a" data-in=".2" style="position:absolute;left:110px;top:170px;font-size:72px;width:1750px;">Serverless, because food rescue <span class="acc">comes in bursts.</span></div>
+    <div class="mono a" data-in=".6" style="position:absolute;left:110px;top:270px;font-size:24px;color:#9fb0a5;">Region ap-south-1 (Mumbai) · nothing runs between late nights</div>
+    <div id="diagram" class="a" data-in=".8" style="position:absolute;left:110px;top:340px;width:1160px;height:660px;border:2px solid #2c362f;border-radius:18px;"></div>
+    <div id="awscard" style="position:absolute;left:1330px;top:360px;width:480px;"></div>
+  </section>
+
+  <!-- 11 CLOSE -->
+  <section class="scene dark" id="s-close">
+    <div class="snow"></div>
+    <div class="h a" data-in=".2" style="position:absolute;left:110px;top:300px;font-size:100px;">Good food shouldn't go to waste</div>
+    <div class="h a acc" data-in="1.2" style="position:absolute;left:110px;top:410px;font-size:100px;">on a cold night.</div>
+    <div class="h a sg" data-in="3.2" style="position:absolute;left:110px;top:600px;font-size:70px;color:#8fc0a0;">AnnaSetu · Today's leftovers, tonight's dinner.</div>
+    <div class="mono a" data-in="3.8" style="position:absolute;left:110px;top:800px;font-size:26px;line-height:1.8;color:#cfd8d1;">main.d2zhv6chprqcpl.amplifyapp.com<br>github.com/omi3107/AnnaSetu<br>WeMakeDevs × AWS Winter Hacks 2026</div>
+  </section>
+</div>
+
+<script>
+// Scene durations = voice clip length + pad (filled by render.mjs via window.DUR).
+const ORDER = ['hook','local','why','reveal','speak','check','match','deliver','proof','aws','close'];
+const SEG = { hook:0, local:0, why:1, reveal:2, speak:2, check:2, match:2, deliver:2, proof:3, aws:4, close:5 };
+const SCENE_EL = { speak:'s-demo', check:'s-demo', match:'s-demo', deliver:'s-demo' };
+window.DUR = window.DUR || { hook:10.6, local:14, why:12.3, reveal:5.6, speak:14, check:12, match:11.6, deliver:12.2, proof:10.6, aws:48.3, close:9.5 };
+const DEMO = {
+  speak:   { tab:0, h:'Just speak', sub:'Hindi, English or Hinglish. Add a photo.', f:'<b class="sg">AI fills the form</b> · asks out loud for what is missing', shots:[['b3-1-donor-home',0],['b3-2-speak',2.5]] },
+  check:   { tab:1, h:'A safety verdict, with reasons', sub:'Safe-until time from versioned rules.', f:'<b class="sg">Notifies, never blocks</b> · people decide', shots:[['b3-3-draft-review',0],['b3-4-draft-confirm-bar',7]] },
+  match:   { tab:2, h:'Split by need. Moves on if no reply.', sub:'Each Site sees why it was picked.', f:'<b class="sg">Reply window</b> · offer passes to the next shelter', shots:[['b3-5-listing-progress',0],['b4-3-offer-detail',6]] },
+  deliver: { tab:3, h:'Claim, check, track, confirm', sub:'Pickup checklist and live tracking.', f:'<b class="sg">Shelter confirms</b> · meals served counted', shots:[['b5-1-volunteer-jobs',0],['b5-4-checklist',2.6],['b5-3-job-screen',5.6],['b4-4-delivery',8.6]] },
+};
+const AWS = [
+  ['cognito','Amazon Cognito','Sign-in for every role', 'Cognito'],
+  ['apigw','API Gateway','REST + WebSocket', 'API Gateway'],
+  ['lambda','AWS Lambda','All app logic, Python', 'Lambda'],
+  ['ddb','Amazon DynamoDB','Listings, jobs, audit log + Streams', 'DynamoDB'],
+  ['sfn','Step Functions + EventBridge Scheduler','Reply windows, timeouts', 'Step Functions'],
+  ['loc','Amazon Location','Routes + volunteer tracking', 'Amazon Location'],
+  ['polly','Polly · S3 · SNS','Spoken questions, photos, alerts', 'Polly'],
+  ['amp','Amplify + AWS CDK','Hosting + infra as code', 'Amplify'],
+];
+const AWS_TEXT = "It runs serverless on AWS in Mumbai, because food rescue comes in bursts: late nights and wedding season. Cognito signs in every role. API Gateway and Lambda run the app. DynamoDB holds listings, jobs and the audit log, and its streams update the impact numbers. Step Functions and EventBridge Scheduler run reply windows and timeouts. Amazon Location plans routes and tracks volunteers. Polly speaks the questions, S3 keeps the photos, and SNS sends alerts. Amplify hosts it, and the CDK deploys it all. For this demo, Gemini fills the form; Bedrock in Mumbai is wired in to take over.";
+
+// diagram layout (inside #diagram, 1160x660)
+const BOX = {
+  users:[30,270,170,'People','Donor · Site · Volunteer'],
+  amp:[250,60,230], cognito:[250,470,230], apigw:[540,270,230], lambda:[830,270,230],
+  ddb:[830,480,230], sfn:[540,480,230], loc:[830,60,230], polly:[540,60,230],
+};
+const dg = document.getElementById('diagram');
+const wires = [[200,310,50,4],[480,310,60,4],[770,310,60,4],[940,350,4,130],[940,140,4,130],[770,520,60,4],[650,140,4,130],[360,140,4,170],[360,350,4,120]];
+for (const [x,y,w,h] of wires) { const d=document.createElement('div'); d.className='wire'; Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'}); dg.appendChild(d); }
+for (const [k,[x,y,w,t,s]] of Object.entries(BOX)) {
+  const a = AWS.find(r=>r[0]===k);
+  const d=document.createElement('div'); d.className='box'; d.id='b-'+k;
+  d.innerHTML=(t||a[1])+'<small>'+(s||a[2])+'</small>';
+  Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px'}); dg.appendChild(d);
+}
+const AWS_AT = AWS.map(r => AWS_TEXT.indexOf(r[3]) / AWS_TEXT.length);
+
+// snow
+document.querySelectorAll('.snow').forEach(s => { for (let i=0;i<70;i++){ const f=document.createElement('i'); f.dataset.x=Math.random(); f.dataset.s=.3+Math.random()*.7; f.dataset.o=Math.random(); s.appendChild(f);} if(!s.style.position){s.style.position='absolute';s.style.inset='0';} });
+
+const ease = x => x<=0?0:x>=1?1:1-Math.pow(1-x,3);
+const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+function anim(root, lt) {
+  root.querySelectorAll('.a').forEach(el => { const p=ease((lt-parseFloat(el.dataset.in||0))/.6); el.style.opacity=p; el.style.transform=`translateY(${(1-p)*40}px)`; });
+  root.querySelectorAll('[data-count]').forEach(el => { const p=ease((lt-el.dataset.from)/(el.dataset.to-el.dataset.from)); el.textContent=Math.round(p*el.dataset.count).toLocaleString('en-IN'); });
+  root.querySelectorAll('.snow i').forEach(f => { const s=+f.dataset.s, x=+f.dataset.x; const y=((+f.dataset.o + lt*0.05*s) % 1); f.style.left=(x*100 + Math.sin(lt*s+x*9)*1.5)+'%'; f.style.top=(y*110-5)+'%'; f.style.opacity=.15+.45*s; f.style.transform=`scale(${s})`; });
+  root.querySelectorAll('.pimg').forEach((im,i,all) => { const at=+im.dataset.at; const nx=all[i+1]?+all[i+1].dataset.at:1e9; im.style.opacity = lt<at?0: lt<nx?ease((lt-at)/.4)*(i===0?1:1) : 1-ease((lt-nx)/.4); });
+}
+function renderDemo(key, lt) {
+  const d = DEMO[key];
+  document.querySelectorAll('#s-demo .tabs span').forEach((s,i)=>s.className=i===d.tab?'on':'');
+  const tx = document.getElementById('demo-text');
+  if (tx.dataset.k !== key) {
+    tx.dataset.k = key;
+    tx.innerHTML = `<div class="h a" data-in=".1" style="position:absolute;left:110px;top:330px;font-size:104px;width:1050px;">${d.h}</div>
+      <div class="a" data-in=".5" style="position:absolute;left:110px;top:${d.h.length>26?580:470}px;font-size:44px;width:1050px;">${d.sub}</div>
+      <div class="a" data-in="1.2" style="position:absolute;left:110px;top:${d.h.length>26?680:570}px;font-size:40px;width:1050px;">${d.f}</div>`;
+    const scr = document.getElementById('scr'); scr.innerHTML = d.shots.map(([n,at])=>`<img class="pimg" src="shots/${n}.png" data-at="${at}">`).join('');
+  }
+  anim(document.getElementById('s-demo'), lt);
+  // first screen of a step appears without fade
+  const first = document.querySelector('#scr .pimg'); if (first && lt < .4) first.style.opacity = 1;
+}
+function renderAws(lt) {
+  const dur = DUR.aws - .7; let cur = -1;
+  AWS_AT.forEach((f,i)=>{ if (lt >= f*dur - .2) cur = i; });
+  AWS.forEach((r,i)=> document.getElementById('b-'+r[0]).classList.toggle('on', i===cur));
+  const card = document.getElementById('awscard');
+  if (cur >= 0) {
+    const r = AWS[cur]; const since = lt - (AWS_AT[cur]*dur - .2); const p = ease(since/.4);
+    if (card.dataset.k != cur) { card.dataset.k = cur; card.innerHTML = `<div class="mono acc" style="font-size:24px;font-weight:700">${cur+1} of ${AWS.length}</div><div class="h" style="font-size:72px;margin-top:16px">${r[1]}</div><div style="font-size:34px;margin-top:20px;color:#cfd8d1">${r[2]}</div>`; }
+    card.style.opacity = p; card.style.transform = `translateX(${(1-p)*40}px)`;
+  } else card.style.opacity = 0;
+}
+let starts = {};
+function layout(){ let t=0; for (const k of ORDER){ starts[k]=t; t+=DUR[k]; } return t; }
+window.TOTAL = layout();
+window.render = function(t) {
+  let cur = ORDER[ORDER.length-1];
+  for (const k of ORDER) if (t >= starts[k]) cur = k;
+  const lt = t - starts[cur];
+  const elId = SCENE_EL[cur] || 's-'+cur;
+  document.querySelectorAll('.scene').forEach(s => s.style.opacity = 0);
+  const el = document.getElementById(elId);
+  // scene fade in (except demo steps that follow each other)
+  const prev = ORDER[ORDER.indexOf(cur)-1];
+  const cont = SCENE_EL[cur] && prev && SCENE_EL[prev];
+  el.style.opacity = cont ? 1 : ease(lt/.45);
+  const fadeOut = cur==='close' ? 1-ease((lt-(DUR.close-1.2))/1.2) : 1;
+  el.style.opacity *= fadeOut;
+  if (DEMO[cur]) renderDemo(cur, lt); else anim(el, lt);
+  if (cur==='aws') renderAws(lt);
+  // progress bar
+  const bar = document.getElementById('bar'); bar.style.color = el.classList.contains('dark') ? '#F4EFE6' : '#171512';
+  const segStart = {}, segEnd = {};
+  for (const k of ORDER){ const s=SEG[k]; segStart[s]=Math.min(segStart[s]??1e9, starts[k]); segEnd[s]=Math.max(segEnd[s]??0, starts[k]+DUR[k]); }
+  bar.querySelectorAll('i').forEach((b,i)=> b.style.width = (clamp((t-segStart[i])/(segEnd[i]-segStart[i]),0,1)*100)+'%');
+  bar.style.opacity = cur==='close' ? fadeOut : 1;
+};
+if (!window.NO_AUTOPLAY) { const t0=performance.now(); (function loop(){ const t=(performance.now()-t0)/1000; render(t % TOTAL); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>
