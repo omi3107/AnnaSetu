@@ -5,6 +5,7 @@ import os
 from typing import Any
 
 import boto3
+from botocore.config import Config
 
 from annasetu.adapters.event_publisher import EventBridgePublisher
 from annasetu.adapters.idempotency import IdempotencyStore
@@ -21,7 +22,21 @@ def env(name: str) -> str:
 @functools.cache
 def client(service: str) -> Any:
     """One boto3 client per service per Lambda container (reused across invocations)."""
+    if service == "s3":
+        return s3_client()
     return boto3.client(service)
+
+
+def s3_client(region: str | None = None) -> Any:
+    """S3 on the regional address with SigV4: the browser PUTs to presigned links,
+    and the global address 307-redirects for new buckets, which fails CORS."""
+    region = region or os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
+    return boto3.client(
+        "s3",
+        region_name=region,
+        endpoint_url=f"https://s3.{region}.amazonaws.com",
+        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+    )
 
 
 def event_publisher() -> EventBridgePublisher:

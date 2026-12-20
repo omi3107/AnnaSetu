@@ -39,3 +39,15 @@ def test_food_safety_adapters_from_env(monkeypatch):
     assert wiring.listing_store() is not None
     assert wiring.clock_scheduler() is not None
     assert wiring.safety_rules().version == "safety_rules_v1"
+
+
+def test_presigned_links_use_the_regional_s3_address(monkeypatch):
+    # Global s3.amazonaws.com 307-redirects for new buckets; browsers fail CORS on that.
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "x")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "y")
+    from annasetu.adapters.media import MediaStore
+    from annasetu.adapters.wiring import s3_client
+
+    url = MediaStore(s3_client("ap-south-1"), bucket="media-b").presign_put("k.jpg", "image/jpeg")
+    assert url.startswith("https://media-b.s3.ap-south-1.amazonaws.com/k.jpg?")
+    assert "X-Amz-Algorithm=AWS4-HMAC-SHA256" in url
