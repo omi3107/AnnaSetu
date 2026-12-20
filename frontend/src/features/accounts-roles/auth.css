@@ -57,3 +57,5 @@
 .auth-list li { padding: var(--as-space-md); border-radius: var(--as-radius-md); background: var(--as-color-surface-container-low); box-shadow: var(--as-elevation-one); }
 .auth-list li > a:only-child { display: flex; justify-content: space-between; align-items: center; min-height: var(--as-size-touch-target); font-weight: var(--as-font-weight-bold); text-decoration: none; }
 .auth-list li > a:only-child::after { content: '›'; font-size: var(--as-font-size-xl); }
+.auth-list li:has(> button:only-child) { padding: 0; background: none; box-shadow: none; }
+.auth-list li > button:only-child { width: 100%; }
