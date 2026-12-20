@@ -10,6 +10,8 @@ import { useRecorder } from './useRecorder';
 import { useSpeech } from './useSpeech';
 import './speakToList.css';
 
+const SPEECH_LANG_KEY = 'as.speechLang';
+
 const MAX_SECONDS = 120; // backend config intake.json maxRecordingSeconds
 /** D111: speech is turned into text in the browser; audio upload + Transcribe only if switched on. */
 const voiceUpload = () => import.meta.env.VITE_VOICE_UPLOAD === 'on';
@@ -24,7 +26,7 @@ function mmss(s: number) {
 
 /** Spec: docs/specs/speak-to-list.md. Speak or type → AI fills the form; "Fill in myself" always works. */
 export function SpeakToListPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const listings = useContext(ListingsApiContext);
   const [listingId, setListingId] = useState<string | null>(null);
@@ -108,7 +110,15 @@ export function SpeakToListPage() {
   }
 
   const audioRecorder = useRecorder(MAX_SECONDS, (blob) => void sendRecording(blob));
-  const speech = useSpeech(i18n.language.startsWith('hi') ? 'hi' : 'en', MAX_SECONDS, (words) => void sendText(words));
+  // The language the donor speaks is separate from the app language: Hindi/Hinglish
+  // speech through an English recogniser comes out garbled. Default Hindi (it also
+  // understands English words); the choice is remembered on this device.
+  const [speechLang, setSpeechLang] = useState<'hi' | 'en'>(() => (localStorage.getItem(SPEECH_LANG_KEY) === 'en' ? 'en' : 'hi'));
+  const chooseSpeechLang = (l: 'hi' | 'en') => {
+    setSpeechLang(l);
+    localStorage.setItem(SPEECH_LANG_KEY, l);
+  };
+  const speech = useSpeech(speechLang, MAX_SECONDS, (words) => void sendText(words));
   const VOICE_UPLOAD = voiceUpload();
   const recorder = VOICE_UPLOAD ? audioRecorder : speech;
   const noMic = !VOICE_UPLOAD && speech.state === 'unsupported';
@@ -223,6 +233,15 @@ export function SpeakToListPage() {
       ) : (
         (phase === 'idle' || phase === 'error') && (
           <>
+            {!VOICE_UPLOAD && !noMic && (
+              <div className="stl-langs" role="radiogroup" aria-label={t('voice.speechLang')}>
+                {(['hi', 'en'] as const).map((l) => (
+                  <button key={l} type="button" role="radio" aria-checked={speechLang === l} className={speechLang === l ? 'is-on' : ''} onClick={() => chooseSpeechLang(l)}>
+                    {t(`voice.speechLangs.${l}`)}
+                  </button>
+                ))}
+              </div>
+            )}
             {noMic ? (
               <p role="status">{t('voice.noSpeech')}</p>
             ) : (

@@ -241,7 +241,8 @@
       "holding": "कैसे रखा है",
       "holdingDefault": "लिस्टिंग जैसा",
       "allergens": "एलर्जी वाली चीज़ें (कॉमा से अलग)",
-      "indivisible": "बाँटा नहीं जा सकता",
+      "indivisible": "यह व्यंजन एक साथ भेजें",
+      "indivisibleHint": "चालू करें अगर इसे अलग-अलग आश्रयों में बाँटा नहीं जा सकता, जैसे एक बड़ा बर्तन या केक।",
       "remove": "{{name}} हटाएँ",
       "unnamed": "व्यंजन",
       "add": "व्यंजन जोड़ें"
@@ -408,6 +409,8 @@
     "reasonLabel": "कारण"
   },
   "voice": {
+    "speechLang": "मैं बोलूँगा/बोलूँगी",
+    "speechLangs": { "hi": "हिन्दी / Hinglish", "en": "English" },
     "speak": "बोलिए",
     "stop": "रोकें और भेजें",
     "recording": "रिकॉर्डिंग {{time}} / {{max}}",

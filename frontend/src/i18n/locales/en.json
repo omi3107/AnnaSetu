@@ -241,7 +241,8 @@
       "holding": "Kept as",
       "holdingDefault": "Same as listing",
       "allergens": "Allergens (comma separated)",
-      "indivisible": "Can't be split",
+      "indivisible": "Keep this dish together",
+      "indivisibleHint": "Turn on if it can't be divided between shelters, like one big pot or a cake.",
       "remove": "Remove {{name}}",
       "unnamed": "dish",
       "add": "Add dish"
@@ -408,6 +409,8 @@
     "reasonLabel": "Reason"
   },
   "voice": {
+    "speechLang": "I will speak in",
+    "speechLangs": { "hi": "हिन्दी / Hinglish", "en": "English" },
     "speak": "Speak",
     "stop": "Stop and send",
     "recording": "Recording {{time}} / {{max}}",

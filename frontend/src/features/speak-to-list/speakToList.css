@@ -23,21 +23,29 @@
 .stl-problems ul { margin: 0; padding-left: var(--as-space-lg); }
 .stl-check-badge { border: 1px dashed var(--as-color-primary); color: var(--as-color-primary); border-radius: var(--as-radius-sm); padding: 0 6px; font-size: var(--as-font-size-xs); }
 
-/* Sticky confirm bar */
+/* Confirm row: sits at the end of the form, in normal flow */
 .stl-cta {
-  position: sticky;
-  bottom: calc(var(--as-size-bottom-bar) + env(safe-area-inset-bottom));
-  z-index: 10;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--as-space-md);
-  margin: 0 calc(-1 * var(--as-space-md)) calc(-1 * var(--as-space-md));
+  margin-top: var(--as-space-sm);
   padding: var(--as-space-md);
+  border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-container-low);
-  box-shadow: var(--as-elevation-two);
+  box-shadow: var(--as-elevation-one);
   font-weight: var(--as-font-weight-bold);
 }
+.stl-page label.stl-keep {
+  flex-direction: row;
+  justify-content: space-between;
+  box-shadow: none;
+  background: var(--as-color-surface);
+  border: 1px solid var(--as-color-outline);
+  padding: var(--as-space-sm) var(--as-space-md);
+}
+.stl-keep span { display: flex; flex-direction: column; gap: 2px; }
+.stl-keep small { font-weight: var(--as-font-weight-regular); color: var(--as-color-on-surface-muted); line-height: 1.35; }
 .stl-cta button { min-width: 50%; }
 
 /* Capture */
@@ -113,3 +121,8 @@
 .stl-photos li { display: flex; justify-content: space-between; align-items: center; padding-left: var(--as-space-md); border: 1px solid var(--as-color-outline); border-radius: var(--as-radius-sm); }
 .stl-photos li button { border: 0; background: none; }
 .stl-page label.stl-button { justify-content: center; align-items: center; min-height: var(--as-size-touch-target); border: 2px dashed var(--as-color-outline-strong); border-radius: var(--as-radius-md); color: var(--as-color-primary); cursor: pointer; }
+
+/* Speech language choice (above the mic) */
+.stl-langs { display: flex; justify-content: center; gap: 0; padding: 4px; border-radius: var(--as-radius-full); background: var(--as-color-surface-container); align-self: center; }
+.stl-langs button { min-height: 40px; border: 0; background: transparent; color: var(--as-color-on-surface-muted); padding: 0 var(--as-space-md); }
+.stl-langs button.is-on { background: var(--as-color-surface-container-low); color: var(--as-color-on-surface); box-shadow: var(--as-elevation-two); }

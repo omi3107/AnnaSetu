@@ -325,9 +325,12 @@ export function DraftReviewPage() {
                 }
               />
             </label>
-            <label className="stl-check">
-              <input type="checkbox" checked={dish.indivisible} onChange={(e) => updateDish(i, { indivisible: e.target.checked })} />
-              {t('listing.dishes.indivisible')}
+            <label className="switch-row stl-keep">
+              <span>
+                {t('listing.dishes.indivisible')}
+                <small>{t('listing.dishes.indivisibleHint')}</small>
+              </span>
+              <input type="checkbox" role="switch" checked={dish.indivisible} onChange={(e) => updateDish(i, { indivisible: e.target.checked })} />
             </label>
             <button type="button" onClick={() => update({ dishes: form.dishes.filter((_, j) => j !== i) }, true)}>
               {t('listing.dishes.remove', { name: dish.name || t('listing.dishes.unnamed') })}
