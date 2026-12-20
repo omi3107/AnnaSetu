@@ -12,7 +12,7 @@ const ONLY = process.argv[3] && process.argv[3] !== '-' && process.argv[3] !== '
 // Parallel: node render.mjs FPS - WORKER COUNT  (frames only); node render.mjs FPS mux
 const W = process.argv[4] !== undefined ? +process.argv[4] : null, WN = +(process.argv[5] || 1);
 const MUX = process.argv[3] === 'mux';
-const PAD = 0.6;
+const PAD = 0.4;
 const ids = JSON.parse(readFileSync(join(HERE, 'script.json'), 'utf8')).map((b) => b.id);
 const dur = {};
 for (const id of ids) {
@@ -70,10 +70,13 @@ ids.forEach((k, i) => {
   filters.push(`[${i + 1}:a]adelay=${Math.round((t + 0.25) * 1000)}:all=1[a${i}]`);
   t += dur[k];
 });
-const mix = filters.join(';') + ';' + ids.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${ids.length}:normalize=0[voice]`;
+const M = ids.length + 1;
+inputs.push('-i', join(HERE, 'audio', 'music.wav'));
+const T = total.toFixed(2);
+const mix = filters.join(';') + `;[${M}:a]volume=0.22,afade=t=out:st=${(total - 3).toFixed(2)}:d=3[bg];` + ids.map((_, i) => `[a${i}]`).join('') + `[bg]amix=inputs=${ids.length + 1}:normalize=0,atrim=0:${T}[voice]`;
 mkdirSync(join(HERE, 'out'), { recursive: true });
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frames, 'f%05d.jpg'), ...inputs,
   '-filter_complex', mix, '-map', '0:v', '-map', '[voice]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18',
-  '-c:a', 'aac', '-b:a', '192k', '-shortest', join(HERE, 'out', 'annasetu-demo.mp4')], { stdio: 'inherit' });
+  '-c:a', 'aac', '-b:a', '192k', '-t', T, join(HERE, 'out', 'annasetu-demo.mp4')], { stdio: 'inherit' });
 console.log('done out/annasetu-demo.mp4');
 process.exit(0);

@@ -1,13 +1,50 @@
 [
-  {"id": "hook", "text": "Every year, homes in India throw away about seventy-eight million tonnes of food. That is fifty-five kilos for every person."},
-  {"id": "local", "text": "And that's just homes. On a winter night in Delhi, one wedding can have three hundred plates left at eleven p.m., while a night shelter a few kilometres away still has people waiting for dinner."},
-  {"id": "why", "text": "Caterers want to give it away. But giving is hard. Is it still safe? Which shelter needs it? Who carries it at midnight? And will anyone reply in time?"},
-  {"id": "reveal", "text": "So we built AnnaSetu. A bridge that gets surplus food to shelters tonight, safely."},
-  {"id": "speak", "text": "Rajesh, the caterer, just speaks, in Hindi, English or Hinglish, and adds a photo. AI fills the form, and asks out loud for anything missing, like when the food was cooked."},
-  {"id": "check", "text": "Our food safety rules then give a verdict and a safe-until time, with reasons. Safety never blocks. It tells everyone, and people decide."},
-  {"id": "match", "text": "Matching splits the food across shelters by need and distance, and shows why. If a shelter doesn't reply in time, the offer moves to the next one, automatically."},
-  {"id": "deliver", "text": "A volunteer claims the job, checks the food at pickup, and is tracked live on the map. The shelter confirms the delivery, and how many people were served."},
-  {"id": "proof", "text": "Does it work? In our live end-to-end test on AWS, the dashboard counted sixty meals, each one confirmed by the shelter itself."},
-  {"id": "aws", "text": "It runs serverless on AWS in Mumbai, because food rescue comes in bursts: late nights and wedding season. Cognito signs in every role. API Gateway and Lambda run the app. DynamoDB holds listings, jobs and the audit log, and its streams update the impact numbers. Step Functions and EventBridge Scheduler run reply windows and timeouts. Amazon Location plans routes and tracks volunteers. Polly speaks the questions, S3 keeps the photos, and SNS sends alerts. Amplify hosts it, and the CDK deploys it all. For this demo, Gemini fills the form; Bedrock in Mumbai is wired in to take over."},
-  {"id": "close", "text": "Good food shouldn't go to waste on a cold night. AnnaSetu. Today's leftovers, tonight's dinner."}
+  {
+    "id": "hook",
+    "text": "In 2022, the world wasted over one billion tonnes of food. Homes in India alone threw away an estimated seventy-eight million tonnes."
+  },
+  {
+    "id": "local",
+    "text": "On a winter night in Delhi, one wedding can have three hundred plates left at eleven p.m., while shelters nearby still have people waiting for dinner."
+  },
+  {
+    "id": "why",
+    "text": "Caterers want to give. But is it still safe? Which shelter needs it? Who carries it at midnight? Will anyone reply in time?"
+  },
+  {
+    "id": "reveal",
+    "text": "So we built AnnaSetu. A bridge that gets surplus food to shelters tonight, safely."
+  },
+  {
+    "id": "speak",
+    "text": "Rajesh, the caterer, just speaks, in Hindi, English or Hinglish, and adds a photo. AI fills the form, and asks out loud for anything missing, like when the food was cooked."
+  },
+  {
+    "id": "check",
+    "text": "Our food safety rules then give a verdict and a safe-until time, with reasons. Safety never blocks. It tells everyone, and people decide."
+  },
+  {
+    "id": "match",
+    "text": "Matching splits the food across shelters by need and distance, and shows why. If a shelter doesn't reply in time, the offer moves to the next one, automatically."
+  },
+  {
+    "id": "deliver",
+    "text": "A volunteer claims the job, checks the food at pickup, and is tracked live on the map. The shelter confirms the delivery, and how many people were served."
+  },
+  {
+    "id": "proof",
+    "text": "Does it work? Real results from our live run on AWS: food cooked at eight p.m. in Rohini, picked up by a volunteer, and confirmed delivered at four minutes past ten. Sixty meals, and ninety-four percent of that shelter's dinner need."
+  },
+  {
+    "id": "aws",
+    "text": "The stack: a React and TypeScript web app, with Python on AWS Lambda, all in Mumbai. It's serverless, because food rescue comes in bursts. Cognito signs in every role. API Gateway and Lambda run the app. DynamoDB holds listings, jobs and the audit log, and its streams update the impact numbers. Step Functions and EventBridge Scheduler run reply windows and timeouts. Amazon Location draws the maps and routes. Polly speaks the questions, S3 keeps the photos, and SNS sends alerts. Amplify hosts it, and the CDK deploys it all. In this demo, Gemini fills the form; Bedrock is wired in to take over."
+  },
+  {
+    "id": "learn",
+    "text": "What did we learn? Design for failure. Safety that notifies instead of blocking, offers that move on when nobody replies, and testing on real AWS, where we found and fixed a broken map today."
+  },
+  {
+    "id": "close",
+    "text": "Good food shouldn't go to waste on a cold night. AnnaSetu. Today's leftovers, tonight's dinner."
+  }
 ]
