@@ -35,4 +35,11 @@ Deploying creates AWS resources and can cost money. Do not run these without the
 
 Until `AuthStack` (Cognito) exists, pass the user pool with `-c userPoolId=<id> -c userPoolClientId=<id>`; without them the WebSocket authorizer denies every connection (fails closed) and the PWA falls back to polling.
 
+### Gemini API key (D111, after deploy)
+Speak-to-List uses Google Gemini for the demo. The deploy creates a placeholder secret; set the real key once:
+1. Create a key at https://aistudio.google.com (Get API key). Keep it out of git and chat.
+2. Find the secret ARN: `aws secretsmanager list-secrets --query "SecretList[?starts_with(Name,'GeminiApiKey')].ARN" --output text`
+3. Set it: `aws secretsmanager put-secret-value --secret-id <arn> --secret-string <key>`
+4. New Lambda containers read it on first use (within a few minutes, or redeploy to force it).
+
 Tear down dev: `npx cdk destroy --all -c stage=dev` (the media bucket is retained; empty and delete it by hand).

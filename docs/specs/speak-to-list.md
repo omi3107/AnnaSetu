@@ -190,6 +190,8 @@ Visual design follows the design document when it arrives; this is the content a
 
 ## Further Notes
 
+- **Demo providers (D111, 2026-12-20):** voice is turned into text in the browser (Web Speech API, `hi-IN`/`en-IN`) and sent as a text Turn; extraction and Follow-up Questions use Gemini Flash instead of Bedrock. Audio upload + Transcribe stay behind `VITE_VOICE_UPLOAD=on`. Production goes back to Bedrock/Transcribe in `ap-south-1` (D63).
+
 - **To verify on day 1:** Transcribe language identification on Hinglish; Polly Hindi voice in `ap-south-1`; Bedrock image input via `in.` profile; per-call cost.
 - **Assumption:** 400 g per Plate is our estimate of a full meal; it lives in config.
 - **Risk:** browsers may block audio autoplay; the play button covers this.

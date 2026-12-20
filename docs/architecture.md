@@ -10,7 +10,7 @@ Tiers: **Built** · **Stubbed** · **Designed** (D58). Data shapes are in `data-
 
 | Principle | How | Source |
 |---|---|---|
-| Data stays in India | Everything in `ap-south-1` (Mumbai). Bedrock via `in.` inference profiles | D63 |
+| Data stays in India | Everything in `ap-south-1` (Mumbai). Bedrock via `in.` inference profiles. **Demo exception (D111):** speech-to-text in the browser and Gemini Flash for extraction and questions, because the demo account cannot use Bedrock or Transcribe | D63, D111 |
 | Pure domain core | Safety Rules, matching, splitting, state machine = plain Python in `domain/`, no AWS imports. Adapters wrap AWS; handlers wire both | CLAUDE.md, D67 |
 | Rules are data | Safety Rules, match weights, thresholds, model IDs = versioned files in `config/`. Every judgement records its version | D5, D21 |
 | Notify, never block | Engine returns Verdict + Reasons; people decide; every Decision → Audit Log | D6, D10 |
@@ -220,6 +220,8 @@ Numbers follow the story in flow.md §1. Simulated movement is labelled in the v
 
 ### 4.3 Voice pipeline (Speak-to-List) — Built
 1. PWA records audio (record-then-upload) and uploads audio + photos straight to S3 with presigned URLs.
+> **Demo providers (D111):** the browser turns speech into text (Web Speech API) and sends a text Turn; Gemini Flash replaces Bedrock in steps 4 and 6 (`intake_ai.json` `provider`). Steps 2–3 run only with `provider: bedrock` and `VITE_VOICE_UPLOAD=on`.
+
 2. S3 event starts a Transcribe job (Hindi/English; Hinglish accuracy test on day 1, D29).
 3. EventBridge rule on "Transcribe job completed" invokes the extraction Lambda.
 4. Bedrock (Claude Haiku 5.5, `in.` profile) receives transcript + photos and returns fields with per-field confidence as JSON. Output is validated against a schema.
