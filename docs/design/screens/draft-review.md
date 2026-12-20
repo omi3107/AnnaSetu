@@ -54,7 +54,7 @@ Form left (max 640), Verdict card sticky in a right column with Spoilage preview
 |---|---|
 | Loading | Form skeleton + Verdict card skeleton |
 | Ready | All fields + preview Verdict |
-| Low confidence | Field outlined amber-free (primary dashed) + "Please check" label |
+| Low confidence | Field with dashed primary outline + "Please check" label (not amber: amber means Caution) |
 | Gap | Field shows assumption: "Not known: we'll assume 2 h ago" |
 | Invalid | Inline errors (no photo, no Dish, bad licence format); Confirm disabled with reason in the bar ("Add a photo to confirm") |
 | Preview failed | Verdict card "Couldn't check safety" + Retry; Confirm disabled |
