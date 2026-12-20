@@ -546,6 +546,7 @@
     "yourJob_other": "आपका Job: {{count}} Plates",
     "pickupAt": "{{place}} से उठाएँ",
     "deliverTo": "{{place}} पहुँचाएँ",
+    "you": "आप",
     "navigate": "रास्ता देखें",
     "dropOut": "छोड़ें",
     "dropReason": "आप Job क्यों छोड़ रहे हैं?",

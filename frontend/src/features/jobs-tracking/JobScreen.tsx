@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Timeline } from '../../design';
 import { SpoilageClock } from '../food-safety';
@@ -7,9 +7,20 @@ import { type Job, JobsApiContext } from './jobsApi';
 import { HandoverStep } from './HandoverStep';
 import { PickupSheet } from './PickupSheet';
 import { useTracking } from './useTracking';
+import { LiveMap, type MapPoint } from './LiveMap';
 
-export function mapsUrl(p: { lat: number; lng: number }): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+/** In-app route view on the AWS Location map: the destination plus the Volunteer's own position. */
+function RouteMap({ to, label }: { to: { lat: number; lng: number }; label: string }) {
+  const { t } = useTranslation();
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    const id = navigator.geolocation.watchPosition((p) => setMe({ lat: p.coords.latitude, lng: p.coords.longitude }), () => undefined, { enableHighAccuracy: true });
+    return () => navigator.geolocation.clearWatch(id);
+  }, []);
+  const points: MapPoint[] = [{ id: 'to', lat: to.lat, lng: to.lng, label }];
+  if (me) points.push({ id: 'me', ...me, label: t('jobs.you') });
+  return <LiveMap points={points} />;
 }
 
 /** The Volunteer's current Job (spec: Volunteer Job screen). */
@@ -22,6 +33,7 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
   const [reason, setReason] = useState('');
   const [failed, setFailed] = useState(false);
   const [atPickup, setAtPickup] = useState(false);
+  const [route, setRoute] = useState<'pickup' | 'site' | null>(null);
 
   async function release() {
     setFailed(false);
@@ -82,19 +94,21 @@ export function JobScreen({ job, onChanged }: { job: Job; onChanged: () => void 
       {job.pickupAddress && (
         <p className="jt-place">
           {t('jobs.pickupAt', { place: job.pickupAddress.line1 ?? job.pickupArea ?? '' })}{' '}
-          <a href={mapsUrl(job.pickupAddress)} target="_blank" rel="noreferrer">
+          <button type="button" aria-expanded={route === 'pickup'} onClick={() => setRoute(route === 'pickup' ? null : 'pickup')}>
             {t('jobs.navigate')}
-          </a>
+          </button>
         </p>
       )}
+      {route === 'pickup' && job.pickupAddress && <RouteMap to={job.pickupAddress} label={job.pickupAddress.line1 ?? job.pickupArea ?? ''} />}
       {job.siteLocation && (
         <p className="jt-place">
           {t('jobs.deliverTo', { place: job.siteName ?? job.siteArea ?? '' })}{' '}
-          <a href={mapsUrl(job.siteLocation)} target="_blank" rel="noreferrer">
+          <button type="button" aria-expanded={route === 'site'} onClick={() => setRoute(route === 'site' ? null : 'site')}>
             {t('jobs.navigate')}
-          </a>
+          </button>
         </p>
       )}
+      {route === 'site' && job.siteLocation && <RouteMap to={job.siteLocation} label={job.siteName ?? job.siteArea ?? ''} />}
       {job.state === 'PICKED_UP' && <HandoverStep job={job} onDone={onChanged} />}
       {job.state === 'ASSIGNED' && (
         <button type="button" className="primary jt-main" onClick={() => setAtPickup(true)}>

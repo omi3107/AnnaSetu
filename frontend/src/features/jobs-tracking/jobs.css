@@ -20,7 +20,7 @@
 .jt-card h2 { font-size: var(--as-font-size-lg); }
 .jt-chips { display: flex; flex-wrap: wrap; gap: var(--as-space-sm); }
 .jt-place { display: flex; justify-content: space-between; align-items: center; gap: var(--as-space-md); padding: var(--as-space-md); border-radius: var(--as-radius-md); background: var(--as-color-surface-container-low); box-shadow: var(--as-elevation-one); }
-.jt-place a { flex: none; display: inline-flex; align-items: center; min-height: var(--as-size-touch-target); padding: 0 var(--as-space-lg); border-radius: var(--as-radius-full); background: var(--as-color-primary-container); color: var(--as-color-on-primary-container); font-weight: var(--as-font-weight-bold); text-decoration: none; }
+.jt-place a, .jt-place button { flex: none; display: inline-flex; align-items: center; min-height: var(--as-size-touch-target); padding: 0 var(--as-space-lg); border-radius: var(--as-radius-full); background: var(--as-color-primary-container); color: var(--as-color-on-primary-container); font-weight: var(--as-font-weight-bold); text-decoration: none;  border: 0; }
 .jt-main { min-height: 56px; font-size: var(--as-font-size-md); }
 .jt-page fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: var(--as-space-sm); }
 .jt-page fieldset legend { grid-column: 1 / -1; margin-bottom: var(--as-space-sm); }

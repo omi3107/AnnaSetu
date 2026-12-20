@@ -546,6 +546,7 @@
     "yourJob_other": "Your Job: {{count}} Plates",
     "pickupAt": "Pick up at {{place}}",
     "deliverTo": "Deliver to {{place}}",
+    "you": "You",
     "navigate": "Navigate",
     "dropOut": "Drop out",
     "dropReason": "Why are you dropping out?",
