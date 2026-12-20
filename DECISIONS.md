@@ -858,6 +858,7 @@ Why: the AWS account (Free plan) cannot use Bedrock (quota 0, NOT_AUTHORIZED; su
 - **Switch by config:** `config/intake_ai.json` `provider` = `gemini` | `bedrock` (model ids per provider). Bedrock and Transcribe code stay; their IAM grants and the Transcribe rule are created only when provider is `bedrock`. Polly stays for the spoken question.
 - **Key:** Secrets Manager secret `GeminiApiKey` (placeholder at deploy; the user sets it), `GEMINI_SECRET_ARN` env, read once per Lambda container, never logged or committed.
 - **On any Gemini error:** main → fallback model → keyword filler (rule-based) → "Fill in myself". A failed question uses the config wording.
+- **Data outside India:** user confirmed on 2026-12-20 that sending Donor text and photos to Google is OK for the demo only.
 - **Credit guard (D110):** `gemini` meter, 500 calls/day (protects the free quota). Per-user `voice_turns` (25/day) counts text Turns too.
 
 ## Open questions
