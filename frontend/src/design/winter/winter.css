@@ -1,0 +1,53 @@
+.winter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--as-color-on-primary);
+  background:
+    radial-gradient(60% 40% at 50% 38%, rgba(194, 87, 26, 0.22), transparent 70%),
+    linear-gradient(180deg, var(--as-color-winter-sky-top), var(--as-color-winter-sky-bottom));
+}
+.winter__fx { position: absolute; inset: 0; pointer-events: none; }
+.winter__snow { width: 100%; height: 100%; display: block; }
+.winter__mist {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -20px;
+  height: 110px;
+  background:
+    radial-gradient(30% 60% at 30% 70%, rgba(255, 255, 255, 0.28), transparent 70%),
+    radial-gradient(35% 55% at 70% 80%, rgba(255, 255, 255, 0.22), transparent 70%);
+  animation: winter-mist 30s ease-in-out infinite alternate;
+}
+@keyframes winter-mist { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+.winter__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-sm);
+  padding: calc(var(--as-space-sm) + env(safe-area-inset-top)) var(--as-space-md) 0;
+  justify-content: flex-end;
+}
+.winter__toggle {
+  width: var(--as-size-touch-target);
+  padding: 0;
+  font-size: var(--as-font-size-lg);
+}
+.winter .winter__toggle,
+.winter .language-switch select {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: var(--as-color-on-primary);
+}
+.winter .winter__toggle[aria-pressed='false'] { opacity: 0.6; }
+.winter .language-switch select option { color: var(--as-color-on-surface); }
+.winter__content {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--as-space-md) var(--as-space-md) var(--as-space-xl);
+  text-shadow: 0 1px 8px rgba(11, 22, 38, 0.45);
+}
