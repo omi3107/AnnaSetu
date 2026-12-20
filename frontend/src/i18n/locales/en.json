@@ -511,7 +511,13 @@
     "reduce": "Lower Plates",
     "reduceTo": "New number of Plates",
     "reduceSave": "Save",
-    "reduceRange": "Choose 1 to {{max}} Plates."
+    "reduceRange": "Choose 1 to {{max}} Plates.",
+    "step": {
+      "listed": "Listed",
+      "matched": "Matched",
+      "pickedUp": "Picked up",
+      "delivered": "Delivered"
+    }
   },
   "jobs": {
     "needVolunteerRole": "Switch to your Volunteer role to see Jobs.",
@@ -970,5 +976,30 @@
       "volunteer": "Volunteers: carry it across"
     },
     "safe": "served within safe time"
+  },
+  "donorHome": {
+    "greeting": "Hello, {{name}}",
+    "loading": "Loading your Listings",
+    "failed": "Couldn't load your Listings.",
+    "impact": "Meals Served from your food this winter",
+    "empty": "Got leftover food? Speak, add a photo, we'll find a shelter.",
+    "active": "Active now",
+    "nothing": "Nothing active",
+    "earlier": "Earlier",
+    "plates_one": "{{count}} Plate",
+    "plates_other": "{{count}} Plates",
+    "served": "{{n}} served",
+    "state": {
+      "OPEN": "Finding Sites",
+      "PARTLY_MATCHED": "Partly matched",
+      "MATCHED": "Matched",
+      "EXHAUSTED": "Needs your choice",
+      "COMPLETED": "Delivered",
+      "CLOSED": "Closed",
+      "WITHDRAWN": "Withdrawn",
+      "EXPIRED": "Expired",
+      "DISCARDED": "Discarded"
+    },
+    "plates": "{{count}} Plates"
   }
 }

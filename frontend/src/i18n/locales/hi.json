@@ -511,7 +511,13 @@
     "reduce": "प्लेट कम करें",
     "reduceTo": "प्लेट की नई संख्या",
     "reduceSave": "सहेजें",
-    "reduceRange": "1 से {{max}} प्लेट चुनें।"
+    "reduceRange": "1 से {{max}} प्लेट चुनें।",
+    "step": {
+      "listed": "लिस्ट हुआ",
+      "matched": "तय हुआ",
+      "pickedUp": "उठाया",
+      "delivered": "पहुँचा"
+    }
   },
   "jobs": {
     "needVolunteerRole": "Jobs देखने के लिए अपनी Volunteer भूमिका चुनें।",
@@ -970,5 +976,30 @@
       "volunteer": "स्वयंसेवक: खाना पहुँचाएँ"
     },
     "safe": "सुरक्षित समय के अंदर परोसा गया"
+  },
+  "donorHome": {
+    "greeting": "नमस्ते, {{name}}",
+    "loading": "आपकी लिस्टिंग लोड हो रही हैं",
+    "failed": "आपकी लिस्टिंग लोड नहीं हो सकीं।",
+    "impact": "इस सर्दी आपके खाने से परोसे गए भोजन",
+    "empty": "खाना बचा है? बोलिए, फ़ोटो डालिए, हम शेल्टर ढूँढ देंगे।",
+    "active": "अभी चल रहा",
+    "nothing": "अभी कुछ नहीं चल रहा",
+    "earlier": "पहले के",
+    "plates_one": "{{count}} प्लेट",
+    "plates_other": "{{count}} प्लेट",
+    "served": "{{n}} परोसी गईं",
+    "state": {
+      "OPEN": "साइट ढूँढ रहे हैं",
+      "PARTLY_MATCHED": "कुछ तय",
+      "MATCHED": "तय हो गया",
+      "EXHAUSTED": "आपका फ़ैसला चाहिए",
+      "COMPLETED": "पहुँचाया",
+      "CLOSED": "बंद",
+      "WITHDRAWN": "वापस लिया",
+      "EXPIRED": "समय खत्म",
+      "DISCARDED": "फेंका गया"
+    },
+    "plates": "{{count}} प्लेट"
   }
 }

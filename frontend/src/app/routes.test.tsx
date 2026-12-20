@@ -13,7 +13,7 @@ describe('app routing and shells', () => {
   it('uses the mobile shell on narrow screens', () => {
     const { container } = renderRoute('/');
     expect(container.querySelector('[data-shell="mobile"]')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Welcome to AnnaSetu' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Hello, Rajesh' })).toBeInTheDocument();
   });
 
   it('uses the desktop shell on wide screens', () => {
@@ -43,6 +43,11 @@ describe('app routing and shells', () => {
     renderRoute('/account', fakeAuth({ activeRole: { role } }));
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(names);
+  });
+
+  it('sends other roles from Home to their main screen', () => {
+    const { router } = renderRoute('/', fakeAuth({ activeRole: { role: 'VOLUNTEER' } }));
+    expect(router.state.location.pathname).toBe('/jobs');
   });
 
   it('floats List food for Donors on Home', () => {
