@@ -29,7 +29,11 @@ export function WelcomePage() {
       ) : (
         <ul className="auth-list">
           {invited.map((r) => (
-            <li key={`${r.role}:${r.scopeId}`}>{t(`roles.${r.role}`)}</li>
+            <li key={`${r.role}:${r.scopeId}`}>
+              <Link to={`/roles/${r.role}/${r.scopeId}/setup`} className="auth-invite">
+                {t(`roles.${r.role}`)} · {t('switcher.finishSetup')}
+              </Link>
+            </li>
           ))}
         </ul>
       )}

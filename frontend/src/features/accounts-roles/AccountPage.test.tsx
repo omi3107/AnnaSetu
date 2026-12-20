@@ -45,11 +45,12 @@ it('lists roles and signs out', async () => {
   expect(router.state.location.pathname).toBe('/sign-in');
 });
 
-it('welcome screen shows invited roles', () => {
+it('welcome screen: tapping an invite opens that role\'s setup', async () => {
   const me = makeMe({ roles: [{ role: 'VOLUNTEER', scopeId: 'o1', status: 'INVITED', onboardedAt: null }] });
-  renderRoute('/welcome', fakeAuth({ me }));
+  const { router } = renderRoute('/welcome', fakeAuth({ me }));
   expect(screen.getByRole('heading', { name: 'Welcome! How will you use AnnaSetu?' })).toBeInTheDocument();
-  expect(screen.getByText('Volunteer')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('link', { name: 'Volunteer · finish setup' }));
+  expect(router.state.location.pathname).toBe('/roles/VOLUNTEER/o1/setup');
 });
 
 it('loading and error states while the account loads', async () => {

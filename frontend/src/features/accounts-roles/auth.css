@@ -59,3 +59,15 @@
 .auth-list li > a:only-child::after { content: '›'; font-size: var(--as-font-size-xl); }
 .auth-list li:has(> button:only-child) { padding: 0; background: none; box-shadow: none; }
 .auth-list li > button:only-child { width: 100%; }
+.acct-page > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--as-space-sm); }
+.acct-page button[aria-pressed='true'], .acct-page button[aria-selected='true'] { background: var(--as-color-primary); border-color: var(--as-color-primary); color: var(--as-color-on-primary); }
+
+.auth-invite {
+  display: flex;
+  align-items: center;
+  min-height: var(--as-size-touch-target);
+  padding: 0 var(--as-space-md);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-container-low);
+  box-shadow: var(--as-elevation-one);
+}

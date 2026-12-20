@@ -34,3 +34,9 @@
 .so-stepper > button:not(:last-child) { width: var(--as-size-touch-target); padding: 0; font-size: var(--as-font-size-xl); flex: none; }
 .so-stepper > input { width: 5em; text-align: center; font-size: var(--as-font-size-lg); }
 .so-stepper > button:last-child:not(:disabled) { background: var(--as-color-primary); color: var(--as-color-on-primary); }
+
+/* Organization overview panels */
+.so-overview h2 { margin: var(--as-space-sm) 0 0; font-size: var(--as-font-size-md); }
+.so-overview .so-panel > p, .so-overview .so-panel li:not(.so-card) { padding: var(--as-space-md); border-radius: var(--as-radius-md); background: var(--as-color-surface-container-low); box-shadow: var(--as-elevation-one); }
+.so-overview .so-panel > p a, .so-overview .so-card a { display: inline-flex; align-items: center; min-height: var(--as-size-touch-target); font-weight: var(--as-font-weight-bold); }
+.so-card.so-gap { outline: 0; border: 0; box-shadow: inset 4px 0 0 var(--as-color-verdict-caution), var(--as-elevation-one); }

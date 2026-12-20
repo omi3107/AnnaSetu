@@ -41,7 +41,7 @@ export function AdminPage() {
   }
 
   return (
-    <section>
+    <section className="acct-page">
       <h1>{t('admin.title')}</h1>
       <div role="tablist">
         {(['donors', 'orgs'] as AdminKind[]).map((k) => (

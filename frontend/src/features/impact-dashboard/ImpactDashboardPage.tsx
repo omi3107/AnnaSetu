@@ -1,6 +1,5 @@
 import { useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LanguageSwitch } from '../../i18n/LanguageSwitch';
 import { formatTime } from '../food-safety/format';
 import { ImpactApiContext, type Period } from './impactApi';
 import { PeriodChips } from './PeriodChips';
@@ -32,7 +31,6 @@ export function ImpactDashboardPage({ now = () => Date.now() }: { now?: () => nu
           <h1>{t('impact.heading')}</h1>
           <p>{t('impact.subheading')}</p>
         </div>
-        <LanguageSwitch />
       </header>
       <PeriodChips period={period} onChange={setPeriod} />
       {tiles.error !== undefined && (
