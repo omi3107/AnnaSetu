@@ -124,7 +124,7 @@ function OfferCard({ offer, onOpen }: { offer: Offer; onOpen: () => void }) {
       </p>
       <SpoilageClock safeUntil={offer.safeUntil} startedAt={offer.offeredAt} />
       <ReplyCountdown offeredAt={offer.offeredAt} replyBy={offer.replyBy} />
-      <button type="button" onClick={onOpen}>
+      <button type="button" className="primary" onClick={onOpen}>
         {t('offers.open')}
       </button>
     </article>

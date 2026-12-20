@@ -66,7 +66,7 @@ export function SiteHome({ siteId, onBehalf = false, client = realtime }: Props)
         online={online}
         onChange={async (paused, reason) => setSaved(await siteApi.pause(siteId, paused, reason))}
       />
-      <p>
+      <p className={site.pendingOffers > 0 ? 'so-offers so-offers--new' : 'so-offers'}>
         {onBehalf ? (
           t('site.pendingOffers', { count: site.pendingOffers })
         ) : (

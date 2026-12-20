@@ -19,7 +19,7 @@ const MY_IMPACT = item('/impact/me', 'nav.myImpact', 'impact');
 /** 3–5 destinations per active role (design.md §4.3). */
 const BY_ROLE: Record<Role, readonly NavItem[]> = {
   DONOR: [HOME, MY_IMPACT, ALERTS, ACCOUNT],
-  SITE_INCHARGE: [item('/site', 'nav.site', 'site'), item('/offers', 'nav.offers', 'offers'), ALERTS, ACCOUNT],
+  SITE_INCHARGE: [item('/site', 'nav.site', 'site'), item('/offers', 'nav.offers', 'offers'), item('/jobs', 'nav.deliveries', 'jobs'), ALERTS, ACCOUNT],
   VOLUNTEER: [item('/jobs', 'nav.jobs', 'jobs'), MY_IMPACT, ALERTS, ACCOUNT],
   ORG_ADMIN: [item('/org', 'nav.org', 'org'), IMPACT, ALERTS, ACCOUNT],
   PLATFORM_ADMIN: [item('/admin', 'nav.admin', 'admin'), IMPACT, ALERTS, ACCOUNT],

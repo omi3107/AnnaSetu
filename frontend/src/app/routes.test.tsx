@@ -37,7 +37,7 @@ describe('app routing and shells', () => {
 
   it.each([
     ['DONOR', ['Home', 'My impact', 'Alerts', 'Account']],
-    ['SITE_INCHARGE', ['Site', 'Offers', 'Alerts', 'Account']],
+    ['SITE_INCHARGE', ['Site', 'Offers', 'Deliveries', 'Alerts', 'Account']],
     ['PLATFORM_ADMIN', ['Admin', 'Impact', 'Alerts', 'Account']],
   ] as const)('shows only the %s destinations', (role, names) => {
     renderRoute('/account', fakeAuth({ activeRole: { role } }));

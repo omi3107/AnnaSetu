@@ -11,3 +11,12 @@
 .mo-card .chip { justify-self: start; }
 .mo-placed { font-weight: var(--as-font-weight-bold); font-size: var(--as-font-size-lg); }
 .mo-bar { width: 100%; height: 8px; accent-color: var(--as-color-success); }
+/* Offer card and detail */
+.mo-card h2, .mo-card p { margin: 0; }
+.mo-card h2 { font-size: var(--as-font-size-xl); }
+.mo-card > p > .fs-badge { display: inline-block; }
+.mo-page > ul:not(.mo-list) { margin: 0; padding: var(--as-space-md) var(--as-space-md) var(--as-space-md) var(--as-space-xl); border-radius: var(--as-radius-md); background: var(--as-color-surface-container-low); box-shadow: var(--as-elevation-one); }
+.mo-page > label { display: flex; justify-content: space-between; align-items: center; gap: var(--as-space-md); }
+.mo-page > label input { width: 7em; text-align: center; font-size: var(--as-font-size-lg); }
+.mo-page > button:first-child { justify-self: start; border: 0; background: none; padding-left: 0; }
+.mo-reply { font-weight: var(--as-font-weight-bold); }

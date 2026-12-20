@@ -15,7 +15,8 @@
     "account": "Account",
     "org": "Organization",
     "myImpact": "My impact",
-    "admin": "Admin"
+    "admin": "Admin",
+    "deliveries": "Deliveries"
   },
   "language": {
     "label": "Language",
