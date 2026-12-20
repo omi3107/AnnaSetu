@@ -47,6 +47,16 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Amplify's SPA rewrite sends unknown extensions like .mjs to index.html, which broke the
+        // MapLibre worker (src/lib/maplibre.ts). Emit it as .js so it is served as JavaScript.
+        assetFileNames: (asset) =>
+          asset.names?.[0]?.endsWith('.mjs') ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]',
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
