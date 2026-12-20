@@ -1,3 +1,5 @@
+import json
+
 from aws_cdk.assertions import Match
 
 
@@ -113,11 +115,25 @@ def test_intake_routes_worker_and_rules(templates):
     env = _fn_env(t, "annasetu.handlers.events.intake_worker.handler")
     assert env["INTAKE_AI"] == "aws"
     assert "WS_ENDPOINT" in env
-    t.has_resource_properties(
+    # D111: demo provider is Gemini, so no Transcribe rule or Bedrock grant.
+    assert not t.find_resources(
         "AWS::Events::Rule",
-        {"EventPattern": Match.object_like({"source": ["aws.transcribe"]})},
+        {"Properties": {"EventPattern": Match.object_like({"source": ["aws.transcribe"]})}},
     )
+    assert "bedrock:InvokeModel" not in json.dumps(t.to_json())
+    assert "transcribe:StartTranscriptionJob" not in json.dumps(t.to_json())
     t.has_resource_properties(
         "AWS::Events::Rule",
         {"EventPattern": Match.object_like({"detail-type": ["IntakeTurnSubmitted"]})},
     )
+
+
+def test_gemini_secret_read_by_listings_and_worker(templates):
+    t = templates["api"]
+    t.resource_count_is("AWS::SecretsManager::Secret", 2)  # VAPID + Gemini (D111)
+    for handler in (
+        "annasetu.handlers.rest.listings.handler",
+        "annasetu.handlers.events.intake_worker.handler",
+    ):
+        assert "GEMINI_SECRET_ARN" in _fn_env(t, handler)
+    assert len(t.to_json()["Resources"]) < 500

@@ -51,7 +51,7 @@ def test_email_wiring(templates):
 def test_push_subscription_routes_and_vapid_secret(templates):
     t = templates["api"]
     t.has_resource_properties("AWS::ApiGateway::Resource", {"PathPart": "push-subscriptions"})
-    t.resource_count_is("AWS::SecretsManager::Secret", 1)
+    t.resource_count_is("AWS::SecretsManager::Secret", 2)  # VAPID + Gemini (D111)
     assert "VAPID_SECRET_ARN" in _fn_env(t, "annasetu.handlers.events.notifier.handler")
 
 

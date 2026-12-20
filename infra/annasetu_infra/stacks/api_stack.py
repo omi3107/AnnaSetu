@@ -1,6 +1,9 @@
 """ApiStack: REST and WebSocket APIs with their handler Lambdas (api.md)."""
 
-from aws_cdk import CfnOutput, Duration, Stack
+import json
+from pathlib import Path
+
+from aws_cdk import CfnOutput, Duration, SecretValue, Stack
 from aws_cdk import aws_apigateway as apigw
 from aws_cdk import aws_apigatewayv2 as apigwv2
 from aws_cdk import aws_cloudwatch as cloudwatch
@@ -29,6 +32,16 @@ from annasetu_infra.settings import Settings
 from annasetu_infra.stacks.auth_stack import AuthStack
 from annasetu_infra.stacks.data_stack import DataStack
 from annasetu_infra.stacks.events_stack import EventsStack
+
+INTAKE_AI_CONFIG = (
+    Path(__file__).resolve().parents[3] / "backend/src/annasetu/config/intake_ai.json"
+)
+
+
+def intake_provider() -> str:
+    """`gemini` (demo) or `bedrock`, from the backend's intake_ai config (D111)."""
+    return json.loads(INTAKE_AI_CONFIG.read_text(encoding="utf-8"))["provider"]
+
 
 API_STAGE = "v1"  # docs/api.md §1: path version
 
@@ -296,9 +309,21 @@ class ApiStack(Stack):
         listings.add_environment("INTAKE_AI", "aws")
         grant_spend_meter(listings, self.data)  # per-user Turn + Transcribe caps (D110)
         grant_media(listings, self.data, put=True)  # Transcribe reads audio, writes transcript
-        listings.add_to_role_policy(
-            iam.PolicyStatement(actions=["transcribe:StartTranscriptionJob"], resources=["*"])
+        bedrock = intake_provider() == "bedrock"  # D111: demo uses Gemini, no Transcribe
+        if bedrock:
+            listings.add_to_role_policy(
+                iam.PolicyStatement(actions=["transcribe:StartTranscriptionJob"], resources=["*"])
+            )
+        # Gemini API key: placeholder; set the real key after deploy (infra README).
+        self.gemini_secret = secretsmanager.Secret(
+            self,
+            "GeminiApiKey",
+            description="Google Gemini API key for Speak-to-List (D111). Set after deploy.",
+            secret_string_value=SecretValue.unsafe_plain_text("set-me-after-deploy"),
         )
+        for fn in (listings,):
+            self.gemini_secret.grant_read(fn)
+            fn.add_environment("GEMINI_SECRET_ARN", self.gemini_secret.secret_arn)
 
         worker = self.handler(
             "IntakeWorker", "annasetu.handlers.events.intake_worker.handler", INTAKE_AI="aws"
@@ -307,19 +332,24 @@ class ApiStack(Stack):
         grant_spend_meter(worker, self.data)  # Bedrock + Polly caps (D110)
         grant_media(worker, self.data, put=True, read=True)
         self.grant_push(worker)
-        worker.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=["bedrock:InvokeModel", "bedrock:Converse"],
-                resources=[
-                    f"arn:aws:bedrock:*:{self.account}:inference-profile/in.anthropic.*",
-                    "arn:aws:bedrock:*::foundation-model/anthropic.*",
-                ],
+        self.gemini_secret.grant_read(worker)
+        worker.add_environment("GEMINI_SECRET_ARN", self.gemini_secret.secret_arn)
+        if bedrock:
+            worker.add_to_role_policy(
+                iam.PolicyStatement(
+                    actions=["bedrock:InvokeModel", "bedrock:Converse"],
+                    resources=[
+                        f"arn:aws:bedrock:*:{self.account}:inference-profile/in.anthropic.*",
+                        "arn:aws:bedrock:*::foundation-model/anthropic.*",
+                    ],
+                )
             )
-        )
         worker.add_to_role_policy(
             iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
         )
         self.domain_events.subscribe("IntakeTurnRule", worker, ["IntakeTurnSubmitted"])
+        if not bedrock:
+            return
         events.Rule(
             self,
             "TranscribeDoneRule",
